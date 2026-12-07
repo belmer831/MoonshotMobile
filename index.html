@@ -671,7 +671,7 @@ function hostInfo(){const link=location.origin+location.pathname+'?join='+NET.co
   netMsg(`Room code <b class="code">${NET.code}</b> · ${n?n+' online player'+(n>1?'s':'')+' joined':'waiting for players'}<br><span class="dim">Other phone: open ${link.replace(/^https?:\/\//,'')} or type the code. Then join with touch here, add bots if you like, and press Start.</span><br><button id="bShare">Share link</button>`);
   $('bShare').onclick=e=>{e.preventDefault();if(navigator.share)navigator.share({title:'Moonshot',text:'Join my Moonshot match, room '+NET.code,url:link}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(link).then(()=>{$('bShare').textContent='Link copied'})}}
 function netDrop(c){const i=NET.conns.indexOf(c);if(i<0)return;NET.conns.splice(i,1);delete NET.inp[c.peer];const s=slots.find(s=>s.type==='net'&&s.idx===c.peer);
-  if(s){if(state==='lobby'){slots.splice(slots.indexOf(s),1);renderLobby()}else{s.type='bot';s.idx=Math.random()}}if(NET.host)hostInfo()}
+  if(s){if(state==='lobby'){slots.splice(slots.indexOf(s),1);renderLobby()}else{s.type='bot';s.idx=Math.random();s.auto=1}}if(NET.host)hostInfo()}
 function netLobby(){if(!NET.host)return;netBroadcast({k:'lobby',slots:slots.map(s=>({t:s.type==='net'?'net':s.type==='bot'?'bot':'host',id:s.type==='net'?s.idx:null})),mode,lives:survLives})}
 function netInput(p){const v=NET.inp[p.ctrl.idx]||{},n={move:v.move||0,dirAbs:v.dirAbs==null?null:v.dirAbs,aim:v.aim||0,aimAbs:v.aimAbs==null?null:v.aimAbs,fire:!!v.fire,boost:!!v.boost,shield:!!v.shield};
   if(v.bp!=null&&v.bp!==p.nbp){if(p.nbp!=null){n.boost=true;p.prevBoost=false}p.nbp=v.bp}
