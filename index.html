@@ -291,7 +291,7 @@ function upIo(p,inp,dt){
   autoFire(p,inp,dt)}
 function nearestFoe(p){let best=null,bd=1e9;for(const q of players){if(q===p||q.mode==='dead')continue;const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<bd){bd=d;best=q}}return best}
 const PERKS={
-  fp:[['twin','Twin shot','Fire 2 shells at once'],['heavy','Heavy shells','+60% damage per shell'],['seek','Seeker rounds','Shells curve toward the target'],['scat','Scattergun','5 pellets at 35% damage each, short range'],['pierce','Piercing rounds','Shells punch through a tank and keep going'],['exec','Executioner','Your hits kill any tank under 30% shield'],
+  fp:[['twin','Twin shot','Fire 2 shells at once'],['heavy','Heavy shells','+60% damage per shell'],['seek','Seeker rounds','Shells curve toward the target'],['scat','Scattergun','5 pellets at 22% damage each, very short range'],['pierce','Piercing rounds','Shells punch through a tank and keep going'],['exec','Executioner','Your hits kill any tank under 30% shield'],
     ['triple','Triple shot','3 shells in a tight fan','twin'],['siege','Siege shells','+100% damage and splash on impact','heavy'],['homing','Homing missiles','Hard tracking, speed up, find a new target','seek']],
   sh:[['fort','Fortress','+50% shield capacity'],['quick','Quick charge','Shield starts recharging twice as soon'],['refl','Reflector','30% of hits bounce back at the shooter'],['scav','Scavenger','Scrap you collect restores shield'],['last','Last stand','Once per life, survive a killing hit'],['bulw','Bulwark','Take 20% less damage'],
     ['bast','Bastion','Shield x1.8 and 15% less damage','fort'],['over','Overcharge','Recharge starts 3x sooner and runs 2x faster','quick'],['mirror','Mirror shield','50% bounce back, homing at 1.5x damage','refl']],
@@ -309,20 +309,23 @@ const has=(p,k)=>!!(p.perks&&p.perks[k]);
 function simAim(p,a,sp,q){let x=p.x+Math.cos(a)*17*TS(p),y=p.y+Math.sin(a)*17*TS(p),vx=p.vx+Math.cos(a)*sp,vy=p.vy+Math.sin(a)*sp,md=1e9;const h=1/30;
   for(let n=1;n<=120;n++){const t=n*h,pos=BODIES.map(b=>({x:b.x+b.vx*t,y:b.y+b.vy*t}));const[gx,gy]=grav(x,y,pos);vx+=gx*h;vy+=gy*h;x+=vx*h;y+=vy*h;const d=Math.hypot(x-(q.x+q.vx*t),y-(q.y+q.vy*t));if(d<md)md=d;
     if(Math.hypot(x,y)<SUN.R)break;if(pos.some((b,i)=>Math.hypot(x-b.x,y-b.y)<BODIES[i].R))break}return md}
-function pickShot(p,sp,lim){const foes=players.filter(q=>q!==p&&q.mode!=='dead').sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y)).slice(0,3);let best=null;
+// Humans: aim only at enemies on their screen when any are; otherwise the nearest ones off screen
+function onScreen(p,q){if(p===follow&&cam.z){return Math.abs(q.x-cam.x)<W/2/cam.z-8&&Math.abs(q.y-cam.y)<H/2/cam.z-8}return Math.abs(q.x-p.x)<430&&Math.abs(q.y-p.y)<205}
+function foesFor(p){let f=players.filter(q=>q!==p&&q.mode!=='dead');if(p.ctrl.type!=='bot'){const v=f.filter(q=>onScreen(p,q));if(v.length)f=v}return f.sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))}
+function pickShot(p,sp,lim){const foes=foesFor(p).slice(0,3);let best=null;
   for(const q of foes){const base=Math.atan2(q.y-p.y,q.x-p.x),dist=Math.hypot(q.x-p.x,q.y-p.y);let qb=null;
     for(let k=-6;k<=6;k++){const a=p.rot+clamp(wrap(base+k*.05-p.rot),-lim,lim),md=simAim(p,a,sp,q);if(!qb||md<qb.md)qb={a,md,q}}
     qb.sp=sp;if(qb.md>20){for(const s2 of[sp,sp*.72,sp*.52,sp*.42,sp*.36,sp*.31])for(let k=-15;k<=15;k++){const a=p.rot+k*lim/15,md=simAim(p,a,s2,q);if(md<qb.md)qb={a,md,q,sp:s2}}}
     qb.score=qb.md+dist*.05;if(!best||qb.score<best.score)best=qb;if(qb.md<15)break}
   return best}
-function autoFire(p,inp,dt){p.cool-=dt;const lim=p.mode==='ground'?1.5:3.14;p.tgt=p.aimQ&&p.aimQ.mode!=='dead'?p.aimQ:nearestFoe(p);const q=p.tgt;
+function autoFire(p,inp,dt){p.cool-=dt;const lim=p.mode==='ground'?1.5:3.14;p.tgt=p.aimQ&&p.aimQ.mode!=='dead'&&(p.ctrl.type==='bot'||onScreen(p,p.aimQ)||!foesFor(p).some(q=>onScreen(p,q)))?p.aimQ:(foesFor(p)[0]||null);const q=p.tgt;
   if(q){const rel=clamp(wrap((p.aimA!=null&&p.aimQ===q?p.aimA:Math.atan2(q.y-p.y,q.x-p.x))-p.rot),-lim,lim);p.aim+=clamp(wrap(rel-p.aim),-8*dt,8*dt)}
   p.aimT=(p.aimT||0)-dt;const sp=230;
   if(p.aimT<=0&&p.ctrl.type!=='bot'){p.aimT=.4;const b=pickShot(p,sp,lim);p.aimQ=b?b.q:null;p.aimA=b?b.a:null}
   if(inp.fire&&p.cool<=0){const fp=p.up.fp;p.cool=.85;const b=pickShot(p,sp,lim);let a=b?b.a:p.rot+p.aim;const v0=b?b.sp:sp;if(b){p.aimQ=b.q;p.aimA=b.a}
-    a=p.rot+clamp(wrap(a-p.rot),-lim,lim);p.aim=wrap(a-p.rot);const n=has(p,'triple')?3:has(p,'twin')?2:1,dmg=(1+.15*fp)*(has(p,'siege')?2:has(p,'heavy')?1.6:1),scat=has(p,'scat'),np=scat?5+2*(n-1):n;
-    for(let i=0;i<np;i++){const g=(Math.random()+Math.random()+Math.random()-1.5)*1.4,bb=a+g*.16*Math.pow(.91,fp)+(scat?(i-(np-1)/2)/(np-1)*.6+(Math.random()-.5)*.08:np>1?(i-(np-1)/2)*.07:0),c=Math.cos(bb),s=Math.sin(bb),o=17*TS(p);
-      const vv=v0*(scat?1.15:1);shots.push({x:p.x+c*o,y:p.y+s*o,vx:p.vx+c*vv,vy:p.vy+s*vv,owner:p,age:0,tr:[],dmg:dmg*(scat?.35:1),life:scat?.7:0,heavy:has(p,'heavy')||has(p,'siege'),siege:has(p,'siege'),pierce:has(p,'pierce'),homing:has(p,'homing'),seek:(has(p,'seek')||has(p,'homing'))?(b?b.q:null):null})}
+    a=p.rot+clamp(wrap(a-p.rot),-lim,lim);p.aim=wrap(a-p.rot);const n=has(p,'triple')?3:has(p,'twin')?2:1,dmg=(1+.15*fp)*(has(p,'siege')?2:has(p,'heavy')?1.6:1),scat=has(p,'scat'),np=scat?5:n;
+    for(let i=0;i<np;i++){const g=(Math.random()+Math.random()+Math.random()-1.5)*1.4,bb=a+g*.16*Math.pow(.91,fp)+(scat?(i-(np-1)/2)/(np-1)*.8+(Math.random()-.5)*.1:np>1?(i-(np-1)/2)*.07:0),c=Math.cos(bb),s=Math.sin(bb),o=17*TS(p);
+      const vv=v0*(scat?1.15:1);shots.push({x:p.x+c*o,y:p.y+s*o,vx:p.vx+c*vv,vy:p.vy+s*vv,owner:p,age:0,tr:[],dmg:dmg*(scat?.22:1),life:scat?.45:has(p,'homing')?3.2:2.4,heavy:has(p,'heavy')||has(p,'siege'),siege:has(p,'siege'),pierce:has(p,'pierce'),homing:has(p,'homing'),seek:(has(p,'seek')||has(p,'homing'))?(b?b.q:null):null})}
     beep(480,110,.15,'square',.045);beep(95,40,.18,'sawtooth',.05);{const c=Math.cos(a),s=Math.sin(a),kick=(has(p,'heavy')?40:30)*(n>1?1.25:1);if(p.mode==='fly'){p.vx-=c*kick;p.vy-=s*kick}}muzzleFx(p,a)}}
 // muzzle flash, smoke, recoil (also replayed on online guests via netFx type 3)
 function muzzleFx(p,a){const k=TS(p),c=Math.cos(a),s=Math.sin(a),mx=p.x+c*19*k,my=p.y+s*19*k;netFx([3,players.indexOf(p),Math.round(a*1000)]);
@@ -387,7 +390,7 @@ function upShots(dt){for(let i=shots.length-1;i>=0;i--){const s=shots[i];const[g
   if((s.tk=(s.tk||0)+1)%3===0){s.tr.push(s.x,s.y);if(s.tr.length>40)s.tr.splice(0,2)}
   let dead=false;const ds=Math.hypot(s.x,s.y);
   if(ds<SUN.R){spark(s.x,s.y,'#ffd36b',8);dead=true}
-  else if(ds>ARENA*1.8||s.age>12||(s.life&&s.age>s.life))dead=true;
+  else if(ds>ARENA*1.8||s.age>12)dead=true;else if(s.life&&s.age>s.life){dead=true;spark(s.x,s.y,'#c9cdd8',3)}
   else for(const b of BODIES){if(Math.hypot(s.x-b.x,s.y-b.y)<b.R){boom(s.x,s.y,'#ffb070',.6);if(s.siege&&IO())splash(s,null);dead=true;break}}
   if(!dead)for(const p of players){if(p.mode==='dead')continue;const dx=s.x-p.x,dy=s.y-p.y,d=Math.hypot(dx,dy);
     if(p.shielding&&s.owner!==p&&d<SHIELD_R*VK){const nx=dx/d,ny=dy/d,vn=(s.vx-p.vx)*nx+(s.vy-p.vy)*ny;if(vn<0){s.vx-=2*vn*nx;s.vy-=2*vn*ny;s.owner=p;s.age=0;spark(s.x,s.y,'#bfe9ff',8);beep(900,1500,.1,'sine',.05)}continue}
