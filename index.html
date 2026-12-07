@@ -600,7 +600,7 @@ window.__net=NET;
 // ---- auto-update: GitHub Pages and home-screen apps cache the page; reload once when a newer build is live ----
 (function(){if(!/github\.io$/.test(location.hostname))return;const tag=document.createElement('div');tag.style.cssText='position:fixed;right:6px;bottom:4px;font:10px "Chakra Petch",sans-serif;color:#4d5778;z-index:50;pointer-events:none';document.body.appendChild(tag);
  fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{if(!t)return;let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;h=(h>>>0).toString(36);tag.textContent='build '+h;
-  const u=new URL(location.href);if(u.searchParams.get('v')!==h&&state==='lobby'){u.searchParams.set('v',h);location.replace(u.toString())}}).catch(()=>{})})();
+  const u=new URL(location.href);if(u.searchParams.get('v')!==h&&state==='lobby'&&!(window.__net&&(window.__net.host||window.__net.guest))){u.searchParams.set('v',h);location.replace(u.toString())}}).catch(()=>{})})();
 window.__ms=()=>({state,T,shots:shots.length,players:players.map(p=>({n:p.name,mode:p.mode,scrap:p.scrap,kills:p.kills,hp:p.hp,by:p.killedBy?p.killedBy.name:null}))});
 window.__dbg={players:()=>players,scrap:()=>scrap,shots:()=>shots,maxHP,applyUp,pickShot,setGround,BODIES,simAim};
 placeBodies(0);renderLobby();requestAnimationFrame(frame);
