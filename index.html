@@ -575,6 +575,7 @@ function render(){X.setTransform(DPR,0,0,DPR,0,0);X.fillStyle='#050816';X.fillRe
       X.restore();X.fillStyle='rgba(255,90,90,.75)';for(let q=0;q<4&&false;q++){const a=q*Math.PI/2+Math.PI/4,c=Math.cos(a),s2=Math.sin(a);X.beginPath();X.moveTo(t.x+c*(r+9),t.y+s2*(r+9));X.lineTo(t.x+c*(r+2)-s2*3,t.y+s2*(r+2)+c*3);X.lineTo(t.x+c*(r+2)+s2*3,t.y+s2*(r+2)-c*3);X.fill()}}
     for(const p of players)if(IO()&&p.mode!=='dead'){const k=TS(p),w=22*k,bx=p.x-w/2,by=p.y-23*k,f=shF(p);
       X.fillStyle='rgba(255,255,255,.12)';X.fillRect(bx,by,w,2.6*k);if(f>0){X.fillStyle='#7fd8ff';X.fillRect(bx,by,w*f,2.6*k)}else if((performance.now()/150|0)%2){X.strokeStyle='#ff6b6b';X.lineWidth=1;X.strokeRect(bx,by,w,2.6*k)}
+      if(p===upsOwner()){const li=lvlInfo(p.scrap||0),xf=li.max?1:li.cur/li.need,r=PX.ramp(p.col);X.fillStyle='rgba(255,255,255,.1)';X.fillRect(bx,by+3.6*k,w,2.2*k);if(xf>0){X.fillStyle=r[0];X.fillRect(bx,by+3.6*k,w*xf,2.2*k)}}
       drawCoin(bx-9*k,by+1.3*k,7.4*k,lvl(p),coinTier(p,upsOwner()));
       if(p.ctrl.type!=='bot'&&p.ctrl.type!=='touch'&&p.bf<1){X.strokeStyle='rgba(255,180,80,.7)';X.lineWidth=2;X.beginPath();X.arc(p.x,p.y,20*k,-Math.PI/2,-Math.PI/2+p.bf*6.283);X.stroke()}}
     for(const q of parts){const a=Math.max(0,q.life/q.max);X.globalAlpha=a;if(q.fl!=null){X.save();X.translate(q.x,q.y);X.rotate(q.fl);X.globalCompositeOperation='lighter';const r=q.r*(.7+.6*a);
@@ -631,7 +632,7 @@ function hud(){const sm=W<700,pw=sm?66:90,gap=(W-pw*4)/5,ml=players.some(p=>p.ct
   if(IO()&&!(meH&&meH.out)){const me=follow||players.find(p=>p.ctrl.type!=='bot');if(me){const li=lvlInfo(me.scrap),f=li.max?1:li.cur/li.need,bx=46,by=21,bw=Math.min(96,W*.24);
     me.xpFlash=Math.max(0,(me.xpFlash||0)-.05);X.fillStyle='#1a1420';X.fillRect(bx-2,by-2,bw+4,10);X.fillStyle='#141a33';X.fillRect(bx,by,bw,6);
     if(f>0){const r=PX.ramp(me.col);X.fillStyle=r[1];X.fillRect(bx,by,Math.max(2,Math.round(bw*f)),6);X.fillStyle=r[0];X.fillRect(bx,by,Math.max(2,Math.round(bw*f)),2);if(me.xpFlash>0){X.globalAlpha=me.xpFlash;X.fillStyle='#fff';X.fillRect(bx,by,Math.round(bw*f),6);X.globalAlpha=1}}
-    drawCoin(26,24,13,li.L,'me');feedTrack(me)}else feedTrack(null)}
+    drawCoin(26,24,13,li.L,'me');X.textAlign='left';X.font='600 10px "Chakra Petch",sans-serif';X.fillStyle='#8d97b8';X.fillText(li.max?'MAX':Math.floor(li.cur)+' / '+li.need+' XP',bx,by+16);feedTrack(me)}else feedTrack(null)}
   if(!players.some(p=>p.ctrl.type==='touch')&&!sm&&mode!=='scrap'){X.textAlign='center';X.font='11px "Chakra Petch",sans-serif';X.fillStyle='#5f6990';X.fillText('Esc lobby · T aim guide · '+(mode==='dm'?'first to '+WIN_SCORE+' (tank kill 1, pilot kill 2)':'last man standing'),W/2,H-10)}}
 function bar(x,y,w,v,c,h=4){X.fillStyle='rgba(255,255,255,.1)';X.fillRect(x,y,w,h);X.fillStyle=c;X.fillRect(x,y,w*clamp(v,0,1),h)}
 
