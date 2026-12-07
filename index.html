@@ -383,7 +383,7 @@ function botIo(p,dt){const ai=p.ai,inp={move:0,aim:0,fire:false,boost:false,boos
   inp.dirAbs=hd;if(ai.bt<=0&&p.bf>.6&&Math.random()<.01&&Math.abs(wrap(hd-p.rot))<.3)ai.bt=.3+Math.random()*.5;if(ai.bt>0)inp.boost=true;return inp}
 function drawScrap(){const tm=performance.now()/1000;for(const s of scrap){const T_=TIERS[s.t||0];X.save();X.translate(s.x,s.y);
   if(s.t){const r=(s.t===2?13:9)*VK*(1+.12*Math.sin(tm*3+s.rot)),g=X.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,T_.c+(s.t===2?'66':'44'));g.addColorStop(1,T_.c+'00');X.fillStyle=g;circle(0,0,r);X.fill()}
-  X.rotate(s.rot);{const c=s.t===2?PX.SCRAP.gold:s.t===1?PX.SCRAP.gear:s.nut?PX.SCRAP.nut:PX.SCRAP.bolt;PX.blit(c,c.pw/2,c.ph/2,VK*T_.sz*1.2)}X.restore()}}
+  X.rotate(s.rot);{const c=s.t===2?PX.SCRAP.gold:s.t===1?PX.SCRAP.gear:s.nut?PX.SCRAP.nut:PX.SCRAP.bolt;PX.rimBlit(c,c.pw/2,c.ph/2,VK*T_.sz*1.2)}X.restore()}}
 
 // ---------- shots ----------
 function upShots(dt){for(let i=shots.length-1;i>=0;i--){const s=shots[i];const[gx,gy]=grav(s.x,s.y);s.vx+=gx*dt;s.vy+=gy*dt;if(s.homing&&(!s.seek||s.seek.mode==='dead')){let bd=500;s.seek=null;for(const q of players)if(q!==s.owner&&q.mode!=='dead'){const d=Math.hypot(q.x-s.x,q.y-s.y);if(d<bd){bd=d;s.seek=q}}}if(s.homing&&s.age<1.5){s.vx*=1+.3*dt;s.vy*=1+.3*dt}if(s.seek&&s.seek.mode!=='dead'&&s.age>.15){const q=s.seek,sp=Math.hypot(s.vx,s.vy),dx=q.x-s.x,dy=q.y-s.y,dd=Math.hypot(dx,dy)||1,tk=Math.min(1,(s.homing?3.3:1.1)*dt);s.vx+=(dx/dd*sp-s.vx)*tk;s.vy+=(dy/dd*sp-s.vy)*tk}s.x+=s.vx*dt;s.y+=s.vy*dt;s.age+=dt;
@@ -515,16 +515,18 @@ const PX=(()=>{const O='#1a1420',M={o:O,w:'#ffffff',m:'#e0dccc',n:'#a29e90',d:'#
   // scrap gets a light pixel rim outside its dark outline so it reads on the galaxy band
   const rim=g=>{const H=g.length+2,W=g[0].length+2,o=blank(W,H);g.forEach((r,y)=>r.forEach((k,x)=>{o[y+1][x+1]=k}));const n=blank(W,H);
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(o[y][x])continue;if([[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>o[y+b]&&o[y+b][x+a]))n[y][x]='#e6ecff'}n.forEach((r,y)=>r.forEach((k,x)=>{if(k)o[y][x]=k}));return o};
-  const SCRAP={nut:toCanvas(rim(mask(12,12,(x,y)=>{const R=4.6;return Math.abs(y)<=.866*R&&Math.abs(x)*.866+Math.abs(y)*.5<=.866*R&&Math.hypot(x,y)>1.6},(x,y)=>STEEL[x+y<-3?0:x+y<1?1:x+y<4?2:3]))),
-    bolt:toCanvas(rim(grid(['ooooooo',...BOLT.slice(1)],{...M,h:STEEL[0],b:STEEL[1],s:STEEL[2]},7))),
-    gear:toCanvas(rim(mask(16,16,(x,y)=>{const d=Math.hypot(x,y),fr=((Math.atan2(y,x)/(Math.PI/4))%1+1)%1;return d>1.7&&(d<=4.4||(d<=6.2&&fr<.45))},(x,y)=>GEAR[x+y<-4?0:x+y<1?1:x+y<5?2:3]))),
-    gold:toCanvas(rim(grid(['ooooooo',...BOLT.slice(1)],{...M,h:'#fff0a0',b:'#f0b830',s:'#a06a10'},7)))};
+  const SCRAP={nut:toCanvas((mask(12,12,(x,y)=>{const R=4.6;return Math.abs(y)<=.866*R&&Math.abs(x)*.866+Math.abs(y)*.5<=.866*R&&Math.hypot(x,y)>1.6},(x,y)=>STEEL[x+y<-3?0:x+y<1?1:x+y<4?2:3]))),
+    bolt:toCanvas((grid(['ooooooo',...BOLT.slice(1)],{...M,h:STEEL[0],b:STEEL[1],s:STEEL[2]},7))),
+    gear:toCanvas((mask(16,16,(x,y)=>{const d=Math.hypot(x,y),fr=((Math.atan2(y,x)/(Math.PI/4))%1+1)%1;return d>1.7&&(d<=4.4||(d<=6.2&&fr<.45))},(x,y)=>GEAR[x+y<-4?0:x+y<1?1:x+y<5?2:3]))),
+    gold:toCanvas((grid(['ooooooo',...BOLT.slice(1)],{...M,h:'#fff0a0',b:'#f0b830',s:'#a06a10'},7)))};
   // draw a sprite canvas centred at (cx,cy) in sprite pixels, at U*k game units per pixel
-  const silC=new WeakMap(),sil=c=>{let o=silC.get(c);if(o)return o;const q=c.width/c.pw;o=document.createElement('canvas');o.width=c.width+2*q;o.height=c.height+2*q;const x=o.getContext('2d');
-    for(const[a,b]of[[0,1],[2,1],[1,0],[1,2]])x.drawImage(c,a*q,b*q);x.globalCompositeOperation='source-in';x.fillStyle='#e6ecff';x.fillRect(0,0,o.width,o.height);o.pw=c.pw+2;o.ph=c.ph+2;silC.set(c,o);return o};
-  const RIM={on:!/[?&]rim=0/.test(location.search),pass:0};window.__rim=RIM;
-  const blit=(c,ax,ay,k)=>{if(RIM.pass){c=sil(c);ax++;ay++}X.drawImage(c,-ax*U*k,-ay*U*k,c.pw*U*k,c.ph*U*k)};
-  return{U,OX,LIGHT,body,sun,tank,turn,spin,bar:i=>barC[i],shot,SCRAP,blit,ramp,RIM}})();
+  const silC=new WeakMap(),sil=c=>{let o=silC.get(c);if(o)return o;o=document.createElement('canvas');o.width=c.width;o.height=c.height;const x=o.getContext('2d');
+    x.drawImage(c,0,0);x.globalCompositeOperation='source-in';x.fillStyle=RIM.col;x.fillRect(0,0,o.width,o.height);o.pw=c.pw;o.ph=c.ph;silC.set(c,o);return o};
+  const RIM={on:!/[?&]rim=0/.test(location.search),pass:0,px:1.5,col:'#d0d4de'},RD=[[1,0],[-1,0],[0,1],[0,-1],[.71,.71],[-.71,.71],[.71,-.71],[-.71,-.71]];window.__rim=RIM;
+  const draw=(c,ax,ay,k)=>X.drawImage(c,-ax*U*k,-ay*U*k,c.pw*U*k,c.ph*U*k);
+  const blit=(c,ax,ay,k)=>{if(!RIM.pass)return draw(c,ax,ay,k);const m=X.getTransform(),o=RIM.px/Math.hypot(m.a,m.b),q=sil(c);for(const[dx,dy]of RD){X.translate(dx*o,dy*o);draw(q,ax,ay,k);X.translate(-dx*o,-dy*o)}};
+  const rimBlit=(c,ax,ay,k)=>{if(RIM.on){RIM.pass=1;blit(c,ax,ay,k);RIM.pass=0}draw(c,ax,ay,k)};
+  return{U,OX,LIGHT,body,sun,tank,turn,spin,bar:i=>barC[i],shot,SCRAP,blit,rimBlit,ramp,RIM}})();
 // ---------- Galaxy Band background (pixel art, 2 CSS px per art pixel, slow parallax) ----------
 const BG=(()=>{let c=null,cw=0,ch=0;const M=80,P=2;
   const hash=(x,y,s)=>{let h=(x*374761393+y*668265263+s*1442695041)|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
@@ -544,7 +546,7 @@ const BG=(()=>{let c=null,cw=0,ch=0;const M=80,P=2;
 // ---------- render ----------
 function circle(x,y,r){X.beginPath();X.arc(x,y,r,0,6.2832)}
 function drawBody(b){X.save();circle(b.x,b.y,b.R+4);X.fillStyle=b.atm+'1a';X.fill();X.translate(b.x,b.y);X.rotate(Math.atan2(-b.y,-b.x)-PX.LIGHT);
-  const c=PX.body(b,performance.now()/1000),bk=b.R/((c.pw/2-1)*PX.U);if(PX.RIM.on){PX.RIM.pass=1;PX.blit(c,c.pw/2,c.ph/2,bk);PX.RIM.pass=0}PX.blit(c,c.pw/2,c.ph/2,bk);X.restore()}
+  const c=PX.body(b,performance.now()/1000),bk=b.R/((c.pw/2-1)*PX.U);PX.rimBlit(c,c.pw/2,c.ph/2,bk);X.restore()}
 function drawSun(){const pu=1+Math.sin(performance.now()/300)*.03;
   const g=X.createRadialGradient(0,0,SUN.R*.6,0,0,SUN.R*4);g.addColorStop(0,'rgba(255,190,80,.55)');g.addColorStop(.4,'rgba(255,120,40,.12)');g.addColorStop(1,'rgba(255,90,20,0)');X.fillStyle=g;circle(0,0,SUN.R*4);X.fill();
   const c=PX.sun();X.save();X.scale(pu,pu);PX.blit(c,c.pw/2,c.ph/2,SUN.R/((c.pw/2-10)*PX.U));X.restore()}
