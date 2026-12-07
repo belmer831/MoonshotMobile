@@ -308,8 +308,8 @@ function autoFire(p,inp,dt){p.cool-=dt;const lim=p.mode==='ground'?1.5:3.14;p.tg
     for(let i=0;i<n;i++){const g=(Math.random()+Math.random()+Math.random()-1.5)*1.4,bb=a+g*.16*Math.pow(.91,fp)+(n>1?(i-.5)*.07:0),c=Math.cos(bb),s=Math.sin(bb),o=17*TS(p);
       shots.push({x:p.x+c*o,y:p.y+s*o,vx:p.vx+c*v0,vy:p.vy+s*v0,owner:p,age:0,tr:[],dmg,heavy:has(p,'heavy'),seek:has(p,'seek')?(b?b.q:null):null})}
     beep(480,110,.15,'square',.045);beep(95,40,.18,'sawtooth',.05);{const c=Math.cos(a),s=Math.sin(a),kick=(has(p,'heavy')?40:30)*(n>1?1.25:1);if(p.mode==='fly'){p.vx-=c*kick;p.vy-=s*kick}}muzzleFx(p,a)}}
-// muzzle flash, smoke, recoil (also replayed on online guests via netFx type 2)
-function muzzleFx(p,a){const k=TS(p),c=Math.cos(a),s=Math.sin(a),mx=p.x+c*19*k,my=p.y+s*19*k;netFx([2,players.indexOf(p),Math.round(a*1000)]);
+// muzzle flash, smoke, recoil (also replayed on online guests via netFx type 3)
+function muzzleFx(p,a){const k=TS(p),c=Math.cos(a),s=Math.sin(a),mx=p.x+c*19*k,my=p.y+s*19*k;netFx([3,players.indexOf(p),Math.round(a*1000)]);
   p._rk=1;parts.push({x:mx,y:my,vx:p.vx,vy:p.vy,life:.12,max:.12,col:'#fff6d0',fl:a,r:13*k});
   for(let i=0;i<7;i++){const sp=(Math.random()-.5)*.9,v=25+Math.random()*55;parts.push({x:mx,y:my,vx:p.vx*.5+Math.cos(a+sp)*v,vy:p.vy*.5+Math.sin(a+sp)*v,life:.55+Math.random()*.5,max:1.05,col:'#c9cdd8',smoke:1,r:(2+Math.random()*2)*k})}
   for(let i=0;i<5;i++){const sp=(Math.random()-.5)*.6,v=90+Math.random()*90;parts.push({x:mx,y:my,vx:p.vx+Math.cos(a+sp)*v,vy:p.vy+Math.sin(a+sp)*v,life:.12+Math.random()*.12,max:.24,col:Math.random()<.5?'#ffd36b':'#fff1c0',r:1.4})}
@@ -659,7 +659,7 @@ function applySnap(d){T=d.T;placeBodies(T);const me=players[NET.me],sig=p=>p?JSO
   if(d.sc.full){NET.scm=new Map();scrap=d.sc.a.map(a=>{const s=mk(a);NET.scm.set(s.id,s);return s})}
   else{for(const a of d.sc.a){const s=mk(a);NET.scm.set(s.id,s);scrap.push(s)}for(const[id,x,y,vx,vy]of d.sc.m){const s=NET.scm.get(id);if(s)Object.assign(s,{x,y,vx,vy})}
     if(d.sc.r.length){const r=new Set(d.sc.r);for(const id of r)NET.scm.delete(id);scrap=scrap.filter(s=>!r.has(s.id))}}
-  for(const f of d.fx){if(f[0]===0)boom(f[1],f[2],f[3],f[4]);else if(f[0]===1)spark(f[1],f[2],f[3],f[4]);else if(f[0]===2){if(players[f[1]])muzzleFx(players[f[1]],f[2]/1000)}else{const fol=players[f[6]];parts.push({x:f[1],y:f[2],vx:0,vy:f[9],life:f[8],max:Math.max(f[8],.1),col:f[3],txt:f[4],big:f[5],fol,oy:f[7]})}}
+  for(const f of d.fx){if(f[0]===0)boom(f[1],f[2],f[3],f[4]);else if(f[0]===1)spark(f[1],f[2],f[3],f[4]);else if(f[0]===3){if(players[f[1]])muzzleFx(players[f[1]],f[2]/1000)}else{const fol=players[f[6]];parts.push({x:f[1],y:f[2],vx:0,vy:f[9],life:f[8],max:Math.max(f[8],.1),col:f[3],txt:f[4],big:f[5],fol,oy:f[7]})}}
   if(me){if(me.scrap>sc0)beep(1100,1700,.06,'sine',.035);if(sig(me)!==before){renderUps();renderPerk();if(me.out)$('touch').classList.add('spec')}}}
 function netGuestFrame(dt){const me=players[NET.me];
   if(me&&NET.conn&&NET.conn.open){const n=inputFor(me,dt);if(n.boost&&!NET.pb)NET.bp++;NET.pb=!!n.boost;
