@@ -435,7 +435,7 @@ function render(){X.setTransform(DPR,0,0,DPR,0,0);X.fillStyle='#050816';X.fillRe
       X.restore();X.fillStyle='rgba(255,90,90,.75)';for(let q=0;q<4&&false;q++){const a=q*Math.PI/2+Math.PI/4,c=Math.cos(a),s2=Math.sin(a);X.beginPath();X.moveTo(t.x+c*(r+9),t.y+s2*(r+9));X.lineTo(t.x+c*(r+2)-s2*3,t.y+s2*(r+2)+c*3);X.lineTo(t.x+c*(r+2)+s2*3,t.y+s2*(r+2)-c*3);X.fill()}}
     for(const p of players)if(IO()&&p.mode!=='dead'){const k=TS(p),w=22*k,bx=p.x-w/2,by=p.y-23*k,f=shF(p);
       X.fillStyle='rgba(255,255,255,.12)';X.fillRect(bx,by,w,2.6*k);if(f>0){X.fillStyle='#7fd8ff';X.fillRect(bx,by,w*f,2.6*k)}else if((performance.now()/150|0)%2){X.strokeStyle='#ff6b6b';X.lineWidth=1;X.strokeRect(bx,by,w,2.6*k)}
-      X.font='700 '+(8*k)+'px "Chakra Petch",sans-serif';X.textAlign='right';X.fillStyle=p.col;X.fillText(lvl(p),bx-2*k,by+3*k);
+      drawCoin(bx-9*k,by+1.3*k,7.4*k,lvl(p),coinTier(p,upsOwner()));
       if(p.ctrl.type!=='bot'&&p.ctrl.type!=='touch'&&p.bf<1){X.strokeStyle='rgba(255,180,80,.7)';X.lineWidth=2;X.beginPath();X.arc(p.x,p.y,20*k,-Math.PI/2,-Math.PI/2+p.bf*6.283);X.stroke()}}
     for(const q of parts){const a=Math.max(0,q.life/q.max);X.globalAlpha=a;if(q.txt){X.font='700 '+((q.big?16:12)*VK)+'px "Chakra Petch",sans-serif';X.textAlign='center';X.fillStyle=q.col;X.fillText(q.txt,q.x,q.y)}else if(q.ring){X.strokeStyle=q.col;X.lineWidth=2;circle(q.x,q.y,q.ring*(1.2-a));X.stroke()}else{X.fillStyle=q.col;circle(q.x,q.y,q.r);X.fill()}}X.globalAlpha=1}
   X.setTransform(DPR,0,0,DPR,0,0);
@@ -444,6 +444,38 @@ function render(){X.setTransform(DPR,0,0,DPR,0,0);X.fillStyle='#050816';X.fillRe
     const a=Math.atan2(sy-H/2,sx-W/2),ex=clamp(sx,m,W-m),ey=clamp(sy,m+40,H-64);X.save();X.translate(ex,ey);X.rotate(a);X.fillStyle=q.col;X.beginPath();X.moveTo(8,0);X.lineTo(-4,-5);X.lineTo(-4,5);X.closePath();X.fill();X.restore()}
     const sx=W/2-cam.x*cam.z,sy=H/2-cam.y*cam.z;if(sx<0||sx>W||sy<0||sy>H){const ex=clamp(sx,30,W-30),ey=clamp(sy,70,H-64);X.fillStyle='rgba(255,200,80,.55)';circle(ex,ey,7);X.fill()}}
   if(state!=='lobby')hud()}
+// ---- level coins + upgrade feed ----
+const SKULL_GAP=5;
+function stats(p){const u=p.up||{sh:0,fp:0,mv:0},h=k=>has(p,k);return[
+ ['sh','Shield',maxHP(p).toFixed(1)],['sh','Recharge delay',(2.5*Math.pow(.94,u.sh)*(h('quick')?.5:1)).toFixed(2)+'s'],['sh','Recharge',(.8*(1+.15*u.sh)).toFixed(2)+'/s'],
+ ['fp','Damage',((1+.15*u.fp)*(h('heavy')?1.6:1)).toFixed(2)],['fp','Spread','±'+(.16*Math.pow(.91,u.fp)*1.4*57.3).toFixed(1)+'°'],
+ ['mv','Cruise speed',String(Math.round(CRUISE*(1+.03*u.mv)))],['mv','Boost speed',String(Math.round(BOOST_SPEED*(1+.06*u.mv)))],['mv','Boost fuel',(BOOST_SEC*(1+.15*u.mv)).toFixed(2)+'s']]}
+let feed=[],feedP=null,feedS=null,feedK='',feedL=0;
+function feedTrack(me){if(!me||!me.up){feedP=null;return}const st=stats(me),pk=Object.keys(me.perks||{}).sort().join(','),L=lvl(me);
+ if(feedP!==me){feedP=me;feedS=st;feedK=pk;feedL=L;return}
+ const ch=st.map((x,i)=>x[2]!==feedS[i][2]?[x[0],x[1],feedS[i][2],x[2]]:null).filter(Boolean),newPk=pk.split(',').filter(k=>k&&!feedK.split(',').includes(k));
+ if(ch.length||newPk.length){const up=L>=feedL;let tag,col;
+  if(newPk.length){const tr=Object.keys(PERKS).find(t=>PERKS[t].some(x=>x[0]===newPk[0])),n=PERKS[tr].find(x=>x[0]===newPk[0]);tag='PERK';col='#ffcf4a';ch.unshift(['',n[1],'',n[2]])}
+  else if(up){const u=UPS.find(u=>u[0]===ch[0][0]);tag='+'+u[2];col=u[3]}else{tag=(L-feedL)+' LV';col='#ff6b6b'}
+  feed.unshift({tag,col,items:ch,t:performance.now(),down:!up});if(feed.length>3)feed.length=3}
+ feedS=st;feedK=pk;feedL=L}
+function drawFeed(y){const now=performance.now();feed=feed.filter(f=>now-f.t<6500);X.save();X.textBaseline='middle';
+ for(let i=0;i<feed.length;i++){const f=feed[i],age=(now-f.t)/1000,a=Math.min(1,age*5)*Math.min(1,(6.5-age)/1),yy=y-i*24-(1-Math.min(1,age*5))*8;X.globalAlpha=a*(i?0.75:1);
+  X.font='700 11px "Chakra Petch",sans-serif';const txt=f.items.map(c=>c[2]?c[1]+' '+c[2]+' → '+c[3]:c[1]+': '+c[3]).join('   ·   ');const tw=X.measureText(f.tag).width+14,bw=Math.min(W-20,tw+X.measureText(txt).width+22),x0=W/2-bw/2;
+  X.fillStyle='rgba(10,14,32,.78)';X.beginPath();X.roundRect(x0,yy-10,bw,20,10);X.fill();X.fillStyle=f.col;X.beginPath();X.roundRect(x0+2,yy-8,tw,16,8);X.fill();
+  X.fillStyle='#0b1020';X.textAlign='center';X.fillText(f.tag,x0+2+tw/2,yy+.5);X.textAlign='left';X.fillStyle=f.down?'#ffb3b3':'#e9eefc';X.fillText(txt,x0+tw+10,yy+.5,bw-tw-16)}
+ X.restore()}
+function coinTier(p,me){if(p===me)return'me';if(!me||!IO())return'even';const d=lvl(p)-lvl(me);return d>=SKULL_GAP?'skull':d>=3?'hard':d<=-3?'easy':'even'}
+const COIN={me:['#8fd0ff','#2f7fe0','#123a73'],easy:['#e4ebf7','#9aa6bd','#4a5468'],even:['#ffe58a','#f0b429','#7a4f00'],hard:['#ffc08a','#ff7a2e','#7a2a00'],skull:['#ff8a8a','#e02626','#5a0000']};
+function drawCoin(x,y,r,L,tier){const c=COIN[tier]||COIN.even;X.save();
+ if(tier==='skull'){X.shadowColor='#ff2a2a';X.shadowBlur=r*(1.2+.6*Math.sin(performance.now()/180))}
+ X.fillStyle=c[2];circle(x,y+r*.14,r*1.08);X.fill();X.shadowBlur=0;
+ const g=X.createRadialGradient(x-r*.35,y-r*.4,r*.1,x,y,r);g.addColorStop(0,c[0]);g.addColorStop(.7,c[1]);g.addColorStop(1,c[1]);X.fillStyle=g;circle(x,y,r);X.fill();
+ X.lineWidth=Math.max(1,r*.16);X.strokeStyle=c[2];circle(x,y,r);X.stroke();X.strokeStyle='rgba(255,255,255,.45)';X.lineWidth=Math.max(.6,r*.08);X.beginPath();X.arc(x,y,r*.74,3.6,5.4);X.stroke();
+ if(tier==='skull'){X.fillStyle='#fff';circle(x,y-r*.12,r*.52);X.fill();X.fillRect(x-r*.3,y+r*.15,r*.6,r*.36);X.fillStyle=c[2];circle(x-r*.2,y-r*.12,r*.15);X.fill();circle(x+r*.2,y-r*.12,r*.15);X.fill();
+  X.beginPath();X.moveTo(x,y+r*.04);X.lineTo(x-r*.07,y+r*.17);X.lineTo(x+r*.07,y+r*.17);X.fill();X.fillRect(x-r*.12,y+r*.36,r*.05,r*.15);X.fillRect(x+r*.07,y+r*.36,r*.05,r*.15)}
+ else{const t=String(L);X.font='800 '+(r*(t.length>2?.95:t.length>1?1.15:1.3))+'px "Chakra Petch",sans-serif';X.textAlign='center';X.textBaseline='middle';X.lineJoin='round';X.lineWidth=r*.28;X.strokeStyle=c[2];X.strokeText(t,x,y+r*.06);X.fillStyle='#fff';X.fillText(t,x,y+r*.06)}
+ X.restore()}
 function hud(){const sm=W<700,pw=sm?66:90,gap=(W-pw*4)/5,ml=players.some(p=>p.ctrl.type==='touch')?62:0,pos=[[10+ml,8,'left'],[W-10,8,'right'],[10+pw+Math.min(gap,60),8,'left'],[W-10-pw-Math.min(gap,60),8,'right']];
   const meH=upsOwner(),shown=IO()?[]:players;
   shown.forEach((p,j)=>{const i=mode==='elim'?0:j;const[x,y,al]=pos[i];X.textAlign=al;X.font='700 '+(sm?12:14)+'px "Chakra Petch",sans-serif';X.fillStyle=p.col;X.globalAlpha=p.mode==='dead'?.5:1;
@@ -456,7 +488,7 @@ function hud(){const sm=W<700,pw=sm?66:90,gap=(W-pw*4)/5,ml=players.some(p=>p.ct
   if(IO()&&!(meH&&meH.out)){const me=follow||players.find(p=>p.ctrl.type!=='bot');if(me){const li=lvlInfo(me.scrap),bw=Math.min(320,W*.36),bx=W/2-bw/2,by=H-26,f=li.max?1:li.cur/li.need;
     X.fillStyle='rgba(10,14,32,.7)';X.beginPath();X.roundRect(bx-2,by-2,bw+4,14,7);X.fill();X.fillStyle='rgba(255,255,255,.08)';X.beginPath();X.roundRect(bx,by,bw,10,5);X.fill();
     me.xpFlash=Math.max(0,(me.xpFlash||0)-.05);if(f>0){X.save();X.shadowColor=me.col;X.shadowBlur=10+18*me.xpFlash;X.fillStyle=me.col;X.beginPath();X.roundRect(bx,by,Math.max(10,bw*f),10,5);X.fill();X.restore()}
-    X.textAlign='center';X.font='700 12px "Chakra Petch",sans-serif';X.fillStyle='#e9eefc';X.fillText('Lv '+li.L+(li.max?'  MAX':'   '+Math.floor(li.cur)+' / '+li.need+' XP'),W/2,by-6)}}
+    X.textAlign='center';X.font='700 12px "Chakra Petch",sans-serif';X.fillStyle='#e9eefc';X.fillText(li.max?'MAX':Math.floor(li.cur)+' / '+li.need+' XP',W/2,by-6);drawCoin(bx-6,by+5,15,li.L,'me');feedTrack(me);drawFeed(by-30)}else feedTrack(null)}
   if(!players.some(p=>p.ctrl.type==='touch')&&!sm&&mode!=='scrap'){X.textAlign='center';X.font='11px "Chakra Petch",sans-serif';X.fillStyle='#5f6990';X.fillText('Esc lobby · T aim guide · '+(mode==='dm'?'first to '+WIN_SCORE+' (tank kill 1, pilot kill 2)':'last man standing'),W/2,H-10)}}
 function bar(x,y,w,v,c,h=4){X.fillStyle='rgba(255,255,255,.1)';X.fillRect(x,y,w,h);X.fillStyle=c;X.fillRect(x,y,w*clamp(v,0,1),h)}
 
