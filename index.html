@@ -452,14 +452,29 @@ const PX=(()=>{const O='#1a1420',M={o:O,w:'#ffffff',m:'#e0dccc',n:'#a29e90',d:'#
   const WATER=['#a0e8ff','#3a9ae0','#2060b0','#163a78'],LAND=['#c0f088','#5cc040','#2e8a2c','#1c5a24'],SAND=['#fff4c0','#ecd080','#b89040','#7a5a28'],ROCK=['#b07868','#6e3c36','#44242c','#26161e'],LAVA=['#fff4a8','#ffc030','#ff7020','#c83010'],
     BANDS=[['#f2e4ff','#c8a8f0','#8a68c8','#4a3480'],['#ffdcf2','#f0a0d0','#b06898','#6a3460'],['#fffaea','#e8d8c0','#b0a088','#6a5a50']],SPOT=['#ffc0a8','#e87860','#b04a40','#6a2a30'],
     MOON=['#f6f6fa','#c4c4d0','#8a8a9c','#50505e'],DUNE=['#fff6cc','#f2ca7a','#c28c48','#7a5430'],ICE=['#ffffff','#d8ecff','#98bce0','#4a6a98'],CR=[{x:-6,y:-5,r:5},{x:8,y:3,r:3.5},{x:-1,y:10,r:4},{x:11,y:-10,r:2.5},{x:-13,y:6,r:2}];
-  const TONE={terra:(u,v,k)=>{const f=fbm(u,v,1,9);return(f>.56?LAND:f>.53?SAND:WATER)[k]},
-    lava:(u,v,k)=>{const f=fbm(u,v,2,8);return Math.abs(f-.5)<.03||f>.7?LAVA[Math.min(2,k)]:ROCK[k]},
-    gas:(u,v,k)=>{if(((u-7)/5)**2+((v-6)/2.6)**2<1)return SPOT[k];const t=v/22*3.2+(noise(u,v,5,7)-.5)*1.1;return BANDS[Math.floor(t+20)%3][k]},
-    moon:(u,v,k)=>{let k2=k;for(const c of CR){const dx=u-c.x,dy=v-c.y,dd=Math.hypot(dx,dy);if(dd<c.r){const s=-.6*dx-.7*dy;k2=s>0?k+1:dd>c.r-1.2?k-1:k}}return MOON[cl(k2)]},
-    desert:(u,v,k)=>{const s=Math.sin((v+(noise(u,v,9,7)-.5)*9)*.75);return DUNE[cl(s>.8?k-1:s<-.85?k+1:k)]},
-    ice:(u,v,k)=>{const f=fbm(u,v,11,7);let k2=k;if(Math.abs(f-.5)<.022)k2=k+1;if(v<-12.5)k2=k-1;return ICE[cl(k2)]}};
+  // planets: 3D tones sampled on the unit sphere (x,y,z scaled by 22) so the surface can spin about the vertical axis while the light stays fixed
+  const h3=(x,y,z,s)=>hash(x+Math.imul(z,7919),y-Math.imul(z,104729),s);
+  const noise3=(x,y,z,s,sc)=>{x/=sc;y/=sc;z/=sc;const x0=Math.floor(x),y0=Math.floor(y),z0=Math.floor(z),f=t=>t*t*(3-2*t),u=f(x-x0),v=f(y-y0),w=f(z-z0),L=(a,b,t)=>a+(b-a)*t;
+    const c=(i,j,k)=>h3(x0+i,y0+j,z0+k,s);return L(L(L(c(0,0,0),c(1,0,0),u),L(c(0,1,0),c(1,1,0),u),v),L(L(c(0,0,1),c(1,0,1),u),L(c(0,1,1),c(1,1,1),u),v),w)};
+  const fbm3=(x,y,z,s,sc)=>.65*noise3(x,y,z,s,sc)+.35*noise3(x,y,z,s+7,sc/2);
+  const CR3=Array.from({length:16},(_,n)=>{const a=hash(n,1,31)*6.283,y=hash(n,2,31)*1.6-.8,r=Math.sqrt(1-y*y);return[Math.sin(a)*r*22,y*22,Math.cos(a)*r*22,2+hash(n,3,31)*3.5]});
+  const SP=[.3*22,.27*22,.91*22];
+  const TONE={terra:(x,y,z,k)=>{const f=fbm3(x,y,z,1,9);return(f>.56?LAND:f>.53?SAND:WATER)[k]},
+    lava:(x,y,z,k)=>{const f=fbm3(x,y,z,2,8);return Math.abs(f-.5)<.03||f>.7?LAVA[Math.min(2,k)]:ROCK[k]},
+    gas:(x,y,z,k)=>{if(((x-SP[0])/5)**2+((y-SP[1])/2.6)**2+((z-SP[2])/5)**2<1)return SPOT[k];const t=y/22*3.2+(noise3(x,y,z,5,7)-.5)*1.1;return BANDS[Math.floor(t+20)%3][k]},
+    moon:(x,y,z,k)=>{let k2=k;for(const c of CR3){const dx=x-c[0],dy=y-c[1],dz=z-c[2],dd=Math.hypot(dx,dy,dz);if(dd<c[3]){const s=-.6*dx-.7*dy;k2=s>0?k+1:dd>c[3]-1.2?k-1:k}}return MOON[cl(k2)]},
+    desert:(x,y,z,k)=>{const s=Math.sin((y+(noise3(x,y,z,9,7)-.5)*9)*.75);return DUNE[cl(s>.8?k-1:s<-.85?k+1:k)]},
+    ice:(x,y,z,k)=>{const f=fbm3(x,y,z,11,7);let k2=k;if(Math.abs(f-.5)<.022)k2=k+1;if(y<-12.5)k2=k-1;return ICE[cl(k2)]}};
   const KIND={'#ffc08a':'lava','#8ff0e0':'terra','#d6b8ff':'gas','#e8e8ee':'moon','#ffd98a':'desert','#e6f4ff':'ice'};
-  const bodyC=new Map();function body(b){let c=bodyC.get(b);if(!c){const R=Math.max(8,Math.round(b.R/U));c=toCanvas(sphere(R,1,TONE[KIND[b.c1]||'moon']));bodyC.set(b,c)}return c}
+  // each body: an equirectangular texture (4 lit tones per texel), then frames rendered lazily as the surface turns
+  const NF=48,LON=192,LAT=96,bodyC=new Map();
+  function planetData(b){const R=Math.max(8,Math.round(b.R/U)),tone=TONE[KIND[b.c1]||'moon'],tex=new Array(LON*LAT);
+    for(let j=0;j<LAT;j++){const lat=(j+.5)/LAT*Math.PI-Math.PI/2,cy=Math.sin(lat),cr=Math.cos(lat);for(let i=0;i<LON;i++){const lon=i/LON*2*Math.PI,x=Math.sin(lon)*cr*22,y=cy*22,z=Math.cos(lon)*cr*22;tex[j*LON+i]=[0,1,2,3].map(k=>tone(x,y,z,k))}}
+    const W=2*R+2,px=[];for(let iy=0;iy<W;iy++)for(let ix=0;ix<W;ix++){const x=ix-W/2+.5,y=iy-W/2+.5,d=Math.hypot(x,y);if(d<=R){const nx=x/R,ny=y/R,nz=Math.sqrt(Math.max(0,1-nx*nx-ny*ny));
+      px.push([ix,iy,Math.atan2(nx,nz),Math.min(LAT-1,Math.floor((Math.asin(clamp(ny,-1,1))+Math.PI/2)/Math.PI*LAT)),lightK(nx,ny,ix,iy)])}else if(d<=R+1)px.push([ix,iy,null,0,0])}
+    return{R,W,tex,px,frames:[]}}
+  function body(b,t){let d=bodyC.get(b);if(!d){d=planetData(b);bodyC.set(b,d)}const per=(b.spin||(18+b.R*.25)),f=((Math.floor((t/per+(b.phase||0)*.16)*NF)%NF)+NF)%NF;let c=d.frames[f];
+    if(!c){const g=blank(d.W,d.W),ph=f/NF*2*Math.PI;for(const[ix,iy,lo,la,k]of d.px){if(lo==null){g[iy][ix]=O;continue}const i=((Math.floor((lo+ph)/(2*Math.PI)*LON)%LON)+LON)%LON;g[iy][ix]=d.tex[la*LON+i][k]}c=d.frames[f]=toCanvas(g)}return c}
   let sunC=null;function sun(){if(!sunC){const R=Math.round(SUN.R/U),SR=['#fffbe0','#ffe048','#ffa828','#e86818'];
     sunC=toCanvas(sphere(R,10,(u,v,k)=>SR[Math.max(0,k-1)],'#b84010',(x,y,d)=>{const a=Math.atan2(y,x),fr=((a/(Math.PI/6))%1+1)%1,len=9*(1-Math.abs(fr-.5)/.13);return len>0&&d<=R+1+len?(d<R+1+len*.5?'#ffd040':'#ffa020'):null}))}return sunC}
   // tank: 32x24 side view facing right. Body canvas is padded 9px on the left for the thruster upgrade; barrel is a separate sprite.
@@ -515,7 +530,7 @@ const BG=(()=>{let c=null,cw=0,ch=0;const M=80,P=2;
 // ---------- render ----------
 function circle(x,y,r){X.beginPath();X.arc(x,y,r,0,6.2832)}
 function drawBody(b){X.save();circle(b.x,b.y,b.R+4);X.fillStyle=b.atm+'1a';X.fill();X.translate(b.x,b.y);X.rotate(Math.atan2(-b.y,-b.x)-PX.LIGHT);
-  const c=PX.body(b);PX.blit(c,c.pw/2,c.ph/2,b.R/((c.pw/2-1)*PX.U));X.restore()}
+  const c=PX.body(b,performance.now()/1000);PX.blit(c,c.pw/2,c.ph/2,b.R/((c.pw/2-1)*PX.U));X.restore()}
 function drawSun(){const pu=1+Math.sin(performance.now()/300)*.03;
   const g=X.createRadialGradient(0,0,SUN.R*.6,0,0,SUN.R*4);g.addColorStop(0,'rgba(255,190,80,.55)');g.addColorStop(.4,'rgba(255,120,40,.12)');g.addColorStop(1,'rgba(255,90,20,0)');X.fillStyle=g;circle(0,0,SUN.R*4);X.fill();
   const c=PX.sun();X.save();X.scale(pu,pu);PX.blit(c,c.pw/2,c.ph/2,SUN.R/((c.pw/2-10)*PX.U));X.restore()}
