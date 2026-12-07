@@ -462,7 +462,7 @@ const PX=(()=>{const O='#1a1420',M={o:O,w:'#ffffff',m:'#e0dccc',n:'#a29e90',d:'#
   // chassis spin: k=1,2 are 30/60 degrees toward the viewer, k=3 is head-on; rows 0-10 (turret) left empty
   const spinC=new Map();
   function spin(col,k,sh){const key=col+k+(sh?1:0);let c=spinC.get(key);if(c)return c;const p=pal(ramp(col)),sg=TANK.map(r=>[...r].map(ch=>ch==='.'?null:p[ch])),fg=grid(FRONT,p,24),th=k*Math.PI/6,
-      sw=Math.round(32*Math.cos(th)),fw=Math.round(24*Math.sin(th)),W=sw+fw,g=blank(W,24);
+      D=k===3?24:18,sk=Math.min(1,32/(32*Math.cos(th)+D*Math.sin(th))),sw=Math.round(32*Math.cos(th)*sk),fw=Math.round(D*Math.sin(th)*sk),W=sw+fw,g=blank(W,24);
     for(let y=11;y<24;y++){for(let x=0;x<sw;x++)g[y][x]=sg[y][Math.min(31,Math.floor((x+.5)*32/sw))];for(let x=0;x<fw;x++){const q=fg[y][Math.min(23,Math.floor((x+.5)*24/fw))];if(q)g[y][sw+x]=q}}
     if(sh)for(let x=1;x<W-1;x++){g[16][x]=O;g[17][x]=(x-1)%5===2?M.w:M.m;g[18][x]=M.n;g[19][x]=O}
     c=toCanvas(g);spinC.set(key,c);return c}
