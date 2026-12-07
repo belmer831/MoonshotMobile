@@ -616,9 +616,9 @@ function drawCoin(x,y,r,L,tier){const c=COIN[tier]||COIN.even;X.save();
   X.beginPath();X.moveTo(x,y+r*.04);X.lineTo(x-r*.07,y+r*.17);X.lineTo(x+r*.07,y+r*.17);X.fill();X.fillRect(x-r*.12,y+r*.36,r*.05,r*.15);X.fillRect(x+r*.07,y+r*.36,r*.05,r*.15)}
  else{const t=String(L);X.font='800 '+(r*(t.length>2?.95:t.length>1?1.15:1.3))+'px "Chakra Petch",sans-serif';X.textAlign='center';X.textBaseline='middle';X.lineJoin='round';X.lineWidth=r*.28;X.strokeStyle=c[2];X.strokeText(t,x,y+r*.06);X.fillStyle='#fff';X.fillText(t,x,y+r*.06)}
  X.restore()}
-function hud(){const sm=W<700,pw=sm?66:90,gap=(W-pw*4)/5,ml=players.some(p=>p.ctrl.type==='touch')?62:0,pos=[[10+ml,8,'left'],[W-10,8,'right'],[10+pw+Math.min(gap,60),8,'left'],[W-10-pw-Math.min(gap,60),8,'right']];
+function hud(){const sm=W<700,pw=sm?66:90,gap=(W-pw*4)/5,ml=players.some(p=>p.ctrl.type==='touch')?62:0,g6=Math.min(gap,60),pos=[...Array(8).keys()].map(i=>{const c=(i>>1)%3,r=i>>1>=3?1:0,o=c*(pw+g6);return i%2?[W-10-o,8+r*40,'right']:[10+ml+o,8+r*40,'left']});
   const meH=upsOwner(),shown=IO()?[]:players;
-  shown.forEach((p,j)=>{const i=mode==='elim'?0:j;const[x,y,al]=pos[i];X.textAlign=al;X.font='700 '+(sm?12:14)+'px "Chakra Petch",sans-serif';X.fillStyle=p.col;X.globalAlpha=p.mode==='dead'?.5:1;
+  shown.forEach((p,j)=>{const i=mode==='elim'?0:j;if(!pos[i])return;const[x,y,al]=pos[i];X.textAlign=al;X.font='700 '+(sm?12:14)+'px "Chakra Petch",sans-serif';X.fillStyle=p.col;X.globalAlpha=p.mode==='dead'?.5:1;
     X.fillText(p.name+' '+(IO()?'Lv'+lvl(p):mode==='dm'?p.score:'♥'.repeat(Math.max(0,p.lives))),x,y+12);
     const bx=al==='left'?x:x-pw;if(IO()){if(p.out){X.globalAlpha=1;return}bar(bx,y+17,pw,p.mode==='dead'?0:shF(p),'#7dff8a',3);bar(bx,y+22,pw,p.bf==null?1:p.bf,'#ffb347',3);const li=lvlInfo(p.scrap);bar(bx,y+27,pw,li.max?1:li.cur/li.need,'#c9a7ff',3)}
     else{bar(bx,y+17,pw,p.fuel,'#ffb347',3);bar(bx,y+22,pw,p.shieldE,'#7fd4ff',3)}X.globalAlpha=1});
