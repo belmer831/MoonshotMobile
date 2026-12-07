@@ -613,7 +613,7 @@ function snap(){const pi=p=>p?players.indexOf(p):-1;NET.full-=1;const full=NET.f
   for(const q of parts)if(q.txt&&!q.ns){q.ns=1;netFx([2,R1(q.x),R1(q.y),q.col,q.txt,q.big?1:0,pi(q.fol),R1(q.oy||0),R3(q.life),R1(q.vy)])}
   const m={k:'s',T:R3(T),P,S,sc,fx:NET.fx};NET.fx=[];return m}
 function netHostTick(dt){if(!NET.conns.length)return;NET.acc+=dt;if(NET.acc<.05)return;NET.acc=0;netBroadcast(snap())}
-function netRes(w){if(!NET.conns.length)return;netBroadcast(snap());netBroadcast({k:'res',w:players.indexOf(w)})}
+function netRes(w){if(!NET.conns.length)return;netBroadcast(snap());netBroadcast({k:'res',w:players.indexOf(w),xh:players.map(p=>(p.xh||[]).map(([t,x])=>[R1(t),x]))})}
 // guest
 async function netJoin(code){code=(code||'').trim().toUpperCase();if(NET.host||NET.guest)return;if(!/^[A-Z]{4}$/.test(code)){netMsg('Type the 4-letter room code from the host’s screen.');return}
   netMsg('Connecting to room '+code+'…');try{await loadPeer()}catch(e){netMsg('Could not load the online code. Check your internet connection.');return}
@@ -630,7 +630,7 @@ function netGuestData(d){if(!d||!NET.guest)return;NET.lastRx=performance.now();
   if(d.k==='lobby'){mode=d.mode;survLives=d.lives;slots=d.slots.map(s=>({type:s.id===NET.myId?'me':s.t,idx:0}));if(state!=='lobby')toLobby();else renderLobby();return}
   if(d.k==='start'){mode=d.mode;survLives=d.survLives;speedI=d.speedI;slots=d.types.map((t,i)=>i===d.me?localCtrl():{type:t==='bot'?'bot':'net',idx:i});NET.me=d.me;NET.smap=new Map();NET.scm=new Map();NET.perk=null;
     NET.go=true;start();NET.go=false;follow=players[d.me]||null;resize();renderUps();renderPerk();return}
-  if(d.k==='res'){if(state==='play'&&players[d.w])showResults(players[d.w]);return}
+  if(d.k==='res'){if(d.xh)d.xh.forEach((h,i)=>{if(players[i])players[i].xh=h});if(state==='play'&&players[d.w])showResults(players[d.w]);return}
   if(d.k==='s'&&state==='play')applySnap(d)}
 function applySnap(d){T=d.T;placeBodies(T);const me=players[NET.me],sig=p=>p?JSON.stringify([p.up,p.choice,p.out,p.perks]):'',before=sig(me),sc0=me?me.scrap:0;
   d.P.forEach((a,i)=>{const p=players[i];if(!p)return;
