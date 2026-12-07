@@ -162,7 +162,7 @@ const CRUISE=95,CRUISE_K=2.0,IO_G=.37,BOOST_SPEED=228,BOOST_SEC=1.0,BOOST_REGEN=
 const NEED=L=>12+9*(L-1),TIERS=[{v:1,c:'#aeb6c9',w:.75,sz:1},{v:5,c:'#4fd8ff',w:.2,sz:1.25},{v:20,c:'#ffcf4a',w:.05,sz:1.5}];
 function lvlInfo(xp){let L=1,x=xp;while(x>=NEED(L)){x-=NEED(L);L++}return{L,cur:x,need:NEED(L),max:false}}
 const lvl=p=>lvlInfo(p.scrap||0).L,maxHP=p=>(3+.6*((p.up&&p.up.sh)||0))*(has(p,'fort')?1.5:1),shDelay=p=>2.5*Math.pow(.94,p.up.sh)*(has(p,'quick')?.5:1),shRate=p=>.8*(1+.15*p.up.sh),TS=p=>VK*(IO()?1+.05*Math.min(10,lvl(p)-1):1);
-const IO=()=>mode==='scrap'||mode==='elim'||mode==='surv',LIFE_OPTS=[1,2,3,5,7,10];let survLives=3;const LIVES_IO=()=>mode==='surv'?survLives:mode==='elim'?1:0,UPS=[['sh','Shield'],['fp','Firepower'],['mv','Maneuver']],UPMAX=1e9;
+const IO=()=>mode==='scrap'||mode==='elim'||mode==='surv',LIFE_OPTS=[1,2,3,5,7,10];let survLives=3;const LIVES_IO=()=>mode==='surv'?survLives:mode==='elim'?1:0,UPS=[['sh','Shield','SHD','#7fe0ff'],['fp','Firepower','PWR','#ffa05c'],['mv','Maneuver','MNV','#a6ff8a']],UPMAX=1e9;
 let state='lobby',mode=matchMedia('(pointer:coarse)').matches?'surv':'dm',guide=false,T=0,players=[],shots=[],parts=[],slots=[],flash=0;
 const lobbyEl=document.getElementById('lobby'),resEl=document.getElementById('results');
 function slotFor(ctrl){return slots.find(s=>s.type===ctrl.type&&s.idx===ctrl.idx)}
@@ -307,7 +307,8 @@ function loseUps(p){const keep=lvl(p)-1;let tot=p.up.sh+p.up.fp+p.up.mv;
   while(tot>keep){let k='sh';for(const u of['fp','mv'])if(p.up[u]>p.up[k]||(p.up[u]===p.up[k]&&k===p.focus))k=u;p.up[k]--;tot--}
   for(const tr in PERKS)if(p.up[tr]<5){for(const [k] of PERKS[tr])delete p.perks[k];if(p.choice===tr)p.choice=null}
   if(p.ctrl.type!=='bot'){renderUps();renderPerk()}}
-function applyUp(p){let f=p.focus;if(p.up[f]>=UPMAX){const o=UPS.find(u=>p.up[u[0]]<UPMAX);if(!o)return'';f=o[0]}p.up[f]++;if(p.up[f]===5){p.choice=f;if(p.ctrl.type==='bot')choosePerk(p,PERKS[f][Math.random()*3|0][0]);else setTimeout(renderPerk,0)}return UPS.find(u=>u[0]===f)[1]}
+const shF=p=>Math.max(0,(p.hp/maxHP(p)-.1)/.9);
+function applyUp(p){let f=p.focus;if(p.up[f]>=UPMAX){const o=UPS.find(u=>p.up[u[0]]<UPMAX);if(!o)return'';f=o[0]}const m0=maxHP(p);p.up[f]++;p.hp=Math.max(0,p.hp+maxHP(p)-m0);if(p.up[f]===5){p.choice=f;if(p.ctrl.type==='bot')choosePerk(p,PERKS[f][Math.random()*3|0][0]);else setTimeout(renderPerk,0)}return f}
 function upsOwner(){return follow||players.find(p=>p.ctrl.type!=='bot')}
 function renderUps(){const me=upsOwner(),el=$('ups');if(!me||!IO()||state!=='play'||me.out){el.classList.add('hide');return}el.classList.remove('hide');
   el.innerHTML=UPS.map(([k,n],i)=>`<button data-k="${k}" class="${me.focus===k?'sel':''}" style="--c:${me.col}"><span>${n}</span><i>${me.up[k]?'+'+me.up[k]:'·'}</i></button>`).join('')}
@@ -325,7 +326,7 @@ function upScrap(dt){let nat=scrap.filter(s=>!s.drop).length;while(scrap.length<
     for(const p of players){if(p.mode==='dead')continue;const mx=p.x-s.x,my=p.y-s.y,md=Math.hypot(mx,my),MG=75*TS(p);if(md<MG&&md>1){const a=(1-md/MG)*1100+250;s.vx+=mx/md*a*dt;s.vy+=my/md*a*dt;break}}
     if(!gone)for(const p of players){if(p.mode==='dead')continue;if(Math.hypot(p.x-s.x,p.y-s.y)<14*TS(p)+7){const L=lvl(p);p.scrap+=s.v;p.pts+=s.v;gone=true;p.combo=T-(p.comboT||-9)<.8?Math.min(14,(p.combo||0)+1):0;p.comboT=T;p.xpFlash=1;
       if(p.ctrl.type!=='bot'){const f=1+.07*p.combo;beep((s.t?900:1100)*f,(s.t?2400:1700)*f,s.t?.15:.06,s.t?'triangle':'sine',.035)}parts.push({x:s.x,y:s.y,vx:p.vx*.6,vy:p.vy*.6,life:.3,max:.3,col:TIERS[s.t].c,ring:5+3*s.t});if(s.t)parts.push({x:s.x,y:s.y-8,vx:0,vy:-25,life:.8,max:.8,col:TIERS[s.t].c,txt:'+'+s.v});
-      if(lvl(p)>L){let got='';for(let k=L;k<lvl(p);k++)got=applyUp(p);p.hp=maxHP(p);beep(500,1000,.3,'triangle',.06);if(p.ctrl.type!=='bot')parts.push({x:p.x,y:p.y-20,vx:0,vy:-30,life:1.4,max:1.4,col:p.col,txt:'LEVEL '+lvl(p)+(got?' · +'+got:'')});renderUps()}break}}
+      if(lvl(p)>L){const got={};for(let k=L;k<lvl(p);k++){const f=applyUp(p);if(f)got[f]=(got[f]||0)+1}beep(500,1000,.3,'triangle',.06);if(p.ctrl.type!=='bot'){parts=parts.filter(q=>q.fol!==p);let o=-34;for(const f in got){const u=UPS.find(u=>u[0]===f);parts.push({fol:p,oy:o,x:p.x,y:p.y+o,vx:0,vy:-22,life:1.8,max:1.8,col:u[3],big:1,txt:'+'+(got[f]>1?got[f]+' ':'')+u[2]});o-=16}parts.push({fol:p,oy:o,x:p.x,y:p.y+o,vx:0,vy:-22,life:1.8,max:1.8,col:'#fff',txt:'LEVEL '+lvl(p)})}renderUps()}break}}
     if(gone)scrap.splice(i,1)}
   if(scrap.length>scrapN()+80)scrap.splice(0,scrap.length-scrapN()-80)}
 function botIo(p,dt){const ai=p.ai,inp={move:0,aim:0,fire:false,boost:false,boostP:false,dirAbs:null};const q=nearestFoe(p),fd=q?Math.hypot(q.x-p.x,q.y-p.y):1e9;
@@ -351,7 +352,7 @@ function upShots(dt){for(let i=shots.length-1;i>=0;i--){const s=shots[i];const[g
   if(!dead)for(const p of players){if(p.mode==='dead')continue;const dx=s.x-p.x,dy=s.y-p.y,d=Math.hypot(dx,dy);
     if(p.shielding&&s.owner!==p&&d<SHIELD_R*VK){const nx=dx/d,ny=dy/d,vn=(s.vx-p.vx)*nx+(s.vy-p.vy)*ny;if(vn<0){s.vx-=2*vn*nx;s.vy-=2*vn*ny;s.owner=p;s.age=0;spark(s.x,s.y,'#bfe9ff',8);beep(900,1500,.1,'sine',.05)}continue}
     if(p.inv>0||(s.owner===p&&s.age<.35))continue;
-    if(d<(p.mode==='pilot'?7:12)*TS(p)){dead=true;if(IO()){if(has(p,'refl')&&Math.random()<.3){s.vx=-s.vx;s.vy=-s.vy;s.owner=p;s.age=0;s.seek=null;dead=false;spark(s.x,s.y,'#bfe9ff',10);beep(900,1500,.1,'sine',.05);break}p.lastHit=T;if(p.hp<=.001)scrapDeath(p,s.owner);else{p.hp=Math.max(0,p.hp-(s.dmg||1));spark(s.x,s.y,'#8fe3ff',10);if(p.hp<=0){beep(700,90,.35,'sawtooth',.05);spark(p.x,p.y,'#8fe3ff',20)}else beep(300,120,.12,'square',.04)}break}if(p.mode==='pilot')killPilot(p,s.owner);else hitTank(p,s.owner);break}}
+    if(d<(p.mode==='pilot'?7:12)*TS(p)){dead=true;if(IO()){if(has(p,'refl')&&Math.random()<.3){s.vx=-s.vx;s.vy=-s.vy;s.owner=p;s.age=0;s.seek=null;dead=false;spark(s.x,s.y,'#bfe9ff',10);beep(900,1500,.1,'sine',.05);break}p.lastHit=T;if(p.hp<=.1*maxHP(p)+.001)scrapDeath(p,s.owner);else{p.hp=Math.max(0,p.hp-(s.dmg||1));spark(s.x,s.y,'#8fe3ff',10);if(p.hp<=.1*maxHP(p)){beep(700,90,.35,'sawtooth',.05);spark(p.x,p.y,'#8fe3ff',20)}else beep(300,120,.12,'square',.04)}break}if(p.mode==='pilot')killPilot(p,s.owner);else hitTank(p,s.owner);break}}
   if(dead)shots.splice(i,1)}}
 
 // ---------- bots ----------
@@ -388,7 +389,7 @@ function step(dt){T+=dt;placeBodies(T);
   for(const p of players){if(p.mode==='ground')p.lastPlanet=p.planet;if(p.mode!=='ground'&&p.ctrl.type==='bot'&&p.ai.hop>0)p.ai.hop=0;
     if(p.ctrl.type==='bot'){p.inp=IO()?botIo(p,dt):botInput(p,dt)}upPlayer(p,dt);p.inp.boostP=false}
   collide();upShots(dt);if(IO())upScrap(dt);
-  for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.life-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.99;q.vy*=.99;if(q.life<=0)parts.splice(i,1)}}
+  for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.life-=dt;if(q.fol){q.oy+=q.vy*dt;q.x=q.fol.x;q.y=q.fol.y+q.oy*TS(q.fol)}else{q.x+=q.vx*dt;q.y+=q.vy*dt}q.vx*=.99;q.vy*=.99;if(q.life<=0)parts.splice(i,1)}}
 
 // ---------- render ----------
 function circle(x,y,r){X.beginPath();X.arc(x,y,r,0,6.2832)}
@@ -428,11 +429,11 @@ function render(){X.setTransform(DPR,0,0,DPR,0,0);X.fillStyle='#050816';X.fillRe
       X.save();X.translate(t.x,t.y);X.rotate(tm*.35);X.globalAlpha=.8;X.strokeStyle='#ffffff';X.lineWidth=1.5;X.shadowColor='#ff3b3b';X.shadowBlur=3;
       for(let q=0;q<4;q++){X.rotate(Math.PI/2);X.beginPath();X.moveTo(r,r-L);X.lineTo(r,r);X.lineTo(r-L,r);X.stroke()}
       X.restore();X.fillStyle='rgba(255,90,90,.75)';for(let q=0;q<4&&false;q++){const a=q*Math.PI/2+Math.PI/4,c=Math.cos(a),s2=Math.sin(a);X.beginPath();X.moveTo(t.x+c*(r+9),t.y+s2*(r+9));X.lineTo(t.x+c*(r+2)-s2*3,t.y+s2*(r+2)+c*3);X.lineTo(t.x+c*(r+2)+s2*3,t.y+s2*(r+2)-c*3);X.fill()}}
-    for(const p of players)if(IO()&&p.mode!=='dead'){const k=TS(p),w=22*k,bx=p.x-w/2,by=p.y-23*k,f=p.hp/maxHP(p);
+    for(const p of players)if(IO()&&p.mode!=='dead'){const k=TS(p),w=22*k,bx=p.x-w/2,by=p.y-23*k,f=shF(p);
       X.fillStyle='rgba(255,255,255,.12)';X.fillRect(bx,by,w,2.6*k);if(f>0){X.fillStyle='#7fd8ff';X.fillRect(bx,by,w*f,2.6*k)}else if((performance.now()/150|0)%2){X.strokeStyle='#ff6b6b';X.lineWidth=1;X.strokeRect(bx,by,w,2.6*k)}
       X.font='700 '+(8*k)+'px "Chakra Petch",sans-serif';X.textAlign='right';X.fillStyle=p.col;X.fillText(lvl(p),bx-2*k,by+3*k);
       if(p.ctrl.type!=='bot'&&p.ctrl.type!=='touch'&&p.bf<1){X.strokeStyle='rgba(255,180,80,.7)';X.lineWidth=2;X.beginPath();X.arc(p.x,p.y,20*k,-Math.PI/2,-Math.PI/2+p.bf*6.283);X.stroke()}}
-    for(const q of parts){const a=Math.max(0,q.life/q.max);X.globalAlpha=a;if(q.txt){X.font='700 '+(12*VK)+'px "Chakra Petch",sans-serif';X.textAlign='center';X.fillStyle=q.col;X.fillText(q.txt,q.x,q.y)}else if(q.ring){X.strokeStyle=q.col;X.lineWidth=2;circle(q.x,q.y,q.ring*(1.2-a));X.stroke()}else{X.fillStyle=q.col;circle(q.x,q.y,q.r);X.fill()}}X.globalAlpha=1}
+    for(const q of parts){const a=Math.max(0,q.life/q.max);X.globalAlpha=a;if(q.txt){X.font='700 '+((q.big?16:12)*VK)+'px "Chakra Petch",sans-serif';X.textAlign='center';X.fillStyle=q.col;X.fillText(q.txt,q.x,q.y)}else if(q.ring){X.strokeStyle=q.col;X.lineWidth=2;circle(q.x,q.y,q.ring*(1.2-a));X.stroke()}else{X.fillStyle=q.col;circle(q.x,q.y,q.r);X.fill()}}X.globalAlpha=1}
   X.setTransform(DPR,0,0,DPR,0,0);
   if(flash>0){X.fillStyle=`rgba(255,240,210,${flash})`;X.fillRect(0,0,W,H);flash=Math.max(0,flash-.02)}
   if(state!=='lobby'&&follow){const m=26;for(const q of players){if(q===follow||q.mode==='dead')continue;const sx=W/2+(q.x-cam.x)*cam.z,sy=H/2+(q.y-cam.y)*cam.z;if(sx>0&&sx<W&&sy>0&&sy<H)continue;
@@ -443,7 +444,7 @@ function hud(){const sm=W<700,pw=sm?66:90,gap=(W-pw*4)/5,ml=players.some(p=>p.ct
   const meH=upsOwner(),shown=IO()?[]:players;
   shown.forEach((p,j)=>{const i=mode==='elim'?0:j;const[x,y,al]=pos[i];X.textAlign=al;X.font='700 '+(sm?12:14)+'px "Chakra Petch",sans-serif';X.fillStyle=p.col;X.globalAlpha=p.mode==='dead'?.5:1;
     X.fillText(p.name+' '+(IO()?'Lv'+lvl(p):mode==='dm'?p.score:'♥'.repeat(Math.max(0,p.lives))),x,y+12);
-    const bx=al==='left'?x:x-pw;if(IO()){if(p.out){X.globalAlpha=1;return}bar(bx,y+17,pw,p.mode==='dead'?0:p.hp/maxHP(p),'#7dff8a',3);bar(bx,y+22,pw,p.bf==null?1:p.bf,'#ffb347',3);const li=lvlInfo(p.scrap);bar(bx,y+27,pw,li.max?1:li.cur/li.need,'#c9a7ff',3)}
+    const bx=al==='left'?x:x-pw;if(IO()){if(p.out){X.globalAlpha=1;return}bar(bx,y+17,pw,p.mode==='dead'?0:shF(p),'#7dff8a',3);bar(bx,y+22,pw,p.bf==null?1:p.bf,'#ffb347',3);const li=lvlInfo(p.scrap);bar(bx,y+27,pw,li.max?1:li.cur/li.need,'#c9a7ff',3)}
     else{bar(bx,y+17,pw,p.fuel,'#ffb347',3);bar(bx,y+22,pw,p.shieldE,'#7fd4ff',3)}X.globalAlpha=1});
   if(IO()&&meH){X.textAlign='center';X.font='700 '+(sm?15:17)+'px "Chakra Petch",sans-serif';X.fillStyle='#e9eefc';X.fillText('Score '+meH.pts,W/2,20);
     X.font='12px "Chakra Petch",sans-serif';X.fillStyle='#8d97b8';const alive=players.filter(q=>!q.out).length;
@@ -469,7 +470,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;pollPadEdges
   render();requestAnimationFrame(frame)}
 function step0(dt){for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.life-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.life<=0)parts.splice(i,1)}}
 window.__ms=()=>({state,T,shots:shots.length,players:players.map(p=>({n:p.name,mode:p.mode,scrap:p.scrap,kills:p.kills,hp:p.hp,by:p.killedBy?p.killedBy.name:null}))});
-window.__dbg={players:()=>players,applyUp,pickShot,setGround,BODIES,simAim};
+window.__dbg={players:()=>players,scrap:()=>scrap,shots:()=>shots,maxHP,applyUp,pickShot,setGround,BODIES,simAim};
 placeBodies(0);renderLobby();requestAnimationFrame(frame);
 }
 </script>
