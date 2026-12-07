@@ -448,10 +448,10 @@ const PX=(()=>{const O='#1a1420',M={o:O,w:'#ffffff',m:'#e0dccc',n:'#a29e90',d:'#
   const TANK=["................................","............oooo................","...........ohhbbo...............","........oooohbbbsoooo...........",".......ohhhhhhhhhhhhho..........","......ohhbbbbbbbbbbbbso.........","......ohbbbbbbbbbbbbbso.........","......ohbbbbbbbbbbbbbso.........","......obbbbbbbbbbbbbbso.........","......osbbbbbbbbbbbbsso.........",".......osssssssssssssoo.........","..oooooooooooooooooooooooooo....",".ohhhhhhhhhhhhhhhhhhhhhhhhhho...",".ohbbbbbbbbbbbbwbbbbbbbbbbbbso..",".obbbbbbbbbbbbwwwbbbbbbbbbbbbso.",".ossssssssssssssssssssssssssssso",".oooooooooooooooooooooooooooooo.","o"+"nnnnnn".repeat(5)+"o","o"+"noooon".repeat(5)+"o","o"+"omwmmo".repeat(5)+"o","o"+"omnndo".repeat(5)+"o","o"+"oddddo".repeat(5)+"o","o"+"noooon".repeat(5)+"o",".oooooooooooooooooooooooooooooo."];
   const BAR=["oooooooooooooooooo","dmmmmmmmmmmmmmmmmo","dnnnnnnnnnnnnnnnno","dddddddddddddddddo","oooooooooooooooooo"],BAR2=["oooooooooooooooooo","dmmmmmmmmmmmmmmmmo","dnnnnnnnnnnnnnnnno","oooooooooooooooooo","dmmmmmmmmmmmmmmmmo","dnnnnnnnnnnnnnnnno","dddddddddddddddddo","oooooooooooooooooo"];
   const OX=9,tankC=new Map();
-  function tank(col,sh){const key=col+(sh?1:0);let c=tankC.get(key);if(c)return c;const p=pal(ramp(col)),g=blank(32+OX,24);
+  function tank(col,sh,part){const key=col+(sh?1:0)+(part||'');let c=tankC.get(key);if(c)return c;const p=pal(ramp(col)),g=blank(32+OX,24);
     TANK.forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch!=='.')g[y][x+OX]=p[ch]}));const set=(x,y,k)=>{if(g[y]&&x+OX>=0&&x+OX<g[0].length)g[y][x+OX]=k};
     if(sh){for(let x=1;x<=30;x++){set(x,16,O);set(x,17,(x-1)%5===2?M.w:M.m);set(x,18,M.n);set(x,19,O)}set(0,17,O);set(0,18,O);set(31,17,O);set(31,18,O)}
-    c=toCanvas(g);tankC.set(key,c);return c}
+    if(part)g.forEach((row,y)=>{if(part==='turret'?y>=11:y<11)row.fill(null)});c=toCanvas(g);tankC.set(key,c);return c}
   // turn frames: front view (24 wide) and a three-quarter view built from the squashed side + front
   const FRONT=["........................","..........oooo..........",".........ohhbbo.........","......oooooooooooo......",".....ohhhhhhhhhhhbo.....",".....ohbbbbbbbbbbso.....",".....ohbbboooobbbso.....",".....ohbbboddobbbso.....",".....ohbbboddobbbso.....",".....osbbboooobbsso.....",".....ossssssssssssso....".slice(0,24),".oooooooooooooooooooooo.",".ohhhhhhhhhhhhhhhhhhhho.",".ohbbbbbbbbwwbbbbbbbbso.",".obbbbbbbbbwwbbbbbbbbso.",".ossssssssssssssssssso.".padEnd(24,'.'),"oooooooooooooooooooooooo","onnnnoddddddddddddonnnno","omwmmoddddddddddddommwmo","onnnnoddddddddddddonnnno","omwmmoddddddddddddommwmo","oddddooooooooooooooddddo","onnnno............onnnno",".oooo..............oooo."];
   const turnC=new Map();
@@ -459,6 +459,13 @@ const PX=(()=>{const O='#1a1420',M={o:O,w:'#ffffff',m:'#e0dccc',n:'#a29e90',d:'#
     if(!q){c=toCanvas(fg)}else{const sg=TANK.map(r=>[...r].map(ch=>ch==='.'?null:p[ch])),g=blank(27,24);
       for(let y=0;y<24;y++){if(y<11){for(let x=0;x<24;x++){const k=fg[y][x];if(k&&x+2<27)g[y][x+2]=k}continue}for(let x=0;x<18;x++)g[y][x]=sg[y][Math.min(31,Math.round(x*31/17))];for(let x=0;x<12;x++){const k=fg[y][x*2];if(k)g[y][x+15]=k}}c=toCanvas(g)}
     turnC.set(key,c);return c}
+  // chassis spin: k=1,2 are 30/60 degrees toward the viewer, k=3 is head-on; rows 0-10 (turret) left empty
+  const spinC=new Map();
+  function spin(col,k,sh){const key=col+k+(sh?1:0);let c=spinC.get(key);if(c)return c;const p=pal(ramp(col)),sg=TANK.map(r=>[...r].map(ch=>ch==='.'?null:p[ch])),fg=grid(FRONT,p,24),th=k*Math.PI/6,
+      sw=Math.round(32*Math.cos(th)),fw=Math.round(24*Math.sin(th)),W=sw+fw,g=blank(W,24);
+    for(let y=11;y<24;y++){for(let x=0;x<sw;x++)g[y][x]=sg[y][Math.min(31,Math.floor((x+.5)*32/sw))];for(let x=0;x<fw;x++){const q=fg[y][Math.min(23,Math.floor((x+.5)*24/fw))];if(q)g[y][sw+x]=q}}
+    if(sh)for(let x=1;x<W-1;x++){g[16][x]=O;g[17][x]=(x-1)%5===2?M.w:M.m;g[18][x]=M.n;g[19][x]=O}
+    c=toCanvas(g);spinC.set(key,c);return c}
   const barC=[toCanvas(grid(BAR,M,18)),toCanvas(grid(BAR2,M,19))];
   const SHOT=['.oooooo..','ommhhhho.','onnbbbbbo','oddsssso.','.oooooo..'],HEAVY=['oo.oooooo...','omoommhhhoo.','.oommhhhhhho','.onnnbbbbbbo','.ooddsssssso','omoodddssoo.','oo.oooooo...'];
   const shotC=new Map();function shot(col,heavy){const key=col+(heavy?1:0);let c=shotC.get(key);if(!c){c=toCanvas(grid(heavy?HEAVY:SHOT,pal(ramp(col)),heavy?12:9));shotC.set(key,c)}return c}
@@ -470,7 +477,7 @@ const PX=(()=>{const O='#1a1420',M={o:O,w:'#ffffff',m:'#e0dccc',n:'#a29e90',d:'#
     gold:toCanvas(grid(['ooooooo',...BOLT.slice(1)],{...M,h:'#fff0a0',b:'#f0b830',s:'#a06a10'},7))};
   // draw a sprite canvas centred at (cx,cy) in sprite pixels, at U*k game units per pixel
   const blit=(c,ax,ay,k)=>{X.drawImage(c,-ax*U*k,-ay*U*k,c.pw*U*k,c.ph*U*k)};
-  return{U,OX,LIGHT,body,sun,tank,turn,bar:i=>barC[i],shot,SCRAP,blit,ramp}})();
+  return{U,OX,LIGHT,body,sun,tank,turn,spin,bar:i=>barC[i],shot,SCRAP,blit,ramp}})();
 // ---------- render ----------
 function circle(x,y,r){X.beginPath();X.arc(x,y,r,0,6.2832)}
 function drawBody(b){X.save();circle(b.x,b.y,b.R+4);X.fillStyle=b.atm+'1a';X.fill();X.translate(b.x,b.y);X.rotate(Math.atan2(-b.y,-b.x)-PX.LIGHT);
@@ -484,13 +491,11 @@ function drawTank(p){X.save();X.translate(p.x,p.y);X.rotate(p.rot+Math.PI/2);{co
   if(p.shielding){X.strokeStyle='rgba(170,225,255,.9)';X.lineWidth=1.6;circle(0,0,SHIELD_R);X.stroke();X.fillStyle='rgba(120,200,255,.14)';X.fill()}
   {const now=performance.now(),dt=Math.min(.1,(now-(p._ft||now))/1000),sa=Math.sin(p.aim||0);p._ft=now;
     if(sa>.15)p._face=1;else if(sa<-.15)p._face=-1;else if(!p._face)p._face=1;
-    p._fx=p._fx==null?p._face:p._fx+clamp(p._face-p._fx,-dt*6,dt*6);
-    const up=p.up||{},sh=(up.sh||0)>=3,fp=(up.fp||0)>=3,f=p._fx<0?-1:1,a=Math.abs(p._fx);
-    X.save();X.scale(f,1);
-    if(a>.6){X.save();X.translate(-1.2,-5.9);X.rotate(Math.atan2(-Math.cos(p.aim),f*Math.sin(p.aim)));PX.blit(PX.bar(fp?1:0),.5,fp?5:2.5,1);X.restore();
-      PX.blit(PX.tank(p.col,sh),PX.OX+16,15.875,1)}
-    else{const c=PX.turn(p.col,a>.2?1:0);PX.blit(c,c.pw/2,15.875,1)}
-    X.restore()}
+    p._fx=p._fx==null?p._face:p._fx+clamp(p._face-p._fx,-dt*4.5,dt*4.5);
+    const up=p.up||{},sh=(up.sh||0)>=3,fp=(up.fp||0)>=3,f=p._face,i=Math.round((1-clamp(p._fx,-1,1))*3);
+    X.save();if(i===0||i===6){X.scale(i?-1:1,1);PX.blit(PX.tank(p.col,sh,'chassis'),PX.OX+16,15.875,1)}else{if(i>3)X.scale(-1,1);const c=PX.spin(p.col,i<=3?i:6-i,sh);PX.blit(c,c.pw/2,15.875,1)}X.restore();
+    X.save();X.scale(f,1);X.save();X.translate(-1.2,-5.9);X.rotate(Math.atan2(-Math.cos(p.aim),f*Math.sin(p.aim)));PX.blit(PX.bar(fp?1:0),.5,fp?5:2.5,1);X.restore();
+    PX.blit(PX.tank(p.col,sh,'turret'),PX.OX+16,15.875,1);X.restore()}
   if(p.charging){X.save();X.translate(0,-7);X.rotate(p.aim);X.strokeStyle=p.col;X.lineWidth=2;X.setLineDash([3,3]);X.beginPath();X.moveTo(0,-17);X.lineTo(0,-17-p.charge*38);X.stroke();X.setLineDash([]);X.restore()}
   if(p.thr){X.fillStyle='#ffcf6b';X.beginPath();X.moveTo(-5,6);X.lineTo(5,6);X.lineTo(0,14+Math.random()*8);X.fill()}
   X.restore()}
