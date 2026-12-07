@@ -163,7 +163,7 @@ function pollPadEdges(){for(const gp of pads()){if(!gp)continue;const prev=padPr
 
 // ---------- state ----------
 const SPEEDS=[1,.8,.65],SPEED_N=['normal','slow','slower'];let speedI=matchMedia('(pointer:coarse)').matches?1:0;
-const CRUISE=95,CRUISE_K=2.0,IO_G=.42,BOOST_SPEED=228,BOOST_SEC=1.0,BOOST_REGEN=.4,IO_LAUNCH=140,SCRAP_N=190;const scrapN=()=>mode==='scrap'?SCRAP_N:230;let scrap=[];
+const CRUISE=95,CRUISE_K=2.0,IO_G=.48,BOOST_SPEED=228,BOOST_SEC=1.0,BOOST_REGEN=.4,IO_LAUNCH=140,SCRAP_N=190;const scrapN=()=>mode==='scrap'?SCRAP_N:230;let scrap=[];
 const NEED=L=>12+9*(L-1),TIERS=[{v:1,c:'#aeb6c9',w:.75,sz:1},{v:5,c:'#4fd8ff',w:.2,sz:1.25},{v:20,c:'#ffcf4a',w:.05,sz:1.5}];
 function lvlInfo(xp){let L=1,x=xp;while(x>=NEED(L)){x-=NEED(L);L++}return{L,cur:x,need:NEED(L),max:false}}
 const lvl=p=>lvlInfo(p.scrap||0).L,maxHP=p=>(3+.6*((p.up&&p.up.sh)||0))*(has(p,'bast')?1.8:has(p,'fort')?1.5:1),shDelay=p=>2.5*Math.pow(.94,p.up.sh)*(has(p,'over')?.35:has(p,'quick')?.5:1),shRate=p=>.8*(1+.15*p.up.sh)*(has(p,'over')?2:1),dmgIn=p=>(has(p,'bulw')?.8:1)*(has(p,'bast')?.85:1),TS=p=>VK*(IO()?1+.05*Math.min(10,lvl(p)-1):1);
