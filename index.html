@@ -67,6 +67,12 @@ button:focus-visible{outline:2px solid #ffcf4a;outline-offset:2px}
 #netCode{font:inherit;width:6.2em;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid rgba(160,180,255,.25);background:rgba(255,255,255,.07);color:var(--ink);text-transform:uppercase;letter-spacing:.15em;-webkit-user-select:text;user-select:text}
 #netS{margin:8px 0 0;font-size:14px;color:var(--ink)}#netS:empty{display:none}#netS .code{color:#ffcf4a;font-size:22px;letter-spacing:.12em}#netS .dim{color:var(--dim)}#netS button{margin-top:8px}
 body.netg #modeRow,body.netg #mainBtns,body.netg #bRe,body.netg #results .go,body.netg #bHost,body.netg #netCode,body.netg #bNetJoin,body.neth #netCode,body.neth #bNetJoin,body.neth #bHost{display:none}
+#career,.career{margin:-8px 0 14px;font-size:14px;color:var(--dim);display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.career b,#career b{color:var(--ink)}.career .pp,#career .pp{color:#ffcf4a;font-weight:700}
+.rbar{display:inline-block;width:110px;height:7px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden;vertical-align:middle}.rbar i{display:block;height:100%;background:#ffcf4a}
+.mpg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}.mp{border:1px solid rgba(140,160,220,.25);border-radius:12px;padding:10px;font-size:13px;color:var(--dim);display:flex;flex-direction:column;gap:4px}
+.mp.eq{border-color:#ffcf4a;background:rgba(255,207,74,.07)}.mp h3{margin:0;font-size:15px;color:var(--ink);display:flex;justify-content:space-between;gap:6px}.mp h3 span{color:#ffcf4a;letter-spacing:.1em}.mp .v{color:var(--ink)}
+.mp .btns{margin-top:4px}.mp button{min-height:36px;padding:4px 10px;font-size:13px}#carRes{margin:10px 0 0;font-size:15px}#carRes:empty{display:none}#carRes .up{color:#ffcf4a;font-weight:700}
+@media(max-width:700px){.mpg{grid-template-columns:1fr}}
 @media(pointer:coarse){.help{display:none}button kbd,.row kbd{display:none}.thelp{display:block}}
 @media(max-width:700px){.slots{grid-template-columns:repeat(2,minmax(0,1fr))}.help{grid-template-columns:1fr}}
 </style>
@@ -76,6 +82,7 @@ body.netg #modeRow,body.netg #mainBtns,body.netg #bRe,body.netg #results .go,bod
 <div class="ov" id="lobby"><div class="card">
   <h1>MOONSHOT</h1>
   <p class="sub">Base prototype. Local multiplayer tank artillery in an orbiting solar system. Click the game once so it gets the keyboard.</p>
+  <div id="career"></div>
   <div class="slots" id="slots"></div>
   <div class="row" id="modeRow"><span>Mode <kbd>M</kbd></span><button class="pill" id="mDM">Deathmatch, first to 10</button><button class="pill" id="mLMS">Last Man Standing, 3 lives</button><button class="pill" id="mSCR">Scrap (.io, mobile style)</button><button class="pill" id="mSRV">Survivor</button><button class="pill" id="mELM">Scrap Elimination, up to 8</button></div>
   <div class="btns" id="mainBtns"><button class="pri" id="bQuick">Quick match vs bot</button><button id="bJoin">Join with touch</button><button id="bBot">Add bot <kbd>B</kbd></button><button id="bUnbot">Remove bot <kbd>N</kbd></button><button id="bGuide">Aim guide <kbd>T</kbd>: <b id="guideS">off</b></button><button id="bLives">Survivor lives: <b id="livesS">3</b></button><button id="bSpeed">Game speed: <b id="speedS"></b></button><button id="bFull">Fullscreen</button><button class="pri" id="bStart">Start <kbd>Enter</kbd></button></div>
@@ -88,7 +95,8 @@ body.netg #modeRow,body.netg #mainBtns,body.netg #bRe,body.netg #results .go,bod
   </div>
   <p class="go" id="go"></p>
 </div></div>
-<div class="ov hide" id="results"><div class="card"><p class="win" id="winT"></p><canvas id="xpG" class="hide"></canvas><table id="tbl"></table><p class="go">Enter or Start for rematch, Esc for lobby</p><div class="btns"><button class="pri" id="bRe">Rematch</button><button id="bLob">Lobby</button></div></div></div>
+<div class="ov hide" id="hangar"><div class="card"><h1 style="font-size:clamp(28px,5vw,40px)">Perks</h1><p class="sub">Earn rank XP in Scrap, Survivor and Elimination matches (scrap collected, kills, placement). Every rank gives a perk point. Spend points to upgrade a perk (3 ranks each), then equip the ones you want. Equipped perks are active in every Scrap-style match, online too.</p><div id="carTop"></div><div class="mpg" id="mpList"></div><div class="btns"><button class="pri" id="bHangDone">Done</button></div></div></div>
+<div class="ov hide" id="results"><div class="card"><p class="win" id="winT"></p><canvas id="xpG" class="hide"></canvas><table id="tbl"></table><p id="carRes"></p><p class="go">Enter or Start for rematch, Esc for lobby</p><div class="btns"><button class="pri" id="bRe">Rematch</button><button id="bLob">Lobby</button></div></div></div>
 <div id="ups" class="hide"></div><div id="perk" class="hide"></div><div id="touch" class="hide"><div id="zoneL"></div><div class="stick" id="stL"><div class="knob"></div><span>move / steer</span></div><div class="stick" id="stR"><div class="knob"></div><span>aim, release to fire</span></div><button class="tb" id="bShield">Shield</button><button class="tb" id="bBoost">Boost</button><button class="tb" id="bFire">Fire</button><button id="bMenu">Menu</button></div>
 <script>
 {
@@ -165,7 +173,7 @@ const SPEEDS=[1,.8,.65],SPEED_N=['normal','slow','slower'];let speedI=matchMedia
 const CRUISE=95,CRUISE_K=2.0,IO_G=.42,BOOST_SPEED=228,BOOST_SEC=1.0,BOOST_REGEN=.4,IO_LAUNCH=140,SCRAP_N=190;const scrapN=()=>mode==='scrap'?SCRAP_N:230;let scrap=[];
 const NEED=L=>12+9*(L-1),TIERS=[{v:1,c:'#aeb6c9',w:.75,sz:1},{v:5,c:'#4fd8ff',w:.2,sz:1.25},{v:20,c:'#ffcf4a',w:.05,sz:1.5}];
 function lvlInfo(xp){let L=1,x=xp;while(x>=NEED(L)){x-=NEED(L);L++}return{L,cur:x,need:NEED(L),max:false}}
-const lvl=p=>lvlInfo(p.scrap||0).L,maxHP=p=>(3+.6*((p.up&&p.up.sh)||0))*(has(p,'bast')?1.8:has(p,'fort')?1.5:1),shDelay=p=>2.5*Math.pow(.94,p.up.sh)*(has(p,'over')?.35:has(p,'quick')?.5:1),shRate=p=>.8*(1+.15*p.up.sh)*(has(p,'over')?2:1),dmgIn=p=>(has(p,'bulw')?.8:1)*(has(p,'bast')?.85:1),TS=p=>VK*(IO()?1+.05*Math.min(10,lvl(p)-1):1);
+const lvl=p=>lvlInfo(p.scrap||0).L,maxHP=p=>(3+.6*((p.up&&p.up.sh)||0))*(has(p,'bast')?1.8:has(p,'fort')?1.5:1)*(1+.1*mpR(p,'plate')),shDelay=p=>2.5*Math.pow(.94,p.up.sh)*(has(p,'over')?.35:has(p,'quick')?.5:1),shRate=p=>.8*(1+.15*p.up.sh)*(has(p,'over')?2:1),dmgIn=p=>(has(p,'bulw')?.8:1)*(has(p,'bast')?.85:1),TS=p=>VK*(IO()?1+.05*Math.min(10,lvl(p)-1):1);
 const IO=()=>mode==='scrap'||mode==='elim'||mode==='surv',LIFE_OPTS=[1,2,3,5,7,10];let survLives=3;const LIVES_IO=()=>mode==='surv'?survLives:mode==='elim'?1:0,UPS=[['sh','Shield','SHD','#7fe0ff'],['fp','Firepower','PWR','#ffa05c'],['mv','Maneuver','MNV','#a6ff8a']],UPMAX=1e9;
 let state='lobby',mode=matchMedia('(pointer:coarse)').matches?'surv':'dm',guide=false,T=0,players=[],shots=[],parts=[],slots=[],flash=0;
 const lobbyEl=document.getElementById('lobby'),resEl=document.getElementById('results');
@@ -186,7 +194,7 @@ tap('bSpeed',()=>{speedI=(speedI+1)%SPEEDS.length;renderLobby()});tap('bJoin',()
 tap('mDM',()=>{mode='dm';renderLobby()});tap('mLMS',()=>{mode='lms';renderLobby()});tap('mSCR',()=>{mode='scrap';renderLobby()});tap('mELM',()=>{mode='elim';renderLobby()});tap('mSRV',()=>{mode='surv';renderLobby()});tap('bLives',()=>{survLives=LIFE_OPTS[(LIFE_OPTS.indexOf(survLives)+1)%LIFE_OPTS.length];mode='surv';renderLobby()});tap('bStart',start);tap('bRe',start);tap('bLob',toLobby);tap('bMenu',toLobby);
 tap('bQuick',()=>{if(!slotFor({type:'touch',idx:0}))join({type:'touch',idx:0});const want=mode==='elim'?8:mode==='surv'?6:2;while(slots.length<want)join({type:'bot',idx:Math.random()});start()});
 tap('bFull',()=>{const d=document.documentElement,no=()=>{$('go').textContent='Full screen is blocked here (iPhone Safari and the Claude viewer do not allow it). Play from a home-screen install instead.'};try{const f=d.requestFullscreen||d.webkitRequestFullscreen;if(!f){no();return}const r=f.call(d);if(r&&r.catch)r.catch(no);screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(_){}});
-function renderLobby(){
+function renderLobby(){renderCareer();
   document.getElementById('slots').innerHTML=[...Array(maxSlots()).keys()].map(i=>{const s=slots[i];if(!s)return`<div class="slot">Open slot<br>${i===0?'Tap Join with touch, or press <kbd>Space</kbd>, <kbd>/</kbd> or pad <kbd>A</kbd>':''}</div>`;
     const how=s.type==='net'?'Online player':s.type==='me'?'You (online)':s.type==='host'?'Host':s.type==='touch'?'Touch':s.type==='kb'?(s.idx?'Keyboard (arrows)':'Keyboard (WASD)'):s.type==='pad'?'Gamepad '+(s.idx+1):'Bot';
     return`<div class="slot on" style="border-color:${COLS[i]}"><b style="color:${COLS[i]}">${NAMES[i]}</b>${how}</div>`}).join('');
@@ -199,8 +207,53 @@ let xhT0=0,xhNext=0;
 function start(){xhT0=T;xhNext=T;if((NET.guest&&!NET.go)||slots.length<2)return;state='play';$('touch').classList.toggle('hide',!slots.some(s=>s.type==='touch'));$('touch').classList.toggle('io',IO());$('touch').classList.remove('spec');scrap=[];for(const k in touch)touch[k]=k==='move'?0:k.endsWith('Abs')?null:false;lobbyEl.classList.add('hide');resEl.classList.add('hide');shots=[];parts=[];
   BODIES.length=4;if(IO())BODIES.push(...OUTER);ARENA=IO()?1000:575;placeBodies(T);
   slots=slots.slice(0,maxSlots());players=slots.map((s,i)=>({i,ctrl:s,col:COLS[i],name:NAMES[i],score:0,lives:LIVES_IO()||LIVES,out:false,mode:'dead',respawn:.1+i*.05,x:0,y:0,vx:0,vy:0,rot:0,aim:0,ang:0,planet:null,charge:0,charging:false,cool:0,fuel:1,shieldE:1,shielding:false,inv:0,thr:false,prev:{},scrap:0,kills:0,hp:3,pts:0,place:0,killedBy:null,up:{sh:0,fp:0,mv:0},perks:{},choice:null,lastHit:-9,focus:s.type==='bot'?UPS[Math.random()*3|0][0]:'sh',ai:{t:0,plan:null,wander:0}}));
+  for(const p of players){p.mp=mpFor(p.ctrl);if(IO()&&!NET.guest)mpHead(p)}
   const hum=players.filter(p=>p.ctrl.type!=='bot'&&p.ctrl.type!=='net');follow=IO()&&hum.length===1?hum[0]:null;resize();renderUps();renderPerk();cam.x=0;cam.y=0;cam.z=SC;cam.lx=0;cam.ly=0;cam.spec=null;
   beep(220,660,.4,'sawtooth',.05);if(NET.host)netStart()}
+
+// ---------- career perks: persistent between matches (localStorage) ----------
+// Rank XP from each Scrap-style match -> 1 perk point per rank -> upgrade perks (3 ranks) -> equip 2 (3 from rank 6).
+const MP=[
+ ['dug','Dug In','More damage when you fire from a planet’s surface',r=>'+'+12*r+'% damage'],
+ ['siege','Siege Loader','Fire faster from a planet’s surface',r=>'+'+10*r+'% fire rate'],
+ ['ace','Dogfighter','More damage when you fire in flight',r=>'+'+8*r+'% damage'],
+ ['mag','Scrap Magnet','Pull scrap in from farther away',r=>'+'+20*r+'% pull range'],
+ ['plate','Plating','A bigger shield',r=>'+'+10*r+'% shield'],
+ ['fuel','Fuel Cells','Longer boost',r=>'+'+15*r+'% boost fuel'],
+ ['salv','Salvager','Keep more XP when you die',r=>'keep '+(50+5*r)+'% (not 50%)'],
+ ['head','Head Start','Start each match already leveled up',r=>'start at level '+(1+r)]];
+const MPK='moonshot-career-v1',MPMAX=3,RNEED=r=>200+100*(r-1);
+let CAR=(()=>{try{const c=JSON.parse(localStorage.getItem(MPK)||'null');if(c&&typeof c.xp==='number')return{xp:c.xp,r:c.r||{},eq:c.eq||[]}}catch(_){}return{xp:0,r:{},eq:[]}})();
+function carSave(){try{localStorage.setItem(MPK,JSON.stringify(CAR))}catch(_){}carSend()}
+function carRank(xp){let r=1,x=xp;while(x>=RNEED(r)){x-=RNEED(r);r++}return{r,cur:x,need:RNEED(r)}}
+const carSlots=()=>carRank(CAR.xp).r>=6?3:2,carPts=()=>carRank(CAR.xp).r-Object.values(CAR.r).reduce((a,b)=>a+b,0);
+function mpClean(v){const o={};if(v&&typeof v==='object')for(const [k] of MP){const n=v[k]|0;if(n>0&&Object.keys(o).length<3)o[k]=Math.min(MPMAX,n)}return o}
+function carLoadout(){const o={};for(const k of CAR.eq.slice(0,carSlots()))if(CAR.r[k])o[k]=CAR.r[k];return o}
+function carSend(){if(NET.guest&&NET.conn&&NET.conn.open)try{NET.conn.send({k:'lo',v:carLoadout()})}catch(_){}}
+const mpR=(p,k)=>(p&&p.mp&&p.mp[k])||0;
+const mpDmg=p=>1+(p.mode==='ground'?.12*mpR(p,'dug'):.08*mpR(p,'ace')),mpCool=p=>p.mode==='ground'?1/(1+.1*mpR(p,'siege')):1;
+function mpFor(ctrl){if(!IO())return{};if(ctrl.type==='bot'){const o={},ks=MP.map(m=>m[0]).sort(()=>Math.random()-.5);for(const k of ks.slice(0,2))o[k]=1+(Math.random()*2|0);return o}
+  if(ctrl.type==='net'){const c=NET.conns.find(c=>c.peer===ctrl.idx);return c&&c.lo?c.lo:{}}return carLoadout()}
+function mpHead(p){const n=mpR(p,'head');for(let L=1;L<=n;L++){p.scrap+=NEED(L);applyUp(p)}}
+function carAward(w){const me=upsOwner();if(!IO()||!me||me.carDone){$('carRes').innerHTML='';return}me.carDone=1;
+  const r0=carRank(CAR.xp).r,win=me===w?100:0,place=LIVES_IO()&&me.place?Math.max(0,players.length-me.place)*15:0,gain=Math.round((me.pts||0)+win+place);
+  CAR.xp+=gain;carSave();const k=carRank(CAR.xp),ups=k.r-r0;
+  $('carRes').innerHTML=`<b>+${gain} rank XP</b> <span style="color:var(--dim)">(${me.pts||0} from scrap and kills${win?', +100 for the win':''}${place?', +'+place+' for placing #'+me.place:''})</span><br>Rank ${k.r} <span class="rbar"><i style="width:${k.cur/k.need*100}%"></i></span> ${k.cur}/${k.need}`+(ups?` <span class="up">Rank up! +${ups} perk point${ups>1?'s':''}</span> <button id="bResPerks">Spend</button>`:'');
+  if(ups)$('bResPerks').onclick=e=>{e.preventDefault();openHangar()}}
+function renderCareer(){const k=carRank(CAR.xp),pts=carPts(),eq=MP.filter(m=>carLoadout()[m[0]]).map(m=>m[1]);
+  $('career').innerHTML=`<span>Rank <b>${k.r}</b></span><span class="rbar"><i style="width:${k.cur/k.need*100}%"></i></span><span>${k.cur}/${k.need} XP</span>${pts>0?`<span class="pp">${pts} perk point${pts>1?'s':''} to spend</span>`:''}<span>${eq.length?'Perks: '+eq.join(', '):'No perks equipped'}</span><button id="bHangar">Perks</button>`;
+  $('bHangar').onclick=e=>{e.preventDefault();openHangar()}}
+let hangBack=[];function openHangar(){hangBack=[lobbyEl,resEl].filter(e=>!e.classList.contains('hide'));for(const e of hangBack)e.classList.add('hide');$('hangar').classList.remove('hide');renderHangar()}
+function renderHangar(){const k=carRank(CAR.xp),pts=carPts(),sl=carSlots();CAR.eq=CAR.eq.filter(x=>CAR.r[x]).slice(0,sl);
+  $('carTop').innerHTML=`<div class="career" style="margin:0"><span>Rank <b>${k.r}</b></span><span class="rbar"><i style="width:${k.cur/k.need*100}%"></i></span><span>${k.cur}/${k.need} XP</span><span class="pp">${pts} point${pts===1?'':'s'}</span><span>Equipped ${CAR.eq.length}/${sl}${sl<3?' (3rd slot at rank 6)':''}</span></div>`;
+  $('mpList').innerHTML=MP.map(([key,n,d,f])=>{const r=CAR.r[key]||0,on=CAR.eq.includes(key);
+    return`<div class="mp${on?' eq':''}"><h3>${n}<span>${'●'.repeat(r)}${'○'.repeat(MPMAX-r)}</span></h3><div>${d}</div><div class="v">${r?f(r):'Locked'}${r<MPMAX?` <span style="color:var(--dim)">→ ${f(r+1)}</span>`:''}</div>
+      <div class="btns">${r<MPMAX?`<button data-up="${key}" ${pts>0?'':'disabled'}>${r?'Upgrade':'Unlock'} (1 point)</button>`:''}${r?`<button data-eq="${key}" class="${on?'':'pri'}" ${on||CAR.eq.length<sl?'':'disabled'}>${on?'Unequip':'Equip'}</button>`:''}</div></div>`}).join('')}
+$('mpList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();
+  if(b.dataset.up){const key=b.dataset.up;if(carPts()>0&&(CAR.r[key]||0)<MPMAX){CAR.r[key]=(CAR.r[key]||0)+1;if(CAR.r[key]===1&&CAR.eq.length<carSlots())CAR.eq.push(key);beep(600,1400,.25,'triangle',.05)}}
+  else if(b.dataset.eq){const key=b.dataset.eq,i=CAR.eq.indexOf(key);if(i>=0)CAR.eq.splice(i,1);else if(CAR.eq.length<carSlots())CAR.eq.push(key)}
+  carSave();renderHangar()});
+tap('bHangDone',()=>{$('hangar').classList.add('hide');for(const e of hangBack)e.classList.remove('hide');renderLobby()});
 
 // ---------- spawning / damage ----------
 function spawn(p){const taken=players.filter(q=>q.planet).map(q=>q.planet);let opts=BODIES.filter(b=>!taken.includes(b));
@@ -219,7 +272,7 @@ function checkWin(){let w=null;if(mode==='dm')w=players.find(p=>p.score>=WIN_SCO
   if(w)setTimeout(()=>{if(state==='play')showResults(w)},1400)}
 function showResults(w){if(NET.host)netRes(w);state='results';$('perk').classList.add('hide');$('ups').classList.add('hide');$('touch').classList.add('hide');{const me=upsOwner();document.getElementById('winT').innerHTML=`<span style="color:${w.col};text-shadow:0 0 24px ${w.col}88">${w.name} wins</span>`+(me&&LIVES_IO()?`<small>${me===w?'That was you. Last one standing!':'You placed #'+me.place+' of '+players.length}</small>`:'')}
   document.getElementById('tbl').innerHTML=[...players].sort((a,b)=>LIVES_IO()?a.place-b.place:IO()?b.pts-a.pts:mode==='dm'?b.score-a.score:b.lives-a.lives).map(p=>`<tr><td style="color:${p.col}">${LIVES_IO()?'#'+p.place+' ':''}${p.name}${p.ctrl.type==='bot'?' (bot)':''}</td><td class="n">${IO()?p.pts+' pts · '+p.kills+' kills':mode==='dm'?p.score+' pts':p.lives+' lives'}</td></tr>`).join('');
-  resEl.classList.remove('hide');drawXPGraph()}
+  resEl.classList.remove('hide');carAward(w);drawXPGraph()}
 function drawXPGraph(){const c=$('xpG');const ps=players.filter(p=>p.xh&&p.xh.length);if(!IO()||!ps.length){c.classList.add('hide');return}c.classList.remove('hide');
   for(const p of ps)if(!p.out&&p.xh.length)p.xh.push([T-xhT0,p.scrap]);
   const dpr=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*dpr;c.height=h*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);
@@ -279,7 +332,7 @@ function upIo(p,inp,dt){
     p.thr=false;p.bf=Math.min(1,p.bf+dt*.4);if(inp.boostP&&p.bf>.1){p.bf-=.1;const c=Math.cos(p.ang),s=Math.sin(p.ang);p.mode='fly';p.planet=null;p.x=b.x+c*(b.R+9*TS(p));p.y=b.y+s*(b.R+9*TS(p));p.vx=b.vx+c*IO_LAUNCH;p.vy=b.vy+s*IO_LAUNCH;p.rot=p.ang;p.aim=clamp(p.aim,-1.5,1.5);beep(120,320,.25,'sawtooth',.04)}
     autoFire(p,inp,dt);return}
   steerAbs(p,inp,dt);const c=Math.cos(p.rot),s=Math.sin(p.rot);
-  const bo=!!inp.boost&&p.bf>0;if(bo){if(!p.thr)beep(140,420,.18,'sawtooth',.04);p.bf=Math.max(0,p.bf-dt/(BOOST_SEC*(1+.15*p.up.mv)*(has(p,'res')?1.5:1)))}else p.bf=Math.min(1,p.bf+dt*BOOST_REGEN*(has(p,'ram')?3:has(p,'burn')?2:1));p.thr=bo;
+  const bo=!!inp.boost&&p.bf>0;if(bo){if(!p.thr)beep(140,420,.18,'sawtooth',.04);p.bf=Math.max(0,p.bf-dt/(BOOST_SEC*(1+.15*p.up.mv)*(has(p,'res')?1.5:1)*(1+.15*mpR(p,'fuel'))))}else p.bf=Math.min(1,p.bf+dt*BOOST_REGEN*(has(p,'ram')?3:has(p,'burn')?2:1));p.thr=bo;
   if(Math.random()<(bo?.9:.35))parts.push({x:p.x-c*9,y:p.y-s*9,vx:p.vx-c*(bo?200:60)+(Math.random()-.5)*(bo?60:0),vy:p.vy-s*(bo?200:60)+(Math.random()-.5)*(bo?60:0),life:bo?.35:.25,max:.35,col:bo?'#ffcf6b':'#ffb347',r:bo?2.4:1.5});
   const hit=freeMove(p,dt,0,bo?2:1);
   if(hit==='sun'){scrapDeath(p,null);return}
@@ -315,8 +368,8 @@ function autoFire(p,inp,dt){p.cool-=dt;const lim=p.mode==='ground'?1.5:3.14;p.tg
   if(q){const rel=clamp(wrap((p.aimA!=null&&p.aimQ===q?p.aimA:Math.atan2(q.y-p.y,q.x-p.x))-p.rot),-lim,lim);p.aim+=clamp(wrap(rel-p.aim),-8*dt,8*dt)}
   p.aimT=(p.aimT||0)-dt;const sp=230;
   if(p.aimT<=0&&p.ctrl.type!=='bot'){p.aimT=.4;const b=pickShot(p,sp,lim);p.aimQ=b?b.q:null;p.aimA=b?b.a:null}
-  if(inp.fire&&p.cool<=0){const fp=p.up.fp;p.cool=.85;const b=pickShot(p,sp,lim);let a=b?b.a:p.rot+p.aim;const v0=b?b.sp:sp;if(b){p.aimQ=b.q;p.aimA=b.a}
-    a=p.rot+clamp(wrap(a-p.rot),-lim,lim);p.aim=wrap(a-p.rot);const n=has(p,'triple')?3:has(p,'twin')?2:1,dmg=(1+.15*fp)*(has(p,'siege')?2:has(p,'heavy')?1.6:1),scat=has(p,'scat'),np=scat?5+2*(n-1):n;
+  if(inp.fire&&p.cool<=0){const fp=p.up.fp;p.cool=.85*mpCool(p);const b=pickShot(p,sp,lim);let a=b?b.a:p.rot+p.aim;const v0=b?b.sp:sp;if(b){p.aimQ=b.q;p.aimA=b.a}
+    a=p.rot+clamp(wrap(a-p.rot),-lim,lim);p.aim=wrap(a-p.rot);const n=has(p,'triple')?3:has(p,'twin')?2:1,dmg=(1+.15*fp)*(has(p,'siege')?2:has(p,'heavy')?1.6:1)*mpDmg(p),scat=has(p,'scat'),np=scat?5+2*(n-1):n;
     for(let i=0;i<np;i++){const g=(Math.random()+Math.random()+Math.random()-1.5)*1.4,bb=a+g*.16*Math.pow(.91,fp)+(scat?(i-(np-1)/2)/(np-1)*.6+(Math.random()-.5)*.08:np>1?(i-(np-1)/2)*.07:0),c=Math.cos(bb),s=Math.sin(bb),o=17*TS(p);
       const vv=v0*(scat?1.15:1);shots.push({x:p.x+c*o,y:p.y+s*o,vx:p.vx+c*vv,vy:p.vy+s*vv,owner:p,age:0,tr:[],dmg:dmg*(scat?.35:1),life:scat?.7:0,heavy:has(p,'heavy')||has(p,'siege'),siege:has(p,'siege'),pierce:has(p,'pierce'),homing:has(p,'homing'),seek:(has(p,'seek')||has(p,'homing'))?(b?b.q:null):null})}
     beep(480,110,.15,'square',.045);beep(95,40,.18,'sawtooth',.05);{const c=Math.cos(a),s=Math.sin(a),kick=(has(p,'heavy')?40:30)*(n>1?1.25:1);if(p.mode==='fly'){p.vx-=c*kick;p.vy-=s*kick}}muzzleFx(p,a)}}
@@ -335,7 +388,7 @@ function collide(){for(let i=0;i<players.length;i++)for(let j=i+1;j<players.leng
 function choosePerk(p,k){const ch=chOf(p);if(!ch||!ch.keys.includes(k))return;if(NET.guest){NET.perk=k;NET.perkN++;p.choice=null;renderPerk();return}p.perks=p.perks||{};p.perks[k]=true;p.choice=null;const m0=maxHP(p);if(p.ctrl.type!=='bot'){const n=perkOf(k);parts.push({x:p.x,y:p.y-24,vx:0,vy:-25,life:1.6,max:1.6,col:'#ffcf4a',txt:n[1]+'!'});beep(600,1400,.35,'triangle',.06)}p.hp=Math.max(0,p.hp+maxHP(p)-m0);renderPerk();checkPerks(p)}
 function renderPerk(){const me=upsOwner(),el=$('perk');if(!me||!me.choice||me.out||state!=='play'){el.classList.add('hide');return}
   const ch=chOf(me),tr=ch.tr,nm=UPS.find(u=>u[0]===tr)[1];el.innerHTML=`<p>${nm} ${ch.tier>1?15:5}: pick a perk ${ch.keys.map((_,i)=>'<kbd>'+(i+1)+'</kbd>').join('')}</p><div>`+ch.keys.map(k=>{const[,t,d,f]=perkOf(k);return`<button data-k="${k}"${f?' class="evo"':''}><b>${f?'&#9733; ':''}${t}</b><span>${d}</span></button>`}).join('')+'</div>';el.classList.remove('hide')}
-function scrapDeath(p,k){boom(p.x,p.y,p.col,1.6);if(k&&k!==p){k.kills++;k.pts+=25}p.killedBy=k&&k!==p?k:null;let left=Math.floor(p.scrap/2);p.scrap-=left;loseUps(p);const ts=[];for(const t of[2,1,0])while(left>=TIERS[t].v&&ts.length<30){ts.push(t);left-=TIERS[t].v}while(ts.length<3)ts.push(0);
+function scrapDeath(p,k){boom(p.x,p.y,p.col,1.6);if(k&&k!==p){k.kills++;k.pts+=25}p.killedBy=k&&k!==p?k:null;let left=Math.floor(p.scrap*(.5-.05*mpR(p,'salv')));p.scrap-=left;loseUps(p);const ts=[];for(const t of[2,1,0])while(left>=TIERS[t].v&&ts.length<30){ts.push(t);left-=TIERS[t].v}while(ts.length<3)ts.push(0);
   for(const t of ts){const a=Math.random()*6.28,v=30+Math.random()*80;scrap.push(mkScrap(p.x+Math.cos(a)*8,p.y+Math.sin(a)*8,p.vx*.5+Math.cos(a)*v,p.vy*.5+Math.sin(a)*v,t))}
   p.mode='dead';p.planet=null;p.respawn=2;p.tgt=null;
   if(LIVES_IO()){p.lives-=1;if(p.lives>0){p.respawn=2.5;if(p.ctrl.type!=='bot')parts.push({x:p.x,y:p.y-20,vx:0,vy:-20,life:1.8,max:1.8,col:'#ff6b6b',txt:p.lives+(p.lives>1?' lives':' life')+' left'});return}
@@ -360,7 +413,7 @@ function upScrap(dt){let nat=scrap.filter(s=>!s.drop).length;while(scrap.length<
   for(let i=scrap.length-1;i>=0;i--){const s=scrap[i];const damp=Math.exp(-.8*dt);s.vx*=damp;s.vy*=damp;s.x+=s.vx*dt;s.y+=s.vy*dt;
     for(const b of BODIES){const dx=s.x-b.x,dy=s.y-b.y,dd=Math.hypot(dx,dy),rr=b.R+5;if(dd<rr){const nx=dx/dd,ny=dy/dd;s.x=b.x+nx*rr;s.y=b.y+ny*rr;const vn=(b.vx-s.vx)*nx+(b.vy-s.vy)*ny;if(vn>0){s.vx+=nx*vn*1.3;s.vy+=ny*vn*1.3;s.spin+=(Math.random()-.5)*3}}}s.rot+=s.spin*dt;s.age+=dt;
     const d=Math.hypot(s.x,s.y);let gone=d<SUN.R+4||d>ARENA+60;
-    for(const p of players){if(p.mode==='dead')continue;const mx=p.x-s.x,my=p.y-s.y,md=Math.hypot(mx,my),MG=75*TS(p)*(has(p,'tractor')?2.4:has(p,'mag')?1.6:1);if(md<MG&&md>1){const a=((1-md/MG)*1100+250)*(has(p,'tractor')?1.5:1);s.vx+=mx/md*a*dt;s.vy+=my/md*a*dt;break}}
+    for(const p of players){if(p.mode==='dead')continue;const mx=p.x-s.x,my=p.y-s.y,md=Math.hypot(mx,my),MG=75*TS(p)*(has(p,'tractor')?2.4:has(p,'mag')?1.6:1)*(1+.2*mpR(p,'mag'));if(md<MG&&md>1){const a=((1-md/MG)*1100+250)*(has(p,'tractor')?1.5:1);s.vx+=mx/md*a*dt;s.vy+=my/md*a*dt;break}}
     if(!gone)for(const p of players){if(p.mode==='dead')continue;if(Math.hypot(p.x-s.x,p.y-s.y)<14*TS(p)+7){const L=lvl(p);p.scrap+=s.v;p.pts+=s.v;gone=true;if(has(p,'scav'))p.hp=Math.min(maxHP(p),p.hp+.1*s.v);p.combo=T-(p.comboT||-9)<.8?Math.min(14,(p.combo||0)+1):0;p.comboT=T;p.xpFlash=1;
       if(p.ctrl.type!=='bot'){const f=1+.07*p.combo;beep((s.t?900:1100)*f,(s.t?2400:1700)*f,s.t?.15:.06,s.t?'triangle':'sine',.035)}parts.push({x:s.x,y:s.y,vx:p.vx*.6,vy:p.vy*.6,life:.3,max:.3,col:TIERS[s.t].c,ring:5+3*s.t});if(s.t)parts.push({x:s.x,y:s.y-8,vx:0,vy:-25,life:.8,max:.8,col:TIERS[s.t].c,txt:'+'+s.v});
       if(lvl(p)>L){const got={};for(let k=L;k<lvl(p);k++){const f=applyUp(p);if(f)got[f]=(got[f]||0)+1}beep(500,1000,.3,'triangle',.06);if(p.ctrl.type!=='bot'){parts=parts.filter(q=>q.fol!==p);let o=-34;for(const f in got){const u=UPS.find(u=>u[0]===f);parts.push({fol:p,oy:o,x:p.x,y:p.y+o,vx:0,vy:-22,life:1.8,max:1.8,col:u[3],big:1,txt:'+'+(got[f]>1?got[f]+' ':'')+u[2]});o-=16}parts.push({fol:p,oy:o,x:p.x,y:p.y+o,vx:0,vy:-22,life:1.8,max:1.8,col:'#fff',txt:'LEVEL '+lvl(p)})}renderUps()}break}}
@@ -629,7 +682,7 @@ async function netHost(){if(NET.host||NET.guest)return;netMsg('Opening an online
     pr.on('disconnected',()=>{if(!pr.destroyed)try{pr.reconnect()}catch(_){}});
     pr.on('connection',c=>{c.on('open',()=>{if(state!=='lobby'||slots.length>=maxSlots()){try{c.send({k:'full',why:state!=='lobby'?'A match is already running. Try again when the host is back in the lobby.':'That room is full.'})}catch(_){}setTimeout(()=>c.close(),800);return}
         NET.conns.push(c);join({type:'net',idx:c.peer});hostInfo();netLobby()});
-      c.lastRx=performance.now();c.on('data',d=>{c.lastRx=performance.now();if(d&&d.k==='in')NET.inp[c.peer]=d.v});c.on('close',()=>netDrop(c));c.on('error',()=>netDrop(c))})};
+      c.lastRx=performance.now();c.on('data',d=>{c.lastRx=performance.now();if(d&&d.k==='in')NET.inp[c.peer]=d.v;else if(d&&d.k==='lo')c.lo=mpClean(d.v)});c.on('close',()=>netDrop(c));c.on('error',()=>netDrop(c))})};
   open(0)}
 function hostInfo(){const link=location.origin+location.pathname+'?join='+NET.code,n=NET.conns.length;
   netMsg(`Room code <b class="code">${NET.code}</b> · ${n?n+' online player'+(n>1?'s':'')+' joined':'waiting for players'}<br><span class="dim">Other phone: open ${link.replace(/^https?:\/\//,'')} or type the code. Then join with touch here, add bots if you like, and press Start.</span><br><button id="bShare">Share link</button>`);
@@ -660,7 +713,7 @@ async function netJoin(code){code=(code||'').trim().toUpperCase();if(NET.host||N
   const pr=new Peer(peerOpts());NET.peer=pr;let to=null;
   pr.on('open',()=>{const c=pr.connect(PFX+code,{reliable:true});NET.conn=c;
     to=setTimeout(()=>{if(!NET.guest){netMsg('Could not reach room '+code+'. Make sure the host is still in the lobby, then try again.');pr.destroy();NET.peer=null}},15000);
-    c.on('open',()=>{clearTimeout(to);NET.lastRx=performance.now();NET.guest=true;NET.code=code;NET.myId=pr.id;netUI();slots=[];netMsg('Connected to room <b class="code">'+code+'</b>. The host picks the mode and presses Start. <button id="bLeave">Leave room</button>');$('bLeave').onclick=e=>{e.preventDefault();netLeave('')};renderLobby()});
+    c.on('open',()=>{clearTimeout(to);NET.lastRx=performance.now();NET.guest=true;NET.code=code;NET.myId=pr.id;netUI();carSend();slots=[];netMsg('Connected to room <b class="code">'+code+'</b>. The host picks the mode and presses Start. <button id="bLeave">Leave room</button>');$('bLeave').onclick=e=>{e.preventDefault();netLeave('')};renderLobby()});
     c.on('data',netGuestData);c.on('close',()=>{if(NET.guest)netLeave('The host closed the room.')})});
   pr.on('error',e=>{clearTimeout(to);if(NET.guest)return;netMsg(e.type==='peer-unavailable'?'No room called '+code+'. Check the code on the host’s screen.':'Online problem: '+e.type+'. Try again.');try{pr.destroy()}catch(_){}NET.peer=null})}
 function netLeave(msg){const pr=NET.peer;NET.guest=false;NET.conn=null;NET.peer=null;netUI();try{pr&&pr.destroy()}catch(_){}slots=[];toLobby();netMsg(msg)}
@@ -705,7 +758,7 @@ window.__net=NET;
 (function(){if(!/github\.io$/.test(location.hostname))return;const tag=document.createElement('div');tag.style.cssText='position:fixed;right:6px;bottom:4px;font:10px "Chakra Petch",sans-serif;color:#4d5778;z-index:50;pointer-events:none';document.body.appendChild(tag);
  fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{if(!t)return;let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;h=(h>>>0).toString(36);tag.textContent='build '+h;
   const u=new URL(location.href);if(u.searchParams.get('v')!==h&&state==='lobby'&&!(window.__net&&(window.__net.host||window.__net.guest))){u.searchParams.set('v',h);location.replace(u.toString())}}).catch(()=>{})})();
-window.__ms=()=>({state,T,shots:shots.length,players:players.map(p=>({n:p.name,mode:p.mode,scrap:p.scrap,kills:p.kills,hp:p.hp,by:p.killedBy?p.killedBy.name:null}))});
+window.__ms=()=>({state,T,shots:shots.length,players:players.map(p=>({n:p.name,mode:p.mode,scrap:p.scrap,kills:p.kills,hp:p.hp,mp:p.mp,L:lvl(p),by:p.killedBy?p.killedBy.name:null}))});
 window.__perks=PERKS;window.__dbg={players:()=>players,scrap:()=>scrap,shots:()=>shots,maxHP,applyUp,pickShot,setGround,BODIES,simAim};
 placeBodies(0);renderLobby();requestAnimationFrame(frame);
 }
