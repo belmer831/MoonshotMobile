@@ -522,7 +522,7 @@ const PX=(()=>{const O='#1a1420',M={o:O,w:'#ffffff',m:'#e0dccc',n:'#a29e90',d:'#
   // draw a sprite canvas centred at (cx,cy) in sprite pixels, at U*k game units per pixel
   const silC=new WeakMap(),sil=c=>{let o=silC.get(c);if(o)return o;const q=c.width/c.pw;o=document.createElement('canvas');o.width=c.width+2*q;o.height=c.height+2*q;const x=o.getContext('2d');
     for(const[a,b]of[[0,1],[2,1],[1,0],[1,2]])x.drawImage(c,a*q,b*q);x.globalCompositeOperation='source-in';x.fillStyle='#e6ecff';x.fillRect(0,0,o.width,o.height);o.pw=c.pw+2;o.ph=c.ph+2;silC.set(c,o);return o};
-  const RIM={on:/[?&]rim=1/.test(location.search),pass:0};window.__rim=RIM;
+  const RIM={on:!/[?&]rim=0/.test(location.search),pass:0};window.__rim=RIM;
   const blit=(c,ax,ay,k)=>{if(RIM.pass){c=sil(c);ax++;ay++}X.drawImage(c,-ax*U*k,-ay*U*k,c.pw*U*k,c.ph*U*k)};
   return{U,OX,LIGHT,body,sun,tank,turn,spin,bar:i=>barC[i],shot,SCRAP,blit,ramp,RIM}})();
 // ---------- Galaxy Band background (pixel art, 2 CSS px per art pixel, slow parallax) ----------
