@@ -33,7 +33,7 @@ h1{margin:0;font-size:clamp(36px,6vw,52px);line-height:1.05;letter-spacing:.02em
 .help h3{margin:0 0 4px;font-size:15px;color:var(--ink)}
 kbd{font:inherit;font-size:13px;padding:0 5px;border-radius:4px;background:rgba(255,255,255,.1);color:var(--ink);white-space:nowrap}
 .go{margin:18px 0 0;font-size:18px;font-weight:600;color:#ffcf4a}
-.win{font-size:clamp(30px,min(8vw,11vh),72px);margin:0 0 10px;font-weight:700;line-height:1.05}.win small{display:block;font-size:16px;font-weight:400;color:var(--dim);margin-top:6px}
+#xpG{position:static;inset:auto;z-index:auto;display:block;width:100%;height:clamp(120px,30vh,230px);margin:4px 0 12px}#xpG.hide{display:none}.win{font-size:clamp(30px,min(8vw,11vh),72px);margin:0 0 10px;font-weight:700;line-height:1.05}.win small{display:block;font-size:16px;font-weight:400;color:var(--dim);margin-top:6px}
 table{border-collapse:collapse;width:100%;margin-top:8px}td{padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.08)}td.n{text-align:right}
 button{font:inherit;color:var(--ink);background:rgba(255,255,255,.09);border:1px solid rgba(160,180,255,.25);border-radius:10px;min-height:44px;padding:8px 14px;cursor:pointer}
 button.pri{background:#ffcf4a;color:#1b1300;border-color:#ffcf4a;font-weight:700}
@@ -88,7 +88,7 @@ body.netg #modeRow,body.netg #mainBtns,body.netg #bRe,body.netg #results .go,bod
   </div>
   <p class="go" id="go"></p>
 </div></div>
-<div class="ov hide" id="results"><div class="card"><p class="win" id="winT"></p><table id="tbl"></table><p class="go">Enter or Start for rematch, Esc for lobby</p><div class="btns"><button class="pri" id="bRe">Rematch</button><button id="bLob">Lobby</button></div></div></div>
+<div class="ov hide" id="results"><div class="card"><p class="win" id="winT"></p><canvas id="xpG" class="hide"></canvas><table id="tbl"></table><p class="go">Enter or Start for rematch, Esc for lobby</p><div class="btns"><button class="pri" id="bRe">Rematch</button><button id="bLob">Lobby</button></div></div></div>
 <div id="ups" class="hide"></div><div id="perk" class="hide"></div><div id="touch" class="hide"><div id="zoneL"></div><div class="stick" id="stL"><div class="knob"></div><span>move / steer</span></div><div class="stick" id="stR"><div class="knob"></div><span>aim, release to fire</span></div><button class="tb" id="bShield">Shield</button><button class="tb" id="bBoost">Boost</button><button class="tb" id="bFire">Fire</button><button id="bMenu">Menu</button></div>
 <script>
 {
@@ -195,7 +195,8 @@ function renderLobby(){
   $('bJoin').disabled=!!slotFor({type:'touch',idx:0});$('bStart').disabled=slots.length<2;
   document.getElementById('go').textContent=slots.length>=2?'Press Start (or Enter) to launch':slots.length===1?'Add another player or a bot (B) to start':'Join to begin. Bots work for solo testing.';if(NET.guest)$('go').textContent='Waiting for the host to start';netLobby()}
 function toLobby(){if(NET.host&&state!=='lobby'){state='lobby';netLobby()}state='lobby';$('perk').classList.add('hide');$('ups').classList.add('hide');follow=null;resize();$('touch').classList.add('hide');lobbyEl.classList.remove('hide');resEl.classList.add('hide');renderLobby()}
-function start(){if((NET.guest&&!NET.go)||slots.length<2)return;state='play';$('touch').classList.toggle('hide',!slots.some(s=>s.type==='touch'));$('touch').classList.toggle('io',IO());$('touch').classList.remove('spec');scrap=[];for(const k in touch)touch[k]=k==='move'?0:k.endsWith('Abs')?null:false;lobbyEl.classList.add('hide');resEl.classList.add('hide');shots=[];parts=[];
+let xhT0=0,xhNext=0;
+function start(){xhT0=T;xhNext=T;if((NET.guest&&!NET.go)||slots.length<2)return;state='play';$('touch').classList.toggle('hide',!slots.some(s=>s.type==='touch'));$('touch').classList.toggle('io',IO());$('touch').classList.remove('spec');scrap=[];for(const k in touch)touch[k]=k==='move'?0:k.endsWith('Abs')?null:false;lobbyEl.classList.add('hide');resEl.classList.add('hide');shots=[];parts=[];
   BODIES.length=4;if(IO())BODIES.push(...OUTER);ARENA=IO()?1000:575;placeBodies(T);
   slots=slots.slice(0,maxSlots());players=slots.map((s,i)=>({i,ctrl:s,col:COLS[i],name:NAMES[i],score:0,lives:LIVES_IO()||LIVES,out:false,mode:'dead',respawn:.1+i*.05,x:0,y:0,vx:0,vy:0,rot:0,aim:0,ang:0,planet:null,charge:0,charging:false,cool:0,fuel:1,shieldE:1,shielding:false,inv:0,thr:false,prev:{},scrap:0,kills:0,hp:3,pts:0,place:0,killedBy:null,up:{sh:0,fp:0,mv:0},perks:{},choice:null,lastHit:-9,focus:s.type==='bot'?UPS[Math.random()*3|0][0]:'sh',ai:{t:0,plan:null,wander:0}}));
   const hum=players.filter(p=>p.ctrl.type!=='bot'&&p.ctrl.type!=='net');follow=IO()&&hum.length===1?hum[0]:null;resize();renderUps();renderPerk();cam.x=0;cam.y=0;cam.z=SC;cam.lx=0;cam.ly=0;cam.spec=null;
@@ -218,7 +219,22 @@ function checkWin(){let w=null;if(mode==='dm')w=players.find(p=>p.score>=WIN_SCO
   if(w)setTimeout(()=>{if(state==='play')showResults(w)},1400)}
 function showResults(w){if(NET.host)netRes(w);state='results';$('perk').classList.add('hide');$('ups').classList.add('hide');$('touch').classList.add('hide');{const me=upsOwner();document.getElementById('winT').innerHTML=`<span style="color:${w.col};text-shadow:0 0 24px ${w.col}88">${w.name} wins</span>`+(me&&LIVES_IO()?`<small>${me===w?'That was you. Last one standing!':'You placed #'+me.place+' of '+players.length}</small>`:'')}
   document.getElementById('tbl').innerHTML=[...players].sort((a,b)=>LIVES_IO()?a.place-b.place:IO()?b.pts-a.pts:mode==='dm'?b.score-a.score:b.lives-a.lives).map(p=>`<tr><td style="color:${p.col}">${LIVES_IO()?'#'+p.place+' ':''}${p.name}${p.ctrl.type==='bot'?' (bot)':''}</td><td class="n">${IO()?p.pts+' pts · '+p.kills+' kills':mode==='dm'?p.score+' pts':p.lives+' lives'}</td></tr>`).join('');
-  resEl.classList.remove('hide')}
+  resEl.classList.remove('hide');drawXPGraph()}
+function drawXPGraph(){const c=$('xpG');const ps=players.filter(p=>p.xh&&p.xh.length);if(!IO()||!ps.length){c.classList.add('hide');return}c.classList.remove('hide');
+  for(const p of ps)if(!p.out&&p.xh.length)p.xh.push([T-xhT0,p.scrap]);
+  const dpr=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*dpr;c.height=h*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);
+  const dur=Math.max(1,...ps.map(p=>p.xh[p.xh.length-1][0])),top=Math.max(10,...ps.flatMap(p=>p.xh.map(q=>q[1])));
+  const L=40,Rm=58,Tp=18,B=20,pw=w-L-Rm,ph=h-Tp-B,X0=t=>L+t/dur*pw,Y0=v=>Tp+ph-v/top*ph;
+  g.font='600 11px "Chakra Petch",sans-serif';g.fillStyle='#9aa6c8';g.textAlign='left';g.fillText('XP over time',L,11);
+  const step=[1,2,5,10,20,25,50,100,200,250,500,1000,2000,5000].find(s=>top/s<=4)||10000;
+  g.textAlign='right';g.textBaseline='middle';for(let v=0;v<=top;v+=step){const y=Y0(v);g.strokeStyle='rgba(255,255,255,.08)';g.beginPath();g.moveTo(L,y);g.lineTo(L+pw,y);g.stroke();g.fillStyle='#6f7aa0';g.fillText(v,L-6,y)}
+  const ts=[5,10,15,30,60,120,300,600].find(s=>dur/s<=6)||1200;g.textAlign='center';g.textBaseline='top';
+  for(let t=0;t<=dur+.01;t+=ts){g.fillStyle='#6f7aa0';g.fillText(Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'),X0(t),Tp+ph+5)}
+  const ends=[];const order=[...ps].sort((a,b)=>(a.out?1:0)-(b.out?1:0));
+  for(const p of order){g.strokeStyle=p.col;g.lineWidth=p===upsOwner()?3:2;g.globalAlpha=p.out?.55:1;g.lineJoin='round';g.beginPath();p.xh.forEach((q,i)=>i?g.lineTo(X0(q[0]),Y0(q[1])):g.moveTo(X0(q[0]),Y0(q[1])));g.stroke();
+    const e=p.xh[p.xh.length-1];if(p.out){g.fillStyle=p.col;g.font='700 11px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('✕',X0(e[0]),Y0(e[1]))}else ends.push({p,y:Y0(e[1])});g.globalAlpha=1}
+  ends.sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)ends[i].y=Math.max(ends[i].y,ends[i-1].y+12);
+  g.font='700 11px "Chakra Petch",sans-serif';g.textAlign='left';g.textBaseline='middle';for(const e of ends){g.fillStyle=e.p.col;g.fillText(e.p.name,L+pw+6,Math.min(e.y,Tp+ph+8))}}
 
 // ---------- particles ----------
 function boom(x,y,col,s){netFx([0,Math.round(x),Math.round(y),col,s]);boomS(.25*s);flash=Math.max(flash,.15*s);for(let i=0;i<26*s;i++){const a=Math.random()*6.28,v=Math.random()*160*s;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.5+Math.random()*.6,max:1.1,col:Math.random()<.5?col:'#ffe7a8',r:1.5+Math.random()*2.5})}
@@ -387,7 +403,7 @@ function botInput(p,dt){const ai=p.ai,inp={move:0,aim:0,fire:false,boost:false,s
   return inp}
 
 // ---------- step ----------
-function step(dt){T+=dt;placeBodies(T);
+function step(dt){T+=dt;placeBodies(T);if(IO()&&T>=xhNext){xhNext=T+.5;for(const p of players)if(!p.out)(p.xh||(p.xh=[])).push([T-xhT0,p.scrap])}
   for(const p of players){if(p.mode==='ground')p.lastPlanet=p.planet;if(p.mode!=='ground'&&p.ctrl.type==='bot'&&p.ai.hop>0)p.ai.hop=0;
     if(p.ctrl.type==='bot'){p.inp=IO()?botIo(p,dt):botInput(p,dt)}upPlayer(p,dt);p.inp.boostP=false}
   collide();upShots(dt);if(IO())upScrap(dt);
