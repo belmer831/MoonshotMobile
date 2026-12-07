@@ -106,10 +106,10 @@ let ARENA=575;const BODIES=[
  {orbit:170,R:24,GM:3.0e5,period:36,phase:.3,c1:'#ffc08a',c2:'#8c3518',atm:'#ff9a5a'},
  {orbit:315,R:40,GM:6.0e5,period:62,phase:2.4,c1:'#8ff0e0',c2:'#14556a',atm:'#7fe8ff'},
  {orbit:460,R:34,GM:4.6e5,period:95,phase:4.4,c1:'#d6b8ff',c2:'#3d2470',atm:'#c59bff'},
- {orbit:78,R:14,GM:6.0e4,period:13,phase:0,c1:'#e8e8ee',c2:'#5a5d6e',atm:'#ffffff',parent:1},
+ {orbit:92,R:15.4,GM:6.0e4,period:15,phase:0,c1:'#e8e8ee',c2:'#5a5d6e',atm:'#ffffff',parent:1},
 ];
 const OUTER=[{orbit:690,R:44,GM:7.0e5,period:150,phase:1.1,c1:'#ffd98a',c2:'#8a5a12',atm:'#ffc65a'},{orbit:880,R:30,GM:3.6e5,period:210,phase:3.7,c1:'#e6f4ff',c2:'#3b5f86',atm:'#bfe2ff'},
- {orbit:585,R:27,GM:3.6e5,period:120,phase:5.6,c1:'#8ff0e0',c2:'#14556a',atm:'#7fe8ff'},{orbit:72,R:12,GM:5.0e4,period:12,phase:1,c1:'#e8e8ee',c2:'#5a5d6e',atm:'#ffffff'}];
+ {orbit:555,R:27,GM:3.6e5,period:120,phase:5.6,c1:'#8ff0e0',c2:'#14556a',atm:'#7fe8ff'},{orbit:90,R:13.2,GM:5.0e4,period:14,phase:1,c1:'#e8e8ee',c2:'#5a5d6e',atm:'#ffffff'}];
 OUTER[3].parentB=OUTER[0];// IO modes: 8 bodies (6 planets + 2 moons), about 30% more than before
 for(const b of [...BODIES,...OUTER]){b.w=-2*Math.PI/b.period;b.p=b.parentB||(b.parent!=null?BODIES[b.parent]:null);b.cr=[];for(let i=0;i<6;i++)b.cr.push({a:Math.random()*6.28,d:Math.random()*.7*b.R,r:(.12+Math.random()*.22)*b.R});}
 function bpos(b,t){const a=b.phase+t*b.w;let x=Math.cos(a)*b.orbit,y=Math.sin(a)*b.orbit,vx=-Math.sin(a)*b.orbit*b.w,vy=Math.cos(a)*b.orbit*b.w;
@@ -119,7 +119,7 @@ function placeBodies(t){for(const b of BODIES)Object.assign(b,bpos(b,t))}
 function grav(x,y,pos){let ax=0,ay=0,w=1;
   for(let i=0;i<BODIES.length;i++){const b=pos?pos[i]:BODIES[i],s=BODIES[i];const dx=b.x-x,dy=b.y-y,dd=dx*dx+dy*dy,d2=dd+s.R*s.R*.25,f=s.GM/(d2*Math.sqrt(d2));ax+=dx*f;ay+=dy*f;
     const d=Math.sqrt(dd),k=clamp((d-s.R*1.6)/(s.R*2.6),0,1);if(k<w)w=k}
-  const dx=-x,dy=-y,d2=dx*dx+dy*dy+400,f=SUN.GM*w/(d2*Math.sqrt(d2));return[ax+dx*f,ay+dy*f]}
+  const dx=-x,dy=-y,d2=dx*dx+dy*dy+400,f=SUN.GM*w*(IO()?.85:1)/(d2*Math.sqrt(d2));return[ax+dx*f,ay+dy*f]}
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
 // ---------- audio ----------
