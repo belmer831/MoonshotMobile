@@ -78,7 +78,7 @@ body.netg #modeRow,body.netg #mainBtns,body.netg #bRe,body.netg #results .go,bod
   <p class="sub">Base prototype. Local multiplayer tank artillery in an orbiting solar system. Click the game once so it gets the keyboard.</p>
   <div class="slots" id="slots"></div>
   <div class="row" id="modeRow"><span>Mode <kbd>M</kbd></span><button class="pill" id="mDM">Deathmatch, first to 10</button><button class="pill" id="mLMS">Last Man Standing, 3 lives</button><button class="pill" id="mSCR">Scrap (.io, mobile style)</button><button class="pill" id="mSRV">Survivor</button><button class="pill" id="mELM">Scrap Elimination, up to 8</button></div>
-  <div class="btns" id="mainBtns"><button class="pri" id="bQuick">Quick match vs bot</button><button id="bJoin">Join with touch</button><button id="bBot">Add bot <kbd>B</kbd></button><button id="bUnbot">Remove bot <kbd>N</kbd></button><button id="bGuide">Aim guide <kbd>T</kbd>: <b id="guideS">off</b></button><button id="bLives">Survivor lives: <b id="livesS">3</b></button><button id="bSpeed">Game speed: <b id="speedS"></b></button><button id="bFull">Fullscreen</button><button class="pri" id="bStart">Start <kbd>Enter</kbd></button></div>
+  <div class="btns" id="mainBtns"><button class="hide" id="bQuick">Quick match</button><button class="hide" id="bJoin">Join with touch</button><button id="bBot">Add bot <kbd>B</kbd></button><button id="bUnbot">Remove bot <kbd>N</kbd></button><button id="bGuide">Aim guide <kbd>T</kbd>: <b id="guideS">off</b></button><button id="bLives">Survivor lives: <b id="livesS">3</b></button><button id="bSpeed">Game speed: <b id="speedS"></b></button><button id="bFull">Fullscreen</button><button class="pri" id="bStart">Start <kbd>Enter</kbd></button></div>
   <div class="row" id="netRow"><span>Online</span><button id="bHost">Host online room</button><input id="netCode" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Room code"><button id="bNetJoin">Join room</button></div><p id="netS"></p>
   <p class="thelp">Touch: put your left thumb down anywhere on the left half and a stick appears under it. Push the way you want to go on a planet, or steer in flight. Right stick: drag to aim, hold to charge, release to fire. Boost launches you off the planet and thrusts while held. Shield works on the ground. In Scrap modes your shield (blue bar over your tank) soaks hits and recharges after a short pause; once it's empty, one hit kills. The stick steers your heading at a steady speed, Fire auto-targets the nearest tank, and holding Boost burns a fuel meter that refills. Grey scrap is worth 1, blue 5, gold 20. Survivor: 3 lives each by default (change it with the Survivor lives button), dying costs half your XP, last one standing wins. Tap Shield, Firepower or Maneuver on the left to choose where each new level goes. Landscape works best.</p>
   <div class="help">
@@ -102,7 +102,7 @@ addEventListener('resize',resize);resize();
 const STEP=1/120,SUN={GM:1.6e7,R:46},DRIVE=95,LAUNCH=120,THRUST=400,ROT0=3.4,FUEL_BURN=.42,
   MINS=260,MAXS=700,CHARGE_T=1.0,COOL=.35,SHIELD_R=28,PILOT_THRUST=210,WIN_SCORE=10,LIVES=3,BOT_NOISE=.07;
 const COLS=['#ff5a5a','#4fc3ff','#ffd23f','#7dff8a','#c48bff','#ff9a3c','#ff7ad9','#e8ecf5'],NAMES=['Red','Blue','Yellow','Green','Purple','Orange','Pink','White'];
-const maxSlots=()=>mode==='elim'||mode==='surv'?8:4;
+const MATCH_N=6,maxSlots=()=>mode==='elim'||mode==='surv'?8:6;
 let ARENA=575;const BODIES=[
  {orbit:170,R:24,GM:3.0e5,period:36,phase:.3,c1:'#ffc08a',c2:'#8c3518',atm:'#ff9a5a'},
  {orbit:315,R:40,GM:6.0e5,period:62,phase:2.4,c1:'#8ff0e0',c2:'#14556a',atm:'#7fe8ff'},
@@ -172,11 +172,11 @@ const IO=()=>mode==='scrap'||mode==='elim'||mode==='surv',LIFE_OPTS=[1,2,3,5,7,1
 let state='lobby',mode=matchMedia('(pointer:coarse)').matches?'surv':'dm',guide=false,T=0,players=[],shots=[],parts=[],slots=[],flash=0;
 const lobbyEl=document.getElementById('lobby'),resEl=document.getElementById('results');
 function slotFor(ctrl){return slots.find(s=>s.type===ctrl.type&&s.idx===ctrl.idx)}
-function join(ctrl){if(NET.guest)return;if(slots.length>=maxSlots()||slotFor(ctrl))return;slots.push(ctrl);beep(440,880,.12,'square',.05);renderLobby()}
+function join(ctrl){if(NET.guest)return;if(slotFor(ctrl))return;if(slots.length>=maxSlots()&&ctrl.type!=='bot'){const i=slots.map(s=>s.type).lastIndexOf('bot');if(i>=0)slots.splice(i,1)}if(slots.length>=maxSlots())return;slots.push(ctrl);beep(440,880,.12,'square',.05);renderLobby()}
 function onKey(c){if(NET.guest&&state==='lobby')return;
   if(state==='lobby'){if(c==='Space')join({type:'kb',idx:0});else if(c==='Slash')join({type:'kb',idx:1});else if(c==='KeyB')join({type:'bot',idx:Math.random()});
     else if(c==='KeyN'){const i=slots.map(s=>s.type).lastIndexOf('bot');if(i>=0){slots.splice(i,1);renderLobby()}}
-    else if(c==='KeyM'){mode={dm:'lms',lms:'scrap',scrap:'surv',surv:'elim',elim:'dm'}[mode];renderLobby()}else if(c==='KeyT'){guide=!guide;renderLobby()}else if(c==='Enter')start()}
+    else if(c==='KeyM'){mode={dm:'lms',lms:'scrap',scrap:'surv',surv:'elim',elim:'dm'}[mode];renderLobby()}else if(c==='KeyT'){guide=!guide;renderLobby()}else if(c==='Enter')quickStart('kb')}
   else if(state==='play'){if(c==='Escape')toLobby();else if(c==='KeyT')guide=!guide}
   else if(state==='results'){if(c==='Enter')start();else if(c==='Escape')toLobby()}}
 function onPad(i,btn){const ctrl={type:'pad',idx:i};
@@ -185,18 +185,21 @@ function onPad(i,btn){const ctrl={type:'pad',idx:i};
   else if(state==='play'&&btn===8)toLobby()}
 const tap=(id,f)=>$(id).addEventListener('click',e=>{e.preventDefault();f();e.currentTarget.blur()});
 tap('bSpeed',()=>{speedI=(speedI+1)%SPEEDS.length;renderLobby()});tap('bJoin',()=>join({type:'touch',idx:0}));tap('bBot',()=>join({type:'bot',idx:Math.random()}));tap('bUnbot',()=>onKey('KeyN'));tap('bGuide',()=>onKey('KeyT'));
-tap('mDM',()=>{mode='dm';renderLobby()});tap('mLMS',()=>{mode='lms';renderLobby()});tap('mSCR',()=>{mode='scrap';renderLobby()});tap('mELM',()=>{mode='elim';renderLobby()});tap('mSRV',()=>{mode='surv';renderLobby()});tap('bLives',()=>{survLives=LIFE_OPTS[(LIFE_OPTS.indexOf(survLives)+1)%LIFE_OPTS.length];mode='surv';renderLobby()});tap('bStart',start);tap('bRe',start);tap('bLob',toLobby);tap('bMenu',toLobby);
-tap('bQuick',()=>{if(!slotFor({type:'touch',idx:0}))join({type:'touch',idx:0});const want=mode==='elim'?8:mode==='surv'?6:2;while(slots.length<want)join({type:'bot',idx:Math.random()});start()});
+tap('mDM',()=>{mode='dm';renderLobby()});tap('mLMS',()=>{mode='lms';renderLobby()});tap('mSCR',()=>{mode='scrap';renderLobby()});tap('mELM',()=>{mode='elim';renderLobby()});tap('mSRV',()=>{mode='surv';renderLobby()});tap('bLives',()=>{survLives=LIFE_OPTS[(LIFE_OPTS.indexOf(survLives)+1)%LIFE_OPTS.length];mode='surv';renderLobby()});tap('bStart',()=>quickStart('touch'));tap('bRe',start);tap('bLob',toLobby);tap('bMenu',toLobby);
+tap('bQuick',()=>quickStart('touch'));
+// Start from the lobby: join whoever pressed it (tap = touch, Enter = keyboard) if no local player is in, then fill to 6 with bots
+function quickStart(how){if(NET.guest)return;if(!slots.some(s=>s.type==='touch'||s.type==='kb'||s.type==='pad'))join(how==='touch'?{type:'touch',idx:0}:{type:'kb',idx:0});
+  while(slots.length<MATCH_N){const n=slots.length;join({type:'bot',idx:Math.random(),auto:1});if(slots.length===n)break}start()}
 tap('bFull',()=>{const d=document.documentElement,no=()=>{$('go').textContent='Full screen is blocked here (iPhone Safari and the Claude viewer do not allow it). Play from a home-screen install instead.'};try{const f=d.requestFullscreen||d.webkitRequestFullscreen;if(!f){no();return}const r=f.call(d);if(r&&r.catch)r.catch(no);screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(_){}});
 function renderLobby(){
-  document.getElementById('slots').innerHTML=[...Array(maxSlots()).keys()].map(i=>{const s=slots[i];if(!s)return`<div class="slot">Open slot<br>${i===0?'Tap Join with touch, or press <kbd>Space</kbd>, <kbd>/</kbd> or pad <kbd>A</kbd>':''}</div>`;
+  document.getElementById('slots').innerHTML=[...Array(maxSlots()).keys()].map(i=>{const s=slots[i];if(!s)return`<div class="slot">${i<MATCH_N?(i===0?'You (joins on Start)':'Bot'):'Open slot'}</div>`;
     const how=s.type==='net'?'Online player':s.type==='me'?'You (online)':s.type==='host'?'Host':s.type==='touch'?'Touch':s.type==='kb'?(s.idx?'Keyboard (arrows)':'Keyboard (WASD)'):s.type==='pad'?'Gamepad '+(s.idx+1):'Bot';
     return`<div class="slot on" style="border-color:${COLS[i]}"><b style="color:${COLS[i]}">${NAMES[i]}</b>${how}</div>`}).join('');
   document.getElementById('mDM').className='pill'+(mode==='dm'?' sel':'');document.getElementById('mLMS').className='pill'+(mode==='lms'?' sel':'');$('mSCR').className='pill'+(mode==='scrap'?' sel':'');$('mELM').className='pill'+(mode==='elim'?' sel':'');$('mSRV').className='pill'+(mode==='surv'?' sel':'');$('mSRV').textContent='Survivor, '+survLives+(survLives>1?' lives':' life');$('livesS').textContent=survLives;
   document.getElementById('guideS').textContent=guide?'on':'off';$('speedS').textContent=SPEED_N[speedI];
-  $('bJoin').disabled=!!slotFor({type:'touch',idx:0});$('bStart').disabled=slots.length<2;
-  document.getElementById('go').textContent=slots.length>=2?'Press Start (or Enter) to launch':slots.length===1?'Add another player or a bot (B) to start':'Join to begin. Bots work for solo testing.';if(NET.guest)$('go').textContent='Waiting for the host to start';netLobby()}
-function toLobby(){if(NET.host&&state!=='lobby'){state='lobby';netLobby()}state='lobby';$('perk').classList.add('hide');$('ups').classList.add('hide');follow=null;resize();$('touch').classList.add('hide');lobbyEl.classList.remove('hide');resEl.classList.add('hide');renderLobby()}
+  $('bJoin').disabled=!!slotFor({type:'touch',idx:0});$('bStart').disabled=false;
+  document.getElementById('go').textContent='Start drops you in with '+Math.max(MATCH_N,slots.length)+' tanks. Empty slots are filled by bots.';if(NET.guest)$('go').textContent='Waiting for the host to start';netLobby()}
+function toLobby(){slots=slots.filter(s=>!s.auto);if(NET.host&&state!=='lobby'){state='lobby';netLobby()}state='lobby';$('perk').classList.add('hide');$('ups').classList.add('hide');follow=null;resize();$('touch').classList.add('hide');lobbyEl.classList.remove('hide');resEl.classList.add('hide');renderLobby()}
 let xhT0=0,xhNext=0;
 function start(){xhT0=T;xhNext=T;if((NET.guest&&!NET.go)||slots.length<2)return;state='play';$('touch').classList.toggle('hide',!slots.some(s=>s.type==='touch'));$('touch').classList.toggle('io',IO());$('touch').classList.remove('spec');scrap=[];for(const k in touch)touch[k]=k==='move'?0:k.endsWith('Abs')?null:false;lobbyEl.classList.add('hide');resEl.classList.add('hide');shots=[];parts=[];
   BODIES.length=4;if(IO())BODIES.push(...OUTER);ARENA=IO()?1000:575;placeBodies(T);
@@ -660,7 +663,7 @@ async function netHost(){if(NET.host||NET.guest)return;netMsg('Opening an online
     pr.on('open',()=>{NET.peer=pr;NET.host=true;NET.code=code;netUI();hostInfo();renderLobby()});
     pr.on('error',e=>{if(e.type==='unavailable-id'&&n<5){pr.destroy();open(n+1)}else if(e.type!=='peer-unavailable')netMsg('Online problem: '+e.type+'. Reload to try again.')});
     pr.on('disconnected',()=>{if(!pr.destroyed)try{pr.reconnect()}catch(_){}});
-    pr.on('connection',c=>{c.on('open',()=>{if(state!=='lobby'||slots.length>=maxSlots()){try{c.send({k:'full',why:state!=='lobby'?'A match is already running. Try again when the host is back in the lobby.':'That room is full.'})}catch(_){}setTimeout(()=>c.close(),800);return}
+    pr.on('connection',c=>{c.on('open',()=>{if(state!=='lobby'||slots.filter(s=>s.type!=='bot').length>=maxSlots()){try{c.send({k:'full',why:state!=='lobby'?'A match is already running. Try again when the host is back in the lobby.':'That room is full.'})}catch(_){}setTimeout(()=>c.close(),800);return}
         NET.conns.push(c);join({type:'net',idx:c.peer});hostInfo();netLobby()});
       c.lastRx=performance.now();c.on('data',d=>{c.lastRx=performance.now();if(d&&d.k==='in')NET.inp[c.peer]=d.v});c.on('close',()=>netDrop(c));c.on('error',()=>netDrop(c))})};
   open(0)}
