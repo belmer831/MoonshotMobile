@@ -146,6 +146,8 @@ const SUN_CAP=220,STEP=1/120,SUN={GM:1.6e7,R:46},DRIVE=95,LAUNCH=120,THRUST=400,
   MINS=260,MAXS=700,CHARGE_T=1.0,COOL=.35,SHIELD_R=28,PILOT_THRUST=210,WIN_SCORE=10,LIVES=3,BOT_NOISE=.07;
 // tank specialization by chassis/colour index: tracks the upgrade focus starts on and auto-cycles through; leveling a matching track gives +10% XP
 const SPEC=[['sh','fp','mv'],['mv'],['sh'],['fp'],['sh','mv'],['fp','mv'],['sh','fp'],['sh','fp','mv']],SPEC_N=['Balanced','Maneuver','Shield','Firepower','Shield + Maneuver','Firepower + Maneuver','Shield + Firepower','Balanced'],specOf=p=>SPEC[COLS.indexOf(p.col)]||SPEC[0];
+// starting upgrade points from the tank's specialty (IO modes): single track +2, pair +1 each, balanced +1 all; never lost on death
+const specBase=c=>{const u={sh:0,fp:0,mv:0};if(IO()){const sp=SPEC[c%8];for(const k of sp)u[k]+=sp.length===1?2:1}return u};
 const COLS=['#ff5a5a','#4fc3ff','#ffd23f','#7dff8a','#c48bff','#ff9a3c','#ff7ad9','#e8ecf5'],NAMES=['Red','Blue','Yellow','Green','Purple','Orange','Pink','White'];
 const MATCH_N=6,maxSlots=()=>mode==='elim'||mode==='surv'?8:6;
 let ARENA=575;const BODIES=[
@@ -290,7 +292,7 @@ function hurry(){if(!IO()||state!=='play')return;ARENA=ringR();const e=mtime();
 let STEPDT=1/60;
 function start(){xhT0=T;xhNext=T;hu={ring:false,cd:-1,timeUp:false};banner=null;if((NET.guest&&!NET.go)||slots.length<2)return;state='play';$('touch').classList.toggle('hide',!slots.some(s=>s.type==='touch'));$('touch').classList.toggle('io',IO());$('touch').classList.remove('spec');scrap=[];for(const k in touch)touch[k]=k==='move'?0:k==='manN'?touch.manN:(k.endsWith('Abs')||k.startsWith('man'))?null:false;lobbyEl.classList.add('hide');resEl.classList.add('hide');shots=[];parts=[];
   BODIES.length=4;if(IO())BODIES.push(...OUTER);ARENA=IO()?1000:575;placeBodies(T);
-  slots=slots.slice(0,maxSlots());players=slots.map((s,i)=>({i,ctrl:s,col:COLS[s.c??i],name:NAMES[s.c??i],score:0,lives:LIVES_IO()||LIVES,out:false,mode:'dead',respawn:.1+i*.05,x:0,y:0,vx:0,vy:0,rot:0,aim:0,ang:0,planet:null,charge:0,charging:false,cool:0,fuel:1,shieldE:1,shielding:false,inv:0,thr:false,prev:{},scrap:0,kills:0,hp:3,pts:0,place:0,killedBy:null,up:{sh:0,fp:0,mv:0},perks:{},choice:null,lastHit:-9,focus:SPEC[(s.c??i)%8][0],ai:{t:0,plan:null,wander:0}}));
+  slots=slots.slice(0,maxSlots());players=slots.map((s,i)=>({i,ctrl:s,col:COLS[s.c??i],name:NAMES[s.c??i],score:0,lives:LIVES_IO()||LIVES,out:false,mode:'dead',respawn:.1+i*.05,x:0,y:0,vx:0,vy:0,rot:0,aim:0,ang:0,planet:null,charge:0,charging:false,cool:0,fuel:1,shieldE:1,shielding:false,inv:0,thr:false,prev:{},scrap:0,kills:0,hp:3,pts:0,place:0,killedBy:null,up:specBase(s.c??i),base:specBase(s.c??i),perks:{},choice:null,lastHit:-9,focus:SPEC[(s.c??i)%8][0],ai:{t:0,plan:null,wander:0}}));
   const hum=players.filter(p=>p.ctrl.type!=='bot'&&p.ctrl.type!=='net');follow=IO()&&hum.length===1?hum[0]:null;resize();renderUps();renderPerk();cam.x=0;cam.y=0;cam.z=SC;cam.lx=0;cam.ly=0;cam.spec=null;
   beep(220,660,.4,'sawtooth',.05);if(NET.host)netStart()}
 
@@ -444,8 +446,8 @@ function scrapDeath(p,k){const wasLead=IO()&&leader()===p;deathPing(p.x,p.y,p.co
   if(LIVES_IO()){p.lives-=1;if(p.lives>0){p.respawn=2.5;if(p.ctrl.type!=='bot')parts.push({x:p.x,y:p.y-20,vx:0,vy:-20,life:1.8,max:1.8,col:'#ff6b6b',txt:p.lives+(p.lives>1?' lives':' life')+' left'});return}
     p.place=players.filter(q=>!q.out).length;p.out=true;if(p===upsOwner()){$('touch').classList.add('spec');renderUps()}
     const alive=players.filter(q=>!q.out);if(alive.length<=1){const w=alive[0]||p;w.place=1;setTimeout(()=>{if(state==='play')showResults(w)},2500)}}}
-function loseUps(p){const keep=lvl(p)-1;let tot=p.up.sh+p.up.fp+p.up.mv;
-  while(tot>keep){let k='sh';for(const u of['fp','mv'])if(p.up[u]>p.up[k]||(p.up[u]===p.up[k]&&k===p.focus))k=u;p.up[k]--;tot--}
+function loseUps(p){const B=p.base||{sh:0,fp:0,mv:0},keep=lvl(p)-1+B.sh+B.fp+B.mv;let tot=p.up.sh+p.up.fp+p.up.mv;
+  while(tot>keep){let k=null;for(const u of['sh','fp','mv'])if(p.up[u]>B[u]&&(!k||p.up[u]-B[u]>p.up[k]-B[k]||(p.up[u]-B[u]===p.up[k]-B[k]&&u===p.focus)))k=u;if(!k)break;p.up[k]--;tot--}
   if(p.ctrl.type!=='bot'){renderUps();renderPerk()}}
 const shF=p=>Math.max(0,(p.hp/maxHP(p)-.1)/.9);
 function applyUp(p){let f=p.focus;if(p.up[f]>=UPMAX){const o=UPS.find(u=>p.up[u[0]]<UPMAX);if(!o)return'';f=o[0]}const m0=maxHP(p);p.up[f]++;p.hp=Math.max(0,p.hp+maxHP(p)-m0);const sp=specOf(p);if(!p.manFocus&&sp.length>1)p.focus=sp[(sp.indexOf(f)+1)%sp.length];checkPerks(p);return f}
@@ -465,7 +467,7 @@ function upScrap(dt){let nat=scrap.filter(s=>!s.drop).length;while(scrap.length<
     for(const b of BODIES){const dx=s.x-b.x,dy=s.y-b.y,dd=Math.hypot(dx,dy),rr=b.R+5;if(dd<rr){const nx=dx/dd,ny=dy/dd;s.x=b.x+nx*rr;s.y=b.y+ny*rr;const vn=(b.vx-s.vx)*nx+(b.vy-s.vy)*ny;if(vn>0){s.vx+=nx*vn*1.3;s.vy+=ny*vn*1.3;s.spin+=(Math.random()-.5)*3}}}s.rot+=s.spin*dt;s.age+=dt;
     const d=Math.hypot(s.x,s.y);let gone=d<SUN.R+4||d>ARENA+60;
     for(const p of players){if(p.mode==='dead')continue;const mx=p.x-s.x,my=p.y-s.y,md=Math.hypot(mx,my),vac=p.thr&&has(p,'vac'),mm=has(p,'tractor')?2.4:has(p,'mag')?1.6:1,MG=75*TS(p)*(vac?Math.max(2,mm*1.25):mm);if(md<MG&&md>1){const a=((1-md/MG)*1100+250)*(has(p,'tractor')?1.5:1)*(vac?1.6:1);s.vx+=mx/md*a*dt;s.vy+=my/md*a*dt;break}}
-    if(!gone)for(const p of players){if(p.mode==='dead')continue;if(Math.hypot(p.x-s.x,p.y-s.y)<14*TS(p)+7){const L=lvl(p);p.scrap+=s.v*(specOf(p).includes(p.focus)?1.1:1);p.pts+=s.v;gone=true;if(has(p,'scav'))p.hp=Math.min(maxHP(p),p.hp+.1*s.v);p.combo=T-(p.comboT||-9)<.8?Math.min(14,(p.combo||0)+1):0;p.comboT=T;p.xpFlash=1;
+    if(!gone)for(const p of players){if(p.mode==='dead')continue;if(Math.hypot(p.x-s.x,p.y-s.y)<14*TS(p)+7){const L=lvl(p);p.scrap+=s.v;p.pts+=s.v;gone=true;if(has(p,'scav'))p.hp=Math.min(maxHP(p),p.hp+.1*s.v);p.combo=T-(p.comboT||-9)<.8?Math.min(14,(p.combo||0)+1):0;p.comboT=T;p.xpFlash=1;
       if(p.ctrl.type!=='bot'){const f=1+.07*p.combo;beep((s.t?900:1100)*f,(s.t?2400:1700)*f,s.t?.15:.06,s.t?'triangle':'sine',.035)}parts.push({x:s.x,y:s.y,vx:p.vx*.6,vy:p.vy*.6,life:.3,max:.3,col:TIERS[s.t].c,ring:5+3*s.t});if(s.t)parts.push({x:s.x,y:s.y-8,vx:0,vy:-25,life:.8,max:.8,col:TIERS[s.t].c,txt:'+'+s.v});
       if(lvl(p)>L){const got={};for(let k=L;k<lvl(p);k++){const f=applyUp(p);if(f)got[f]=(got[f]||0)+1}beep(500,1000,.3,'triangle',.06);if(p.ctrl.type!=='bot'){parts=parts.filter(q=>q.fol!==p);let o=-34;for(const f in got){const u=UPS.find(u=>u[0]===f);parts.push({fol:p,oy:o,x:p.x,y:p.y+o,vx:0,vy:-22,life:1.8,max:1.8,col:u[3],big:1,txt:'+'+(got[f]>1?got[f]+' ':'')+u[2]});o-=16}}renderUps()}break}}
     if(gone)scrap.splice(i,1)}
@@ -517,7 +519,7 @@ const PXT={};function pixText(txt,col,x,y,sc){const key=txt+col;let c=PXT[key];i
   const k=Math.max(1,Math.round(sc*10/18*DPR)),dw=c.width*k,dh=c.height*k;X.save();X.setTransform(1,0,0,1,0,0);X.imageSmoothingEnabled=false;X.drawImage(c,Math.round(x*DPR-dw/2),Math.round(y*DPR-dh/2),dw,dh);X.restore()}
 function drawCrown(x,y,k){const P=["1.1.1","11111","11111"],u=2.4*k;X.fillStyle='#1a1420';X.fillRect(x-2.5*u-u*.6,y-u*.6,5*u+u*1.2,3*u+u*1.2);for(let r=0;r<3;r++)for(let c=0;c<5;c++)if(P[r][c]==='1'){X.fillStyle=r===0?'#fff1a0':'#ffcf4a';X.fillRect(x-2.5*u+c*u,y+r*u,u+.3,u+.3)}}
 // shell damage: 1 + 0.15 per Firepower point, plus 0.05 for every level gained in any track (threat ramps as everyone levels)
-const shotD=p=>{const u=p.up||{sh:0,fp:0,mv:0};return 1+.15*u.fp+.05*(u.sh+u.fp+u.mv)}
+const shotD=p=>{const u=p.up||{sh:0,fp:0,mv:0},B=p.base||{sh:0,fp:0,mv:0};return 1+.15*u.fp+.05*Math.max(0,u.sh+u.fp+u.mv-B.sh-B.fp-B.mv)}
 const dugM=p=>has(p,'dug')&&p.mode==='ground'?.55:1,capM=p=>1+Math.min(1,(p.capE||0)/1.5);let rings=[];
 function shockwave(p){const R_=130*TS(p);p.hp=Math.max(p.hp,.4*maxHP(p));p.inv=Math.max(p.inv,.8);parts.push({fol:p,oy:-34,x:p.x,y:p.y,vx:0,vy:-22,life:1.2,max:1.2,col:'#8fe3ff',big:1,txt:'SHOCKWAVE'});ringFx(p.x,p.y,R_,'#8fe3ff');beep(160,40,.4,'sawtooth',.07);boomS(.2);
   for(const s of shots)if(s.owner!==p&&Math.hypot(s.x-p.x,s.y-p.y)<R_){s.life=1e-6;s.age=Math.max(s.age,.001)}
