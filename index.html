@@ -244,7 +244,7 @@ function hurry(){if(!IO()||state!=='play')return;ARENA=ringR();const e=mtime();
   if(e>=RING_T&&!hu.ring){hu.ring=true;showBanner('THE RING IS CLOSING','#ff6b6b','Stay inside the light');beep(300,150,.5,'sawtooth',.06)}
   const left=Math.ceil(END_T-e);if(left<=10&&left>=1&&left!==hu.cd){hu.cd=left;beep(left<=3?880:660,left<=3?880:660,.12,'square',.05)}
   // outside the ring: shield burns 0.6/s (also catches tanks parked on swallowed planets)
-  if(!NET.guest&&e>=RING_T)for(const p of players){if(p.mode==='dead')continue;if(Math.hypot(p.x,p.y)>ARENA-50){p.ringB=(p.ringB||0)+STEPDT*.6;if(p.ringB>=.3){p.ringB-=.3;ioHit(p,.3,null,p.x,p.y)}}}
+  if(!NET.guest&&e>=RING_T)for(const p of players){if(p.mode==='dead')continue;if(Math.hypot(p.x,p.y)>ARENA-50){p.ringB=(p.ringB||0)+STEPDT*2;if(p.ringB>=.4){p.ringB-=.4;ioHit(p,.4,null,p.x,p.y)}}}
   if(!NET.guest&&e>=END_T&&!hu.timeUp){hu.timeUp=true;const rk=[...players].sort((a,b)=>b.pts-a.pts);rk.forEach((p,i)=>p.place=i+1);showResults(rk[0])}}
 let STEPDT=1/60;
 function start(){xhT0=T;xhNext=T;hu={ring:false,cd:-1,timeUp:false};banner=null;if((NET.guest&&!NET.go)||slots.length<2)return;state='play';$('touch').classList.toggle('hide',!slots.some(s=>s.type==='touch'));$('touch').classList.toggle('io',IO());$('touch').classList.remove('spec');scrap=[];for(const k in touch)touch[k]=k==='move'?0:k==='manN'?touch.manN:(k.endsWith('Abs')||k.startsWith('man'))?null:false;lobbyEl.classList.add('hide');resEl.classList.add('hide');shots=[];parts=[];
@@ -377,7 +377,7 @@ function autoFire(p,inp,dt){p.cool-=dt;if(p.rgC>0){p.rgC-=dt;if(p.rgC<=0||p.mode
   p.aimT=(p.aimT||0)-dt;const sp=230;
   if(p.aimT<=0&&p.ctrl.type!=='bot'){p.aimT=.25;const b=pickShot(p,sp,lim);p.aimQ=b?b.q:null;p.aimA=b?b.a:null;p.aimS=b?b.sp:sp}
   if(inp.fire)p.firingT=T;const manH=inp.fire&&p.manA!=null,manF=p.manShot!=null||manH;if((manF||inp.fire)&&p.cool<=0){if(manH){p.manShot=p.manA;p.manDragShot=true}const fp=p.up.fp;p.cool=.85*dugM(p);p.lastShotT=T;p.lastShotMan=manF;const b=manF?null:pickShot(p,sp,lim);let a=manF?p.manShot:b?b.a:p.rot+p.aim;p.manShot=null;const v0=b?b.sp:sp;if(b){p.aimQ=b.q;p.aimA=b.a}
-    a=p.rot+clamp(wrap(a-p.rot),-lim,lim);if(has(p,'rail')&&IO()){p.cool=2.1*dugM(p);p.rgC=.4;beep(200,1400,.4,'sawtooth',.035);return}p.aim=wrap(a-p.rot);const n=has(p,'triple')?3:has(p,'twin')?2:1,cm=capM(p),dmg=(1+.15*fp)*(has(p,'siege')?2:has(p,'heavy')?1.6:1)*cm,scat=has(p,'scat'),np=scat?5:n;
+    a=p.rot+clamp(wrap(a-p.rot),-lim,lim);if(has(p,'rail')&&IO()){p.cool=2.1*dugM(p);p.rgC=.4;beep(200,1400,.4,'sawtooth',.035);return}p.aim=wrap(a-p.rot);const n=has(p,'triple')?3:has(p,'twin')?2:1,cm=capM(p),dmg=shotD(fp)*(has(p,'siege')?2:has(p,'heavy')?1.6:1)*cm,scat=has(p,'scat'),np=scat?5:n;
     for(let i=0;i<np;i++){const g=(Math.random()+Math.random()+Math.random()-1.5)*1.4,bb=a+g*.16*Math.pow(.91,fp)+(scat?(i-(np-1)/2)/(np-1)*.8+(Math.random()-.5)*.1:np>1?(i-(np-1)/2)*.07:0),c=Math.cos(bb),s=Math.sin(bb),o=17*TS(p);
       const vv=v0*(scat?1.15:1);const[lvx,lvy]=launchV(p,c,s,vv);shots.push({x:p.x+c*o,y:p.y+s*o,vx:lvx,vy:lvy,owner:p,age:0,tr:[],dmg:dmg*(scat?.22:1),life:scat?.45:has(p,'homing')?3.2:2.4,heavy:has(p,'heavy')||has(p,'siege'),siege:has(p,'siege'),cap:cm>1.05,pierce:has(p,'pierce'),flak:has(p,'flak'),homing:has(p,'homing'),seek:(has(p,'seek')||has(p,'homing'))?(b?b.q:null):null})}
     if(cm>1.05){p.capE=0;beep(220,880,.2,'square',.04)}beep(480,110,.15,'square',.045);beep(95,40,.18,'sawtooth',.05);{const c=Math.cos(a),s=Math.sin(a),kick=(has(p,'heavy')?40:30)*(n>1?1.25:1);if(p.mode==='fly'){p.vx-=c*kick;p.vy-=s*kick}}muzzleFx(p,a)}}
@@ -465,10 +465,15 @@ function bounty(p,k){for(let i=0;i<12;i++){const a=Math.random()*6.28,v=60+Math.
 function bountyFx(k,p){if(!k||!p)return;beep(523,523,.12,'square',.06);setTimeout(()=>beep(659,659,.12,'square',.06),120);setTimeout(()=>beep(784,1046,.35,'square',.06),240);
   const me=upsOwner();if(me===k)showBanner('LEADER DOWN!','#ffcf4a','Bounty: gold scrap everywhere',3);else showBanner(k.name.toUpperCase()+' TOOK THE CROWN','#ffcf4a',(me===p?'You were the leader':'The leader is down'),2.4)}
 // pixel text: draw at low res on a scratch canvas, then blit scaled up with smoothing off
-const PXT={};function pixText(txt,col,x,y,sc){const key=txt+col;let c=PXT[key];if(!c){c=document.createElement('canvas');const g=c.getContext('2d');g.font='700 10px "Chakra Petch",sans-serif';const w=Math.ceil(g.measureText(txt).width)+4;c.width=w;c.height=15;g.font='700 10px "Chakra Petch",sans-serif';g.textBaseline='top';g.fillStyle='#1a1420';for(const[dx,dy]of[[0,1],[2,1],[1,0],[1,2],[2,2]])g.fillText(txt,dx,dy+1);g.fillStyle=col;g.fillText(txt,1,2);
-    const id=g.getImageData(0,0,c.width,c.height),dd=id.data;for(let i=3;i<dd.length;i+=4)dd[i]=dd[i]>110?255:0;g.putImageData(id,0,0);PXT[key]=c}
-  X.imageSmoothingEnabled=false;X.drawImage(c,Math.round(x-c.width*sc/2),Math.round(y-c.height*sc/2),c.width*sc,c.height*sc);X.imageSmoothingEnabled=true}
+const PXT={};function pixText(txt,col,x,y,sc){const key=txt+col;let c=PXT[key];if(!c){const F=18,a=document.createElement('canvas'),ga=a.getContext('2d');ga.font='700 '+F+'px "Chakra Petch",sans-serif';const w=Math.ceil(ga.measureText(txt).width)+8,h=F+10;a.width=w;a.height=h;ga.font='700 '+F+'px "Chakra Petch",sans-serif';ga.textBaseline='top';ga.fillStyle='#fff';ga.fillText(txt,4,5);
+    const m=ga.getImageData(0,0,w,h).data,M=new Uint8Array(w*h);for(let i=0;i<w*h;i++)M[i]=m[i*4+3]>120?1:0;c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),o=g.createImageData(w,h),d=o.data;
+    const hx=col.replace('#',''),cr=parseInt(hx.slice(0,2),16),cg=parseInt(hx.slice(2,4),16),cb=parseInt(hx.slice(4,6),16);
+    for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){const i=yy*w+xx;let r,gg,b,al=255;if(M[i]){const top=yy>0&&!M[i-w];r=top?Math.min(255,cr+70):cr;gg=top?Math.min(255,cg+70):cg;b=top?Math.min(255,cb+70):cb}else{let n=0;for(let dy=-2;dy<=2&&!n;dy++)for(let dx=-2;dx<=2;dx++){const X2=xx+dx,Y2=yy+dy;if(Math.abs(dx)+Math.abs(dy)<=3&&X2>=0&&Y2>=0&&X2<w&&Y2<h&&M[Y2*w+X2]){n=1;break}}if(!n)continue;r=26;gg=20;b=32}d[i*4]=r;d[i*4+1]=gg;d[i*4+2]=b;d[i*4+3]=al}
+    g.putImageData(o,0,0);PXT[key]=c}
+  // sc was "CSS px per 10px-font pixel"; keep the same on-screen size but snap to whole device pixels so nothing is resampled blurry
+  const k=Math.max(1,Math.round(sc*10/18*DPR)),dw=c.width*k,dh=c.height*k;X.save();X.setTransform(1,0,0,1,0,0);X.imageSmoothingEnabled=false;X.drawImage(c,Math.round(x*DPR-dw/2),Math.round(y*DPR-dh/2),dw,dh);X.restore()}
 function drawCrown(x,y,k){const P=["1.1.1","11111","11111"],u=2.4*k;X.fillStyle='#1a1420';X.fillRect(x-2.5*u-u*.6,y-u*.6,5*u+u*1.2,3*u+u*1.2);for(let r=0;r<3;r++)for(let c=0;c<5;c++)if(P[r][c]==='1'){X.fillStyle=r===0?'#fff1a0':'#ffcf4a';X.fillRect(x-2.5*u+c*u,y+r*u,u+.3,u+.3)}}
+const shotD=fp=>1.4+.2*fp;// base shell damage (was 1+.15/level): a fresh 3-shield tank now dies on the 3rd hit, not the 4th
 const dugM=p=>has(p,'dug')&&p.mode==='ground'?.55:1,capM=p=>1+Math.min(1,(p.capE||0)/1.5);let rings=[];
 function shockwave(p){const R_=130*TS(p);p.hp=Math.max(p.hp,.4*maxHP(p));p.inv=Math.max(p.inv,.8);parts.push({fol:p,oy:-34,x:p.x,y:p.y,vx:0,vy:-22,life:1.2,max:1.2,col:'#8fe3ff',big:1,txt:'SHOCKWAVE'});ringFx(p.x,p.y,R_,'#8fe3ff');beep(160,40,.4,'sawtooth',.07);boomS(.2);
   for(const s of shots)if(s.owner!==p&&Math.hypot(s.x-p.x,s.y-p.y)<R_){s.life=1e-6;s.age=Math.max(s.age,.001)}
@@ -500,7 +505,7 @@ function flakBurst(s){netFx([1,Math.round(s.x),Math.round(s.y),'#ffd36b',14]);bo
   for(const q of players)if(q!==s.owner&&q.mode!=='dead'&&Math.hypot(q.x-s.x,q.y-s.y)<42*TS(q))ioHit(q,(s.dmg||1)*.5,s.owner,q.x,q.y)}
 // railgun: march the ray from the muzzle until the sun, a planet or max range; every tank near the line is hit once
 function railRay(p,a){const c=Math.cos(a),s=Math.sin(a),k=TS(p),x0=p.x+c*17*k,y0=p.y+s*17*k;let L=0;for(;L<RAIL_L;L+=4){const x=x0+c*L,y=y0+s*L;if(Math.hypot(x,y)<SUN.R||BODIES.some(b=>Math.hypot(x-b.x,y-b.y)<b.R))break}return[x0,y0,x0+c*L,y0+s*L]}
-function fireRail(p){const a=p.rot+p.aim,[x0,y0,x1,y1]=railRay(p,a),dx=x1-x0,dy=y1-y0,L2=dx*dx+dy*dy||1,dmg=(1+.15*p.up.fp)*2.4*(has(p,'siege')?1.4:has(p,'heavy')?1.2:1)*capM(p);p.capE=0;
+function fireRail(p){const a=p.rot+p.aim,[x0,y0,x1,y1]=railRay(p,a),dx=x1-x0,dy=y1-y0,L2=dx*dx+dy*dy||1,dmg=shotD(p.up.fp)*2.4*(has(p,'siege')?1.4:has(p,'heavy')?1.2:1)*capM(p);p.capE=0;
   for(const q of players){if(q===p||q.mode==='dead')continue;const t=clamp(((q.x-x0)*dx+(q.y-y0)*dy)/L2,0,1),hx=x0+dx*t,hy=y0+dy*t;if(Math.hypot(q.x-hx,q.y-hy)<13*TS(q)){ioHit(q,dmg,p,hx,hy);spark(hx,hy,'#ff8a8a',14)}}
   railFx(p.col,x0,y0,x1,y1);spark(x1,y1,'#ffd0d0',8);beep(1600,60,.25,'sawtooth',.06);boomS(.1);flash=Math.max(flash,.06);
   {const c=Math.cos(a),s=Math.sin(a);if(p.mode==='fly'){p.vx-=c*60;p.vy-=s*60}}p.lastShotT=T;muzzleFx(p,a)}
@@ -719,7 +724,7 @@ function render(){X.setTransform(DPR,0,0,DPR,0,0);X.fillStyle='#050816';X.fillRe
 const SKULL_GAP=5;
 function stats(p){const u=p.up||{sh:0,fp:0,mv:0},h=k=>has(p,k);return[
  ['sh','Shield',maxHP(p).toFixed(1)],['sh','Recharge delay',shDelay(p).toFixed(2)+'s'],['sh','Recharge',shRate(p).toFixed(2)+'/s'],
- ['fp','Damage',((1+.15*u.fp)*(h('siege')?2:h('heavy')?1.6:1)).toFixed(2)],['fp','Spread','±'+(.16*Math.pow(.91,u.fp)*1.4*57.3).toFixed(1)+'°'],
+ ['fp','Damage',(shotD(u.fp)*(h('siege')?2:h('heavy')?1.6:1)).toFixed(2)],['fp','Spread','±'+(.16*Math.pow(.91,u.fp)*1.4*57.3).toFixed(1)+'°'],
  ['mv','Cruise speed',String(Math.round(CRUISE*(1+.03*u.mv)))],['mv','Boost speed',String(Math.round(BOOST_SPEED*(1+.06*u.mv)*(h('ram')?1.25:1)))],['mv','Boost fuel',(BOOST_SEC*(1+.15*u.mv)*(h('res')?1.5:1)).toFixed(2)+'s']]}
 let feed=[],feedP=null,feedS=null,feedK='',feedL=0;
 function feedTrack(me){if(!me||!me.up){feedP=null;return}const st=stats(me),pk=Object.keys(me.perks||{}).sort().join(','),L=lvl(me);
