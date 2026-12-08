@@ -306,11 +306,13 @@ const perkOf=k=>{for(const t in PERKS){const x=PERKS[t].find(y=>y[0]===k);if(x)r
 const chOf=p=>{if(!p||!p.choice)return null;const[tr,ks,tier]=String(p.choice).split('|');return{tr,keys:ks?ks.split(','):PERKS[tr]?PERKS[tr].slice(0,3).map(x=>x[0]):[],tier:+tier||1}};
 function checkPerks(p){if(p.choice||!IO())return;p.ms=p.ms||{sh:0,fp:0,mv:0};
   for(const tr of['sh','fp','mv']){const m=p.ms[tr]||0,u=p.up[tr];if(!((m<1&&u>=5)||(m<2&&u>=12)||(m<3&&u>=25)))continue;const tier=m+1;
-    let pool=PERKS[tr].filter(x=>!x[3]&&!has(p,x[0]));if(tier>=2)pool=pool.concat(PERKS[tr].filter(x=>x[3]&&has(p,x[3])&&!has(p,x[0])));
+    let pool=PERKS[tr].filter(x=>!x[3]&&!has(p,x[0]));if(tier>=2)pool=pool.concat(PERKS[tr].filter(x=>x[3]&&has(p,x[3])&&!has(p,x[0])));pool=pool.filter(x=>!blocked(p,x[0]));
     p.ms[tr]=tier;if(!pool.length)continue;pool=pool.sort(()=>Math.random()-.5);if(p.ctrl.type!=='bot')pool.sort((x,y)=>(NEW_PERKS.includes(y[0])?1:0)-(NEW_PERKS.includes(x[0])?1:0));pool=pool.slice(0,3);p.choice=tr+'|'+pool.map(x=>x[0]).join(',')+'|'+tier;
     if(p.ctrl.type==='bot')choosePerk(p,pool[Math.random()*pool.length|0][0]);else setTimeout(renderPerk,0);return}}
 // playtest: new perks are always offered to humans while being tried out (empty this list to go back to fully random)
 const NEW_PERKS=['rail','flak','vac','comet','wind'];
+// perks that do nothing together are never offered once you own the other one (checked both ways)
+const EXCL={rail:['twin','triple','seek','homing','scat','flak'],scat:['twin','triple']},blocked=(p,k)=>Object.keys(p.perks||{}).some(o=>(EXCL[o]||[]).includes(k)||(EXCL[k]||[]).includes(o));
 const has=(p,k)=>!!(p.perks&&p.perks[k]);
 // IO shell launch: inherit half the tank's velocity, and always leave at >=60% of muzzle speed along the aim (no stalled backward shots)
 function launchV(p,c,s,v){let vx=p.vx*.5+c*v,vy=p.vy*.5+s*v;const al=vx*c+vy*s,mn=.6*v;if(al<mn){vx+=c*(mn-al);vy+=s*(mn-al)}return[vx,vy]}
