@@ -707,7 +707,7 @@ function netStart(){NET.sentScrap=new Set();NET.full=0;NET.fx=[];NET.acc=1;
   for(const c of NET.conns){const me=players.findIndex(p=>p.ctrl.type==='net'&&p.ctrl.idx===c.peer);try{c.send({k:'start',mode,survLives,speedI,me,types:players.map(p=>p.ctrl.type==='net'?'net':p.ctrl.type==='bot'?'bot':'host')})}catch(_){}}}
 function netFx(a){if(NET.host&&NET.conns.length&&NET.fx.length<200)NET.fx.push(a)}
 function snap(){const pi=p=>p?players.indexOf(p):-1;NET.full-=1;const full=NET.full<=0;if(full)NET.full=60;
-  const P=players.map(p=>[R1(p.x),R1(p.y),R1(p.vx),R1(p.vy),R3(p.rot),R3(p.aim),R3(p.ang),p.mode,p.planet?BODIES.indexOf(p.planet):-1,R3(p.hp),R3(p.bf==null?1:p.bf),p.scrap,p.pts,p.kills,p.lives,p.out?1:0,p.place,R3(p.inv),p.thr?1:0,[p.up.sh,p.up.fp,p.up.mv],Object.keys(p.perks||{}).join(','),p.choice,p.focus,pi(p.tgt),p.score,p.charging?1:0,R3(p.charge),p.shielding?1:0,pi(p.killedBy),R3(p.fuel),R3(p.shieldE)]);
+  const P=players.map(p=>[R1(p.x),R1(p.y),R1(p.vx),R1(p.vy),R3(p.rot),R3(p.aim),R3(p.ang),p.mode,p.planet?BODIES.indexOf(p.planet):-1,R3(p.hp),R3(p.bf==null?1:p.bf),p.scrap,p.pts,p.kills,p.lives,p.out?1:0,p.place,R3(p.inv),p.thr?1:0,[p.up.sh,p.up.fp,p.up.mv],Object.keys(p.perks||{}).join(','),p.choice,p.focus,pi(p.tgt),p.score,p.charging?1:0,R3(p.charge),p.shielding?1:0,pi(p.killedBy),R3(p.fuel),R3(p.shieldE),p.aimA==null?null:R3(p.aimA),p.aimS==null?null:R1(p.aimS),pi(p.aimQ)]);
   const S=shots.map(s=>[s.id||(s.id=++NET.sid),R1(s.x),R1(s.y),R1(s.vx),R1(s.vy),pi(s.owner),s.heavy?1:0]);
   const sc={a:[],m:[],r:[],full:full?1:0},cur=new Set();
   for(const s of scrap){if(!s.id)s.id=++NET.sid;cur.add(s.id);if(full||!NET.sentScrap.has(s.id))sc.a.push([s.id,s.t,s.nut?1:0,R1(s.x),R1(s.y),R1(s.vx),R1(s.vy),R1(s.rot),R1(s.spin)]);else if(Math.abs(s.vx)+Math.abs(s.vy)>3)sc.m.push([s.id,R1(s.x),R1(s.y),R1(s.vx),R1(s.vy)])}
@@ -737,7 +737,7 @@ function netGuestData(d){if(!d||!NET.guest)return;NET.lastRx=performance.now();
 function applySnap(d){T=d.T;placeBodies(T);const me=players[NET.me],sig=p=>p?JSON.stringify([p.up,p.choice,p.out,p.perks]):'',before=sig(me),sc0=me?me.scrap:0;
   d.P.forEach((a,i)=>{const p=players[i];if(!p)return;
     [p.x,p.y,p.vx,p.vy,p.rot,p.aim,p.ang,p.mode]=a;p.planet=a[8]>=0?BODIES[a[8]]:null;[p.hp,p.bf,p.scrap,p.pts,p.kills,p.lives]=a.slice(9,15);p.out=!!a[15];p.place=a[16];p.inv=a[17];p.thr=!!a[18];
-    p.up={sh:a[19][0],fp:a[19][1],mv:a[19][2]};p.perks={};if(a[20])for(const k of a[20].split(','))p.perks[k]=true;p.choice=a[21]||null;if(p!==me)p.focus=a[22];p.tgt=players[a[23]]||null;p.score=a[24];p.charging=!!a[25];p.charge=a[26];p.shielding=!!a[27];p.killedBy=players[a[28]]||null;p.fuel=a[29];p.shieldE=a[30];
+    p.up={sh:a[19][0],fp:a[19][1],mv:a[19][2]};p.perks={};if(a[20])for(const k of a[20].split(','))p.perks[k]=true;p.choice=a[21]||null;if(p!==me)p.focus=a[22];p.tgt=players[a[23]]||null;p.score=a[24];p.charging=!!a[25];p.charge=a[26];p.shielding=!!a[27];p.killedBy=players[a[28]]||null;p.fuel=a[29];p.shieldE=a[30];p.aimA=a[31];p.aimS=a[32];p.aimQ=players[a[33]]||null;
     if(p.mode==='ground'&&p.planet)setGround(p)});
   const nm=new Map();shots=d.S.map(([id,x,y,vx,vy,o,h])=>{let s=NET.smap.get(id);if(s)Object.assign(s,{x,y,vx,vy});else{s={id,x,y,vx,vy,owner:players[o]||players[0],age:0,tr:[],heavy:!!h};if(s.owner===me)beep(480,110,.15,'square',.045)}nm.set(id,s);return s});NET.smap=nm;
   const mk=a=>({id:a[0],t:a[1],v:TIERS[a[1]].v,nut:!!a[2],x:a[3],y:a[4],vx:a[5],vy:a[6],rot:a[7],spin:a[8],age:0});
