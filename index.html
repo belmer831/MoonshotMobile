@@ -66,26 +66,52 @@ button:focus-visible{outline:2px solid #ffcf4a;outline-offset:2px}
 #netCode{font:inherit;width:6.2em;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid rgba(160,180,255,.25);background:rgba(255,255,255,.07);color:var(--ink);text-transform:uppercase;letter-spacing:.15em;-webkit-user-select:text;user-select:text}
 #netName b{color:#ffcf4a}#netName button{min-height:32px;padding:2px 10px;margin-left:6px;font-size:13px}
 #netS{margin:8px 0 0;font-size:14px;color:var(--ink)}#netS:empty{display:none}#netS .code{color:#ffcf4a;font-size:22px;letter-spacing:.12em}#netS .dim{color:var(--dim)}#netS button{margin-top:8px}
-body.netg #modeRow,body.netg #mainBtns,body.netg #bRe,body.netg #results .go,body.netg #bHost,body.netg #netCode,body.netg #bNetJoin,body.neth #netCode,body.neth #bNetJoin,body.neth #bHost{display:none}
+body.netg #modeRow,body.netg #mainBtns,body.netg #setBtns,body.netg #bRe,body.netg #results .go,body.netg #bHost,body.netg #netCode,body.netg #bNetJoin,body.neth #netCode,body.neth #bNetJoin,body.neth #bHost{display:none}
 @media(pointer:coarse){.help{display:none}button kbd,.row kbd{display:none}.thelp{display:block}}
 @media(max-width:700px){.slots{grid-template-columns:repeat(2,minmax(0,1fr))}.help{grid-template-columns:1fr}}
+
+/* ---------- lobby pixel skin ---------- */
+#lobby .card,#results .card{border-radius:4px;border:3px solid #1a1420;background:linear-gradient(#141a36,#0e1228);box-shadow:inset 0 3px 0 rgba(255,255,255,.07),inset 0 -4px 0 rgba(0,0,0,.35),0 6px 0 #0a0c18,0 30px 80px rgba(0,0,0,.55);width:min(900px,100%)}
+#lobby h1{color:#ffd98a;letter-spacing:.06em;text-shadow:4px 4px 0 #1a1420,0 0 24px rgba(255,200,90,.25);font-size:clamp(38px,7vw,64px)}
+#lobby .sub{margin:2px 0 16px;color:#8d97b8;font-weight:600;letter-spacing:.02em}
+#lobby .slots{gap:8px}
+#lobby .slot{border-radius:4px;border:2px dashed #2a3052;background:rgba(255,255,255,.02);min-height:0;padding:8px 10px 10px;display:flex;flex-direction:column;align-items:flex-start;gap:0;font-size:13px;line-height:1.3}
+#lobby .slot b{font-size:15px;letter-spacing:.04em;text-transform:uppercase;color:#59607e}
+#lobby .slot .tk{height:40px;image-rendering:pixelated;margin:0 0 6px -2px;opacity:.28;filter:grayscale(.6)}
+#lobby .slot.on{border:2px solid #1a1420;background:linear-gradient(rgba(255,255,255,.06),rgba(255,255,255,.02));box-shadow:inset 0 0 0 2px var(--c),inset 0 -5px 0 rgba(0,0,0,.3)}
+#lobby .slot.on .tk{opacity:1;filter:none}
+#lobby .lab{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#6d77a0;min-width:4.5em}
+#lobby button,#results button,#lobby .pill,#lobby #netCode{border-radius:4px;border:2px solid #1a1420;background:#232946;color:#dfe4f6;box-shadow:inset 0 2px 0 rgba(255,255,255,.09),0 3px 0 #0a0c18;font-weight:600}
+#lobby button:active,#results button:active{transform:translateY(2px);box-shadow:inset 0 2px 0 rgba(255,255,255,.09),0 1px 0 #0a0c18}
+#lobby .pill{padding:7px 12px;font-size:14px;min-height:38px}
+#lobby .pill.sel{background:#ffcf4a;color:#1b1300;box-shadow:inset 0 2px 0 rgba(255,255,255,.45),inset 0 -3px 0 #c8901c,0 3px 0 #0a0c18}
+#lobby button.pri,#results button.pri{background:#ffcf4a;color:#1b1300;font-weight:700;box-shadow:inset 0 2px 0 rgba(255,255,255,.45),inset 0 -4px 0 #c8901c,0 3px 0 #0a0c18}
+#lobby #bStart{min-width:8.5em;font-size:20px;letter-spacing:.06em;text-transform:uppercase}
+#lobby .sett{margin-top:10px}#lobby .sett button{min-height:36px;padding:5px 11px;font-size:13px;background:#1a1f3a;color:#aab3d4}
+#lobby #netCode{box-shadow:inset 0 3px 0 rgba(0,0,0,.35);background:#0b0e20}
+#lobby kbd{border-radius:3px;background:rgba(0,0,0,.25);font-size:12px}
+#lobby .how{margin-top:16px;border-top:2px solid #1f2442;padding-top:10px;color:#8d97b8}#lobby .how summary{cursor:pointer;font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:12px;color:#6d77a0;list-style:none}#lobby .how summary::before{content:'▸ '}#lobby .how[open] summary::before{content:'▾ '}
+@media (max-height:520px){#lobby.ov{padding:8px}#lobby .card{padding:12px 16px}#lobby h1{font-size:30px;display:inline-block;margin-right:12px}#lobby .sub{display:inline;margin:0;font-size:13px}#lobby .slots{grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;margin-top:10px}#lobby .slot{padding:5px 5px 6px;font-size:10px;line-height:1.2}#lobby .slot b{font-size:11px}#lobby .slot .tk{height:24px;margin-bottom:2px}#lobby .row{margin:8px 0 2px;gap:6px 8px}#lobby .pill{min-height:32px;padding:4px 9px;font-size:12px}#lobby .btns{margin-top:8px;gap:6px}#lobby #mainBtns button{min-height:40px;padding:6px 12px;font-size:14px}#lobby #bStart{font-size:17px}#lobby .sett button{min-height:30px;font-size:12px;padding:3px 8px}#lobby .lab{min-width:0}#lobby #netRow button,#lobby #netCode{min-height:36px;padding:4px 10px;font-size:13px}#lobby .how{margin-top:10px;padding-top:6px}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div class="ov" id="lobby"><div class="card">
   <h1>MOONSHOT</h1>
-  <p class="sub">Base prototype. Local multiplayer tank artillery in an orbiting solar system. Click the game once so it gets the keyboard.</p>
+  <p class="sub">Tanks in orbit. Grab scrap, level up, and be the last one flying.</p>
   <div class="slots" id="slots"></div>
-  <div class="row" id="modeRow"><span>Mode <kbd>M</kbd></span><button class="pill" id="mDM">Deathmatch, first to 10</button><button class="pill" id="mLMS">Last Man Standing, 3 lives</button><button class="pill" id="mSCR">Scrap (.io, mobile style)</button><button class="pill" id="mSRV">Survivor</button><button class="pill" id="mELM">Scrap Elimination, up to 8</button></div>
-  <div class="btns" id="mainBtns"><button class="hide" id="bQuick">Quick match</button><button class="hide" id="bJoin">Join with touch</button><button id="bBot">Add bot <kbd>B</kbd></button><button id="bUnbot">Remove bot <kbd>N</kbd></button><button id="bGuide">Aim guide <kbd>T</kbd>: <b id="guideS">off</b></button><button id="bLives">Survivor lives: <b id="livesS">3</b></button><button id="bSpeed">Game speed: <b id="speedS"></b></button><button id="bFull">Fullscreen</button><button class="pri" id="bStart">Start <kbd>Enter</kbd></button></div>
-  <div class="row" id="netRow"><span>Online</span><button id="bHost">Host online room</button><input id="netCode" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Room code"><button id="bNetJoin">Join room</button><span id="netName"></span></div><p id="netS"></p>
+  <div class="row" id="modeRow"><span class="lab">Mode <kbd>M</kbd></span><button class="pill" id="mDM">Deathmatch, first to 10</button><button class="pill" id="mLMS">Last Man Standing, 3 lives</button><button class="pill" id="mSCR">Scrap (.io, mobile style)</button><button class="pill" id="mSRV">Survivor</button><button class="pill" id="mELM">Scrap Elimination, up to 8</button></div>
+  <div class="btns" id="mainBtns"><button class="pri" id="bStart">Start <kbd>Enter</kbd></button><button class="hide" id="bQuick">Quick match</button><button class="hide" id="bJoin">Join with touch</button><button id="bBot">Add bot <kbd>B</kbd></button><button id="bUnbot">Remove bot <kbd>N</kbd></button></div>
+  <div class="btns sett" id="setBtns"><button id="bGuide">Aim guide <kbd>T</kbd>: <b id="guideS">off</b></button><button id="bLives">Survivor lives: <b id="livesS">3</b></button><button id="bSpeed">Game speed: <b id="speedS"></b></button><button id="bFull">Fullscreen</button></div>
+  <div class="row" id="netRow"><span class="lab">Online</span><button id="bHost">Host online room</button><input id="netCode" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Room code"><button id="bNetJoin">Join room</button><span id="netName"></span></div><p id="netS"></p>
+  <details class="how"><summary>How to play</summary>
   <p class="thelp">Touch: put your left thumb down anywhere on the left half and a stick appears under it. Push the way you want to go on a planet, or steer in flight. Right stick: drag to aim, hold to charge, release to fire. Boost launches you off the planet and thrusts while held. Shield works on the ground. In Scrap modes your shield (blue bar over your tank) soaks hits and recharges after a short pause; once it's empty, one hit kills. The stick steers your heading at a steady speed, Fire auto-targets the nearest tank, and holding Boost burns a fuel meter that refills. Grey scrap is worth 1, blue 5, gold 20. Survivor: 3 lives each by default (change it with the Survivor lives button), dying costs half your XP, last one standing wins. Tap Shield, Firepower or Maneuver on the left to choose where each new level goes. Landscape works best.</p>
   <div class="help">
     <div><h3>Player 1 (keyboard)</h3><kbd>A</kbd> <kbd>D</kbd> drive / rotate in flight<br><kbd>W</kbd> <kbd>S</kbd> swing turret<br><kbd>Space</kbd> hold to charge, release to fire<br><kbd>Left Shift</kbd> boost<br><kbd>E</kbd> shield (on ground)</div>
     <div><h3>Player 2 (keyboard)</h3><kbd>←</kbd> <kbd>→</kbd> drive / rotate<br><kbd>↑</kbd> <kbd>↓</kbd> swing turret<br><kbd>/</kbd> charge and fire<br><kbd>.</kbd> or <kbd>Right Shift</kbd> boost<br><kbd>,</kbd> shield</div>
     <div><h3>Gamepads</h3>Left stick drive or steer, right stick aim<br><kbd>A</kbd>/<kbd>RB</kbd> fire, <kbd>B</kbd>/<kbd>RT</kbd> boost<br><kbd>X</kbd>/<kbd>LB</kbd> shield, <kbd>Y</kbd> add bot<br>Press <kbd>A</kbd> to join, <kbd>Start</kbd> to begin</div>
   </div>
+  </details>
   <p class="go" id="go"></p>
 </div></div>
 <div class="ov hide" id="results"><div class="card"><p class="win" id="winT"></p><canvas id="xpG" class="hide"></canvas><table id="tbl"></table><p class="go">Enter or Start for rematch, Esc for lobby</p><div class="btns"><button class="pri" id="bRe">Rematch</button><button id="bLob">Lobby</button></div></div></div>
@@ -197,10 +223,13 @@ tap('bQuick',()=>quickStart('touch'));
 function quickStart(how){if(NET.guest)return;if(!slots.some(s=>s.type==='touch'||s.type==='kb'||s.type==='pad'))join(how==='touch'?{type:'touch',idx:0}:{type:'kb',idx:0});
   while(slots.length<MATCH_N){const n=slots.length;join({type:'bot',idx:Math.random(),auto:1});if(slots.length===n)break}start()}
 tap('bFull',()=>{const d=document.documentElement,no=()=>{$('go').textContent='Full screen is blocked here (iPhone Safari and the Claude viewer do not allow it). Play from a home-screen install instead.'};try{const f=d.requestFullscreen||d.webkitRequestFullscreen;if(!f){no();return}const r=f.call(d);if(r&&r.catch)r.catch(no);screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(_){}});
+// lobby tank preview per army colour (cached data URL; PX is defined further down, so retry once it exists)
+const TI={};function tankIcon(i){if(!TI[i])try{const col=COLS[i],t=PX.tank(col,false),b=PX.bar(0),q=t.width/t.pw,pv=PX.piv(col),c=document.createElement('canvas');c.width=t.width-PX.OX*q+10*q;c.height=t.height;const g=c.getContext('2d'),ox=-PX.OX*q;
+  g.save();g.translate(ox+(PX.OX+16+pv[0]/PX.U)*q,(15.875+pv[1]/PX.U)*q);g.rotate(-.3);g.drawImage(b,-.5*q,-2.5*q);g.restore();g.drawImage(t,ox,0);TI[i]=c.toDataURL()}catch(e){setTimeout(()=>{try{renderLobby()}catch(_){}},50);return''}return`<img class="tk" src="${TI[i]}" alt="">`}
 function renderLobby(){
-  document.getElementById('slots').innerHTML=[...Array(maxSlots()).keys()].map(i=>{const s=slots[i];if(!s)return`<div class="slot">${i<MATCH_N?(i===0?'You (joins on Start)':'Bot'):'Open slot'}</div>`;
+  document.getElementById('slots').innerHTML=[...Array(maxSlots()).keys()].map(i=>{const s=slots[i];if(!s)return`<div class="slot">${tankIcon(i)}<b>${NAMES[i]}</b>${i<MATCH_N?(i===0?'You (joins on Start)':'Bot'):'Open slot'}</div>`;
     const nm_=s.nm||(NET.host?slotName(s):''),how=nm_?esc(nm_)+(s.type==='me'?' (you)':s.type==='host'||(NET.host&&s.type!=='net'&&s.type!=='bot')?' (host)':''):s.type==='net'?'Online player':s.type==='me'?'You (online)':s.type==='host'?'Host':s.type==='touch'?'Touch':s.type==='kb'?(s.idx?'Keyboard (arrows)':'Keyboard (WASD)'):s.type==='pad'?'Gamepad '+(s.idx+1):'Bot';
-    return`<div class="slot on" style="border-color:${COLS[i]}"><b style="color:${COLS[i]}">${NAMES[i]}</b>${how}</div>`}).join('');
+    return`<div class="slot on" style="--c:${COLS[i]}">${tankIcon(i)}<b style="color:${COLS[i]}">${NAMES[i]}</b>${how}</div>`}).join('');
   document.getElementById('mDM').className='pill'+(mode==='dm'?' sel':'');document.getElementById('mLMS').className='pill'+(mode==='lms'?' sel':'');$('mSCR').className='pill'+(mode==='scrap'?' sel':'');$('mELM').className='pill'+(mode==='elim'?' sel':'');$('mSRV').className='pill'+(mode==='surv'?' sel':'');$('mSRV').textContent='Survivor, '+survLives+(survLives>1?' lives':' life');$('livesS').textContent=survLives;
   document.getElementById('guideS').textContent=guide?'on':'off';$('speedS').textContent=SPEED_N[speedI];
   $('bJoin').disabled=!!slotFor({type:'touch',idx:0});$('bStart').disabled=false;
