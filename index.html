@@ -71,6 +71,16 @@ body.netg #modeRow,body.netg #mainBtns,body.netg #setBtns,body.netg #bRe,body.ne
 @media(max-width:700px){.slots{grid-template-columns:repeat(2,minmax(0,1fr))}.help{grid-template-columns:1fr}}
 
 /* ---------- lobby: title + room-first menu ---------- */
+#lobby .slot.mine{cursor:pointer}#lobby .slot.mine i{color:#ffd36b}
+#pick{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(3,5,14,.82)}#pick.hide{display:none!important}
+#pick .pk{background:#121833;border:3px solid #2c3561;box-shadow:0 4px 0 #070a18;padding:14px;max-width:96vw}
+#pick .pkh{margin:0 0 10px;text-align:center;font:700 16px "Chakra Petch",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#ffd36b}
+#pick .pkg{display:grid;grid-template-columns:repeat(4,minmax(110px,1fr));gap:8px}
+#pick .pkt{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px 22px;background:#0b1026;border:2px solid #2c3561;color:#cfd6ee;font:inherit;cursor:pointer;min-width:0}
+#pick .pkt img{width:64px;image-rendering:pixelated}#pick .pkt b{font-size:14px;text-transform:uppercase}#pick .pkt i{font-style:normal;font-size:11px;color:#8b93b5}
+#pick .pkt .spec{position:absolute;left:6px;bottom:5px;display:flex;gap:3px}#pick .pkt .spec svg{width:16px;height:16px}
+#pick .pkt.cur{border-color:var(--c);box-shadow:inset 0 0 0 2px var(--c)}#pick .pkt:disabled{opacity:.3;cursor:default}
+@media (max-height:520px){#pick .pk{padding:8px}#pick .pkh{margin-bottom:6px;font-size:13px}#pick .pkg{gap:6px}#pick .pkt{padding:4px 4px 18px}#pick .pkt img{width:52px}}
 #lobby,#title{align-items:center;background:radial-gradient(ellipse at center,rgba(5,8,22,.35),rgba(5,8,22,.85))}
 #title{background:radial-gradient(ellipse at 50% 40%,#1a2148,#050816 75%)}
 #lobby .hide,#title .hide{display:none!important}
@@ -107,7 +117,7 @@ body.netg .joinf,body.netg #bStart,body.netg #bHost,body.neth .joinf{display:non
 <canvas id="c"></canvas>
 <div class="ov" id="lobby"><div class="lob">
   <div class="ltop"><h1>MOONSHOT</h1><div class="room" id="roomBox"><span class="lab">Your room</span><b id="roomCode">····</b><button id="bHost">Invite friends</button><button id="bShare" class="hide">Share link</button></div><span id="netName"></span></div>
-  <div class="slots" id="slots"></div>
+  <div class="slots" id="slots"></div><div id="pick" class="hide"></div>
   <p id="netS"></p>
   <div class="lbot"><div class="joinf"><span class="lab">Join a friend</span><input id="netCode" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Room code"><button id="bNetJoin">Join</button></div><button class="pri" id="bStart">Start</button></div>
   <div id="legacy" hidden><div class="row" id="modeRow"><span class="lab">Mode <kbd>M</kbd></span><button class="pill" id="mDM">Deathmatch, first to 10</button><button class="pill" id="mLMS">Last Man Standing, 3 lives</button><button class="pill" id="mSCR">Scrap (.io, mobile style)</button><button class="pill" id="mSRV">Survivor</button><button class="pill" id="mELM">Scrap Elimination, up to 8</button></div><div class="btns" id="mainBtns"><button class="hide" id="bQuick">Quick match</button><button class="hide" id="bJoin">Join with touch</button><button id="bBot">Add bot <kbd>B</kbd></button><button id="bUnbot">Remove bot <kbd>N</kbd></button></div><div class="btns sett" id="setBtns"><button id="bGuide">Aim guide <kbd>T</kbd>: <b id="guideS">off</b></button><button id="bLives">Survivor lives: <b id="livesS">3</b></button><button id="bSpeed">Game speed: <b id="speedS"></b></button><button id="bFull">Fullscreen</button></div><details class="how"><summary>How to play</summary>
@@ -213,7 +223,19 @@ const IO=()=>mode==='scrap'||mode==='elim'||mode==='surv',LIFE_OPTS=[1,2,3,5,7,1
 let state='lobby',mode='surv',guide=false,T=0,players=[],shots=[],parts=[],slots=[],flash=0;
 const lobbyEl=document.getElementById('lobby'),resEl=document.getElementById('results');
 function slotFor(ctrl){return slots.find(s=>s.type===ctrl.type&&s.idx===ctrl.idx)}
-function join(ctrl){if(NET.guest)return;if(slotFor(ctrl))return;if(slots.length>=maxSlots()&&ctrl.type!=='bot'){const i=slots.map(s=>s.type).lastIndexOf('bot');if(i>=0)slots.splice(i,1)}if(slots.length>=maxSlots())return;slots.push(ctrl);beep(440,880,.12,'square',.05);renderLobby()}
+// ---------- tank pick: each slot owns a colour index c (0-7); humans choose, bots take what's left ----------
+const TANK_N=['Standard','Scout','Bulwark','Lancer','Bubble','Howler','Mammoth','Ironclad'];
+function myTank(){let c=0;try{c=parseInt(localStorage.getItem('msTank')||'0',10)}catch(_){}return c>=0&&c<8?c:0}
+const isLocal=s=>s&&(s.type==='touch'||s.type==='kb'||s.type==='pad'||s.type==='me');
+function freeC(want,forLocal){const u=slots.filter(s=>s.c!=null).map(s=>s.c);if(!forLocal&&!NET.guest&&!slots.some(isLocal))u.push(myTank());if(want!=null&&want>=0&&want<8&&!u.includes(want))return want;for(let c=0;c<8;c++)if(!u.includes(c))return c;for(let c=0;c<8;c++)if(!slots.some(s=>s.c===c))return c;return 0}
+function setPick(sl,c){if(!sl||c<0||c>7)return;const o=slots.find(q=>q!==sl&&q.c===c);if(o&&o.type!=='bot')return;if(o)o.c=sl.c;sl.c=c;renderLobby()}
+function pickTank(c){try{localStorage.setItem('msTank',c)}catch(_){}closePick();if(NET.guest){try{NET.conn&&NET.conn.send({k:'pick',c})}catch(_){}return}const sl=slots.find(isLocal);if(sl)setPick(sl,c);else renderLobby()}
+function closePick(){const e=$('pick');if(e)e.classList.add('hide')}
+function openPick(){const e=$('pick'),mine=NET.guest?slots.find(s=>s.type==='me'):slots.find(isLocal),cur=mine&&mine.c!=null?mine.c:myTank();
+  e.innerHTML='<div class="pk"><p class="pkh">Choose your tank</p><div class="pkg">'+[...Array(8).keys()].map(c=>{const t=slots.find(s=>s!==mine&&s.c===c&&s.type!=='bot');
+    return`<button class="pkt${c===cur?' cur':''}" data-c="${c}" style="--c:${COLS[c]}"${t?' disabled':''}>${tankIcon(c)}<b style="color:${COLS[c]}">${TANK_N[c]}</b><i>${t?'taken':SPEC_N[c]}</i><span class="spec">${SPEC[c].map(k=>UPICON(k,UPS.find(u=>u[0]===k)[3])).join('')}</span></button>`}).join('')+'</div></div>';
+  e.classList.remove('hide')}
+function join(ctrl){if(NET.guest)return;if(slotFor(ctrl))return;if(ctrl.c==null)ctrl.c=freeC(isLocal(ctrl)?myTank():ctrl.want,isLocal(ctrl));if(slots.length>=maxSlots()&&ctrl.type!=='bot'){const i=slots.map(s=>s.type).lastIndexOf('bot');if(i>=0)slots.splice(i,1)}if(slots.length>=maxSlots())return;slots.push(ctrl);beep(440,880,.12,'square',.05);renderLobby()}
 function onKey(c){if(NET.guest&&state==='lobby')return;
   if(state==='lobby'){if(c==='Space')join({type:'kb',idx:0});else if(c==='Slash')join({type:'kb',idx:1});else if(c==='KeyB')join({type:'bot',idx:Math.random()});
     else if(c==='KeyN'){const i=slots.map(s=>s.type).lastIndexOf('bot');if(i>=0){slots.splice(i,1);renderLobby()}}
@@ -228,6 +250,8 @@ const tap=(id,f)=>$(id).addEventListener('click',e=>{e.preventDefault();f();e.cu
 tap('bSpeed',()=>{speedI=(speedI+1)%SPEEDS.length;renderLobby()});tap('bJoin',()=>join({type:'touch',idx:0}));tap('bBot',()=>join({type:'bot',idx:Math.random()}));tap('bUnbot',()=>onKey('KeyN'));tap('bGuide',()=>onKey('KeyT'));
 tap('mDM',()=>{mode='dm';renderLobby()});tap('mLMS',()=>{mode='lms';renderLobby()});tap('mSCR',()=>{mode='scrap';renderLobby()});tap('mELM',()=>{mode='elim';renderLobby()});tap('mSRV',()=>{mode='surv';renderLobby()});tap('bLives',()=>{survLives=LIFE_OPTS[(LIFE_OPTS.indexOf(survLives)+1)%LIFE_OPTS.length];mode='surv';renderLobby()});tap('bStart',()=>quickStart('touch'));tap('bRe',start);tap('bLob',toLobby);tap('bMenu',toLobby);
 tap('bQuick',()=>quickStart('touch'));
+$('slots').addEventListener('click',e=>{if(e.target.closest('.slot[data-pick]'))openPick()});
+$('pick').addEventListener('click',e=>{const b=e.target.closest('.pkt');if(b){if(!b.disabled)pickTank(+b.dataset.c)}else if(e.target.id==='pick')closePick()});
 // Start from the lobby: join whoever pressed it (tap = touch, Enter = keyboard) if no local player is in, then fill to 6 with bots
 function quickStart(how){if(NET.guest)return;if(!slots.some(s=>s.type==='touch'||s.type==='kb'||s.type==='pad'))join(how==='touch'?{type:'touch',idx:0}:{type:'kb',idx:0});
   while(slots.length<MATCH_N){const n=slots.length;join({type:'bot',idx:Math.random(),auto:1});if(slots.length===n)break}start()}
@@ -236,10 +260,13 @@ tap('bFull',()=>{const d=document.documentElement,no=()=>{$('go').textContent='F
 const TI={};function tankIcon(i){if(!TI[i])try{const col=COLS[i],t=PX.tank(col,false),b=PX.bar(0),q=t.width/t.pw,pv=PX.piv(col),c=document.createElement('canvas');c.width=t.width-PX.OX*q+10*q;c.height=t.height;const g=c.getContext('2d'),ox=-PX.OX*q;
   g.save();g.translate(ox+(PX.OX+16+pv[0]/PX.U)*q,(15.875+pv[1]/PX.U)*q);g.rotate(-.3);g.drawImage(b,-.5*q,-2.5*q);g.restore();g.drawImage(t,ox,0);TI[i]=c.toDataURL()}catch(e){setTimeout(()=>{try{renderLobby()}catch(_){}},50);return''}return`<img class="tk" src="${TI[i]}" alt="">`}
 function renderLobby(){
-  const nP=Math.max(MATCH_N,Math.min(maxSlots(),slots.length));document.getElementById('slots').innerHTML=[...Array(nP).keys()].map(i=>{const s=slots[i],sp=`<span class="spec" title="${SPEC_N[i]}">${SPEC[i].map(k=>UPICON(k,UPS.find(u=>u[0]===k)[3])).join('')}</span>`;
-    if(!s)return`<div class="slot">${tankIcon(i)}<b>${i===0&&!NET.guest?'You':'Open'}</b><i>${i===0&&!NET.guest?'join on Start':'bot fills on Start'}</i>${sp}</div>`;
-    const nm_=s.nm||(NET.host?slotName(s):''),you=s.type==='me'||(s.type!=='net'&&s.type!=='bot'&&s.type!=='host'),who=s.type==='bot'?'Bot':nm_?esc(nm_):s.type==='net'?'Online player':s.type==='host'?'Host':s.type==='pad'?'Gamepad '+(s.idx+1):'You';
-    return`<div class="slot on" style="--c:${COLS[i]}">${tankIcon(i)}<b style="color:${COLS[i]}">${you?'YOU':s.type==='bot'?'BOT':who.toUpperCase()}</b><i>${you?myName():s.type==='bot'?NAMES[i]:SPEC_N[i]}</i>${sp}</div>`}).join('');
+  const nP=Math.max(MATCH_N,Math.min(maxSlots(),slots.length)),used=slots.map(s=>s.c),emp=[];const ph=!NET.guest&&!slots.some(isLocal);
+  if(ph){let c=myTank();if(used.includes(c))c=freeC(c,true);emp.push(c);used.push(c)}for(let c=0;c<8;c++)if(!used.includes(c))emp.push(c);
+  const sp=c=>`<span class="spec" title="${SPEC_N[c]}">${SPEC[c].map(k=>UPICON(k,UPS.find(u=>u[0]===k)[3])).join('')}</span>`;let ei=0;
+  document.getElementById('slots').innerHTML=[...Array(nP).keys()].map(i=>{const s=slots[i];
+    if(!s){const c=emp[ei++]??i,me=ph&&ei===1;return`<div class="slot${me?' mine':''}"${me?' data-pick="1"':''}>${tankIcon(c)}<b>${me?'You':'Open'}</b><i>${me?'tap to change':'bot fills on Start'}</i>${sp(c)}</div>`}
+    const c=s.c??i,nm_=s.nm||(NET.host?slotName(s):''),you=s.type==='me'||(s.type!=='net'&&s.type!=='bot'&&s.type!=='host'),who=s.type==='bot'?'Bot':nm_?esc(nm_):s.type==='net'?'Online player':s.type==='host'?'Host':s.type==='pad'?'Gamepad '+(s.idx+1):'You';
+    return`<div class="slot on${you?' mine':''}"${you?' data-pick="1"':''} style="--c:${COLS[c]}">${tankIcon(c)}<b style="color:${COLS[c]}">${you?'YOU':s.type==='bot'?'BOT':who.toUpperCase()}</b><i>${you?'tap to change':s.type==='bot'?TANK_N[c]:TANK_N[c]+' · '+SPEC_N[c]}</i>${sp(c)}</div>`}).join('');
   document.getElementById('mDM').className='pill'+(mode==='dm'?' sel':'');document.getElementById('mLMS').className='pill'+(mode==='lms'?' sel':'');$('mSCR').className='pill'+(mode==='scrap'?' sel':'');$('mELM').className='pill'+(mode==='elim'?' sel':'');$('mSRV').className='pill'+(mode==='surv'?' sel':'');$('mSRV').textContent='Survivor, '+survLives+(survLives>1?' lives':' life');$('livesS').textContent=survLives;
   document.getElementById('guideS').textContent=guide?'on':'off';$('speedS').textContent=SPEED_N[speedI];
   $('bJoin').disabled=!!slotFor({type:'touch',idx:0});$('bStart').disabled=false;
@@ -259,7 +286,7 @@ function hurry(){if(!IO()||state!=='play')return;ARENA=ringR();const e=mtime();
 let STEPDT=1/60;
 function start(){xhT0=T;xhNext=T;hu={ring:false,cd:-1,timeUp:false};banner=null;if((NET.guest&&!NET.go)||slots.length<2)return;state='play';$('touch').classList.toggle('hide',!slots.some(s=>s.type==='touch'));$('touch').classList.toggle('io',IO());$('touch').classList.remove('spec');scrap=[];for(const k in touch)touch[k]=k==='move'?0:k==='manN'?touch.manN:(k.endsWith('Abs')||k.startsWith('man'))?null:false;lobbyEl.classList.add('hide');resEl.classList.add('hide');shots=[];parts=[];
   BODIES.length=4;if(IO())BODIES.push(...OUTER);ARENA=IO()?1000:575;placeBodies(T);
-  slots=slots.slice(0,maxSlots());players=slots.map((s,i)=>({i,ctrl:s,col:COLS[i],name:NAMES[i],score:0,lives:LIVES_IO()||LIVES,out:false,mode:'dead',respawn:.1+i*.05,x:0,y:0,vx:0,vy:0,rot:0,aim:0,ang:0,planet:null,charge:0,charging:false,cool:0,fuel:1,shieldE:1,shielding:false,inv:0,thr:false,prev:{},scrap:0,kills:0,hp:3,pts:0,place:0,killedBy:null,up:{sh:0,fp:0,mv:0},perks:{},choice:null,lastHit:-9,focus:SPEC[i%8][0],ai:{t:0,plan:null,wander:0}}));
+  slots=slots.slice(0,maxSlots());players=slots.map((s,i)=>({i,ctrl:s,col:COLS[s.c??i],name:NAMES[s.c??i],score:0,lives:LIVES_IO()||LIVES,out:false,mode:'dead',respawn:.1+i*.05,x:0,y:0,vx:0,vy:0,rot:0,aim:0,ang:0,planet:null,charge:0,charging:false,cool:0,fuel:1,shieldE:1,shielding:false,inv:0,thr:false,prev:{},scrap:0,kills:0,hp:3,pts:0,place:0,killedBy:null,up:{sh:0,fp:0,mv:0},perks:{},choice:null,lastHit:-9,focus:SPEC[(s.c??i)%8][0],ai:{t:0,plan:null,wander:0}}));
   const hum=players.filter(p=>p.ctrl.type!=='bot'&&p.ctrl.type!=='net');follow=IO()&&hum.length===1?hum[0]:null;resize();renderUps();renderPerk();cam.x=0;cam.y=0;cam.z=SC;cam.lx=0;cam.ly=0;cam.spec=null;
   beep(220,660,.4,'sawtooth',.05);if(NET.host)netStart()}
 
@@ -815,14 +842,14 @@ function netBroadcast(m){for(const c of NET.conns)if(c.open)try{c.send(m)}catch(
 async function netHost(){if(NET.host||NET.guest)return;netMsg('Opening an online room…');try{await loadPeer()}catch(e){netMsg('Could not load the online code. Check your internet connection.');return}
   let pref='';try{pref=localStorage.getItem('msRoom')||''}catch(_){}
   const open=n=>{const code=n<4&&/^[A-Z]{4}$/.test(pref)?pref:newCode(),pr=new Peer(PFX+code,peerOpts());
-    pr.on('open',()=>{try{localStorage.setItem('msRoom',code)}catch(_){}NET.peer=pr;NET.host=true;NET.code=code;netUI();hostInfo();renderLobby()});
+    pr.on('open',()=>{try{localStorage.setItem('msRoom',code)}catch(_){}NET.peer=pr;NET.host=true;NET.code=code;netUI();if(!slots.some(isLocal))join(localCtrl());hostInfo();renderLobby()});
     pr.on('error',e=>{if(e.type==='unavailable-id'&&n<8){pr.destroy();setTimeout(()=>open(n+1),n<3?1500:0)}else if(e.type!=='peer-unavailable')netMsg('Online problem: '+e.type+'. Reload to try again.')});
     pr.on('disconnected',()=>{if(!pr.destroyed)try{pr.reconnect()}catch(_){}});
-    pr.on('connection',c=>{c.on('open',()=>{c.nm=esc((c.metadata&&c.metadata.name)||'')||'Player';
+    pr.on('connection',c=>{c.on('open',()=>{c.nm=esc((c.metadata&&c.metadata.name)||'')||'Player';c.want=c.metadata&&c.metadata.c!=null?c.metadata.c|0:null;
         if(state!=='lobby'){NET.wait.push(c);try{c.send({k:'wait',names:players.filter(p=>p.ctrl.type!=='bot').map(p=>p.name)})}catch(_){}hostInfo();return}
         if(slots.filter(s=>s.type!=='bot').length>=maxSlots()){try{c.send({k:'full',why:'That room is full.'})}catch(_){}setTimeout(()=>c.close(),800);return}
-        NET.conns.push(c);join({type:'net',idx:c.peer,nm:c.nm});hostInfo();netLobby()});
-      c.lastRx=performance.now();c.on('data',d=>{c.lastRx=performance.now();if(d&&d.k==='in')NET.inp[c.peer]=d.v});c.on('close',()=>netDrop(c));c.on('error',()=>netDrop(c))})};
+        NET.conns.push(c);join({type:'net',idx:c.peer,nm:c.nm,want:c.want});hostInfo();netLobby()});
+      c.lastRx=performance.now();c.on('data',d=>{c.lastRx=performance.now();if(d&&d.k==='in')NET.inp[c.peer]=d.v;else if(d&&d.k==='pick'&&state==='lobby'){const sl=slots.find(s=>s.type==='net'&&s.idx===c.peer);if(sl)setPick(sl,d.c|0)}});c.on('close',()=>netDrop(c));c.on('error',()=>netDrop(c))})};
   open(0)}
 function hostInfo(){const link=location.origin+location.pathname+'?join='+NET.code,n=NET.conns.length,wn=NET.wait.map(c=>c.nm).join(', ');
   $('roomCode').textContent=NET.code;$('bHost').classList.add('hide');$('bShare').classList.remove('hide');
@@ -830,15 +857,15 @@ function hostInfo(){const link=location.origin+location.pathname+'?join='+NET.co
   $('bShare').onclick=e=>{e.preventDefault();if(navigator.share)navigator.share({title:'Moonshot',text:'Join my Moonshot match, room '+NET.code,url:link}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(link).then(()=>{$('bShare').textContent='Link copied'})}}
 function netDrop(c){const w=NET.wait.indexOf(c);if(w>=0){NET.wait.splice(w,1);if(NET.host)hostInfo();return}const i=NET.conns.indexOf(c);if(i<0)return;NET.conns.splice(i,1);delete NET.inp[c.peer];const s=slots.find(s=>s.type==='net'&&s.idx===c.peer);
   if(s){if(state==='lobby'){slots.splice(slots.indexOf(s),1);renderLobby()}else{s.type='bot';s.idx=Math.random();s.auto=1}}if(NET.host)hostInfo()}
-function netAdmit(){for(const c of NET.wait.splice(0)){if(!c.open)continue;NET.conns.push(c);join({type:'net',idx:c.peer,nm:c.nm})}}
+function netAdmit(){for(const c of NET.wait.splice(0)){if(!c.open)continue;NET.conns.push(c);join({type:'net',idx:c.peer,nm:c.nm,want:c.want})}}
 function slotName(s){return s.type==='net'?s.nm:s.type==='bot'?'':NET.host&&s===slots.find(q=>q.type!=='net'&&q.type!=='bot')?myName():''}
-function netLobby(){if(!NET.host)return;netBroadcast({k:'lobby',slots:slots.map(s=>({t:s.type==='net'?'net':s.type==='bot'?'bot':'host',id:s.type==='net'?s.idx:null,nm:slotName(s)})),mode,lives:survLives})}
+function netLobby(){if(!NET.host)return;netBroadcast({k:'lobby',slots:slots.map(s=>({t:s.type==='net'?'net':s.type==='bot'?'bot':'host',id:s.type==='net'?s.idx:null,nm:slotName(s),c:s.c})),mode,lives:survLives})}
 function netInput(p){const v=NET.inp[p.ctrl.idx]||{},n={move:v.move||0,dirAbs:v.dirAbs==null?null:v.dirAbs,aim:v.aim||0,aimAbs:v.aimAbs==null?null:v.aimAbs,fire:!!v.fire,boost:!!v.boost,shield:!!v.shield,manA:v.manA==null?null:v.manA,manRA:v.manRA==null?null:v.manRA,manN:v.manN||0};
   if(v.bp!=null&&v.bp!==p.nbp){if(p.nbp!=null){n.boost=true;p.prevBoost=false}p.nbp=v.bp}
   if(v.focus&&UPS.some(u=>u[0]===v.focus)){p.focus=v.focus;p.manFocus=true}
   if(v.pn!=null&&v.pn!==p.npn){p.npn=v.pn;if(v.perk&&p.choice)choosePerk(p,v.perk)}return n}
 function netStart(){NET.sentScrap=new Set();NET.full=0;NET.fx=[];NET.acc=1;for(const p of players){const n=slotName(p.ctrl);if(n)p.name=n}
-  for(const c of NET.conns){const me=players.findIndex(p=>p.ctrl.type==='net'&&p.ctrl.idx===c.peer);try{c.send({k:'start',names:players.map(p=>p.name),mode,survLives,speedI,me,types:players.map(p=>p.ctrl.type==='net'?'net':p.ctrl.type==='bot'?'bot':'host')})}catch(_){}}}
+  for(const c of NET.conns){const me=players.findIndex(p=>p.ctrl.type==='net'&&p.ctrl.idx===c.peer);try{c.send({k:'start',names:players.map(p=>p.name),mode,survLives,speedI,me,types:players.map(p=>p.ctrl.type==='net'?'net':p.ctrl.type==='bot'?'bot':'host'),cols:players.map(p=>COLS.indexOf(p.col))})}catch(_){}}}
 function netFx(a){if(NET.host&&NET.conns.length&&NET.fx.length<200)NET.fx.push(a)}
 function snap(){const pi=p=>p?players.indexOf(p):-1;NET.full-=1;const full=NET.full<=0;if(full)NET.full=60;
   const P=players.map(p=>[R1(p.x),R1(p.y),R1(p.vx),R1(p.vy),R3(p.rot),R3(p.aim),R3(p.ang),p.mode,p.planet?BODIES.indexOf(p.planet):-1,R3(p.hp),R3(p.bf==null?1:p.bf),p.scrap,p.pts,p.kills,p.lives,p.out?1:0,p.place,R3(p.inv),p.thr?1:0,[p.up.sh,p.up.fp,p.up.mv],Object.keys(p.perks||{}).join(','),p.choice,p.focus,pi(p.tgt),p.score,p.charging?1:0,R3(p.charge),p.shielding?1:0,pi(p.killedBy),R3(p.fuel),R3(p.shieldE),p.aimA==null?null:R3(p.aimA),p.aimS==null?null:R1(p.aimS),pi(p.aimQ),R3(p.rgC||0),R3(p.capE||0),p.dflT>T-.4?1:0,R3(Math.max(0,(p.dflR||0)-T)),R3(Math.max(0,(p.fireU||0)-T))]);
@@ -854,7 +881,7 @@ function netRes(w){if(!NET.conns.length)return;netBroadcast(snap());netBroadcast
 async function netJoin(code){code=(code||'').trim().toUpperCase();if(NET.host||NET.guest)return;if(!/^[A-Z]{4}$/.test(code)){netMsg('Type the 4-letter room code from the host’s screen.');return}
   netMsg('Connecting to room '+code+'…');try{await loadPeer()}catch(e){netMsg('Could not load the online code. Check your internet connection.');return}
   const pr=new Peer(peerOpts());NET.peer=pr;let to=null;
-  pr.on('open',()=>{const c=pr.connect(PFX+code,{reliable:true,metadata:{name:myName()}});NET.conn=c;
+  pr.on('open',()=>{const c=pr.connect(PFX+code,{reliable:true,metadata:{name:myName(),c:myTank()}});NET.conn=c;
     to=setTimeout(()=>{if(!NET.guest){netMsg('Could not reach room '+code+'. Make sure the host is still in the lobby, then try again.');pr.destroy();NET.peer=null}},15000);
     c.on('open',()=>{clearTimeout(to);NET.lastRx=performance.now();NET.guest=true;NET.code=code;$('roomCode').textContent=code;NET.myId=pr.id;netUI();slots=[];netMsg('Connected to room <b class="code">'+code+'</b>. Waiting for the host to start. <button id="bLeave">Leave room</button>');$('bLeave').onclick=e=>{e.preventDefault();netLeave('')};renderLobby()});
     c.on('data',netGuestData);c.on('close',()=>{if(NET.guest)netLeave('The host closed the room.')})});
@@ -864,8 +891,8 @@ function localCtrl(){return matchMedia('(pointer:coarse)').matches?{type:'touch'
 function netGuestData(d){if(!d||!NET.guest)return;NET.lastRx=performance.now();
   if(d.k==='full'){netLeave(d.why);return}
   if(d.k==='wait'){netMsg('Connected to room <b class="code">'+NET.code+'</b>. A match is already running'+(d.names&&d.names.length?' ('+d.names.map(esc).join(', ')+')':'')+'. Stay on this screen: you join as soon as it ends. <button id="bLeave">Leave room</button>');$('bLeave').onclick=e=>{e.preventDefault();netLeave('')};return}
-  if(d.k==='lobby'){mode=d.mode;survLives=d.lives;slots=d.slots.map(s=>({type:s.id===NET.myId?'me':s.t,idx:0,nm:s.nm||''}));if(d.slots.some(s=>s.id===NET.myId))netMsg('Connected to room <b class="code">'+NET.code+'</b>. Waiting for the host to start. <button id="bLeave">Leave room</button>'),$('bLeave').onclick=e=>{e.preventDefault();netLeave('')};if(state!=='lobby')toLobby();else renderLobby();return}
-  if(d.k==='start'){if(d.me<0)return;mode=d.mode;survLives=d.survLives;speedI=d.speedI;slots=d.types.map((t,i)=>i===d.me?localCtrl():{type:t==='bot'?'bot':'net',idx:i});NET.me=d.me;NET.smap=new Map();NET.scm=new Map();NET.perk=null;
+  if(d.k==='lobby'){mode=d.mode;survLives=d.lives;slots=d.slots.map(s=>({type:s.id===NET.myId?'me':s.t,idx:0,nm:s.nm||'',c:s.c}));if(d.slots.some(s=>s.id===NET.myId))netMsg('Connected to room <b class="code">'+NET.code+'</b>. Waiting for the host to start. <button id="bLeave">Leave room</button>'),$('bLeave').onclick=e=>{e.preventDefault();netLeave('')};if(state!=='lobby')toLobby();else renderLobby();return}
+  if(d.k==='start'){if(d.me<0)return;mode=d.mode;survLives=d.survLives;speedI=d.speedI;slots=d.types.map((t,i)=>Object.assign(i===d.me?localCtrl():{type:t==='bot'?'bot':'net',idx:i},{c:d.cols?d.cols[i]:i}));NET.me=d.me;NET.smap=new Map();NET.scm=new Map();NET.perk=null;
     NET.go=true;start();NET.go=false;if(d.names)d.names.forEach((n,i)=>{if(players[i]&&n)players[i].name=esc(n)});follow=players[d.me]||null;resize();renderUps();renderPerk();return}
   if(d.k==='res'){if(d.xh)d.xh.forEach((h,i)=>{if(players[i])players[i].xh=h});if(state==='play'&&players[d.w])showResults(players[d.w]);return}
   if(d.k==='s'&&state==='play')applySnap(d)}
