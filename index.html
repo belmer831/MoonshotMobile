@@ -71,7 +71,7 @@ body.netg #modeRow,body.netg #mainBtns,body.netg #setBtns,body.netg #bRe,body.ne
 @media(max-width:700px){.slots{grid-template-columns:repeat(2,minmax(0,1fr))}.help{grid-template-columns:1fr}}
 
 /* ---------- lobby: title + room-first menu ---------- */
-#lobby .slot.mine{cursor:pointer}#lobby .slot.mine i{color:#ffd36b}
+#lobby .slot.mine,#lobby .slot[data-join]{cursor:pointer}#lobby .slot.open .tk{filter:brightness(0) invert(.32);opacity:.8}#lobby .slot[data-join] b{color:#ffd36b}#lobby .slot[data-join]:hover,#lobby .slot[data-join]:active{border-color:#ffd36b}#lobby .slot.mine i{color:#ffd36b}
 #pick{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(3,5,14,.82)}#pick.hide{display:none!important}
 #pick .pk{background:#121833;border:3px solid #2c3561;box-shadow:0 4px 0 #070a18;padding:14px;max-width:96vw}
 #pick .pkh{margin:0 0 10px;text-align:center;font:700 16px "Chakra Petch",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#ffd36b}
@@ -229,10 +229,15 @@ function myTank(){let c=0;try{c=parseInt(localStorage.getItem('msTank')||'0',10)
 const isLocal=s=>s&&(s.type==='touch'||s.type==='kb'||s.type==='pad'||s.type==='me');
 function freeC(want,forLocal){const u=slots.filter(s=>s.c!=null).map(s=>s.c);if(!forLocal&&!NET.guest&&!slots.some(isLocal))u.push(myTank());if(want!=null&&want>=0&&want<8&&!u.includes(want))return want;for(let c=0;c<8;c++)if(!u.includes(c))return c;for(let c=0;c<8;c++)if(!slots.some(s=>s.c===c))return c;return 0}
 function setPick(sl,c){if(!sl||c<0||c>7)return;const o=slots.find(q=>q!==sl&&q.c===c);if(o&&o.type!=='bot')return;if(o)o.c=sl.c;sl.c=c;renderLobby()}
-function pickTank(c){try{localStorage.setItem('msTank',c)}catch(_){}closePick();if(NET.guest){try{NET.conn&&NET.conn.send({k:'pick',c})}catch(_){}return}const sl=slots.find(isLocal);if(sl)setPick(sl,c);else renderLobby()}
+let pickNew=null;
+// who joins when an empty slot is tapped: first local player (touch on phones, keyboard on desktop), then keyboard player 2, then gamepads
+function nextLocal(){if(!slots.some(isLocal))return localCtrl();if(matchMedia('(pointer:coarse)').matches)return null;if(!slotFor({type:'kb',idx:1}))return{type:'kb',idx:1};return null}
+function pickTank(c){const nw=pickNew;pickNew=null;closePick();
+  if(nw&&!NET.guest){const o=slots.find(q=>q.c===c);if(o&&o.type!=='bot')return;if(o)o.c=null;nw.c=c;if(nw.type!=='kb'||nw.idx!==1)try{localStorage.setItem('msTank',c)}catch(_){}join(nw);if(o)o.c=freeC(null,true);renderLobby();return}
+  try{localStorage.setItem('msTank',c)}catch(_){}if(NET.guest){try{NET.conn&&NET.conn.send({k:'pick',c})}catch(_){}return}const sl=pickSl&&slots.includes(pickSl)?pickSl:slots.find(isLocal);if(sl)setPick(sl,c);else renderLobby()}
 function closePick(){const e=$('pick');if(e)e.classList.add('hide')}
-function openPick(){const e=$('pick'),mine=NET.guest?slots.find(s=>s.type==='me'):slots.find(isLocal),cur=mine&&mine.c!=null?mine.c:myTank();
-  e.innerHTML='<div class="pk"><p class="pkh">Choose your tank</p><div class="pkg">'+[...Array(8).keys()].map(c=>{const t=slots.find(s=>s!==mine&&s.c===c&&s.type!=='bot');
+let pickSl=null;function openPick(nw,tg){pickNew=nw||null;const e=$('pick'),mine=nw?null:tg||(NET.guest?slots.find(s=>s.type==='me'):slots.find(isLocal));pickSl=mine;const cur=mine&&mine.c!=null?mine.c:myTank();
+  e.innerHTML='<div class="pk"><p class="pkh">'+(nw&&nw.type==='kb'&&nw.idx===1?'Player 2: choose a tank (arrows + right shift)':'Choose your tank')+'</p><div class="pkg">'+[...Array(8).keys()].map(c=>{const t=slots.find(s=>s!==mine&&s.c===c&&s.type!=='bot');
     return`<button class="pkt${c===cur?' cur':''}" data-c="${c}" style="--c:${COLS[c]}"${t?' disabled':''}>${tankIcon(c)}<b style="color:${COLS[c]}">${TANK_N[c]}</b><i>${t?'taken':SPEC_N[c]}</i><span class="spec">${SPEC[c].map(k=>UPICON(k,UPS.find(u=>u[0]===k)[3])).join('')}</span></button>`}).join('')+'</div></div>';
   e.classList.remove('hide')}
 function join(ctrl){if(NET.guest)return;if(slotFor(ctrl))return;if(ctrl.c==null)ctrl.c=freeC(isLocal(ctrl)?myTank():ctrl.want,isLocal(ctrl));if(slots.length>=maxSlots()&&ctrl.type!=='bot'){const i=slots.map(s=>s.type).lastIndexOf('bot');if(i>=0)slots.splice(i,1)}if(slots.length>=maxSlots())return;slots.push(ctrl);beep(440,880,.12,'square',.05);renderLobby()}
@@ -250,7 +255,7 @@ const tap=(id,f)=>$(id).addEventListener('click',e=>{e.preventDefault();f();e.cu
 tap('bSpeed',()=>{speedI=(speedI+1)%SPEEDS.length;renderLobby()});tap('bJoin',()=>join({type:'touch',idx:0}));tap('bBot',()=>join({type:'bot',idx:Math.random()}));tap('bUnbot',()=>onKey('KeyN'));tap('bGuide',()=>onKey('KeyT'));
 tap('mDM',()=>{mode='dm';renderLobby()});tap('mLMS',()=>{mode='lms';renderLobby()});tap('mSCR',()=>{mode='scrap';renderLobby()});tap('mELM',()=>{mode='elim';renderLobby()});tap('mSRV',()=>{mode='surv';renderLobby()});tap('bLives',()=>{survLives=LIFE_OPTS[(LIFE_OPTS.indexOf(survLives)+1)%LIFE_OPTS.length];mode='surv';renderLobby()});tap('bStart',()=>quickStart('touch'));tap('bRe',start);tap('bLob',toLobby);tap('bMenu',toLobby);
 tap('bQuick',()=>quickStart('touch'));
-$('slots').addEventListener('click',e=>{if(e.target.closest('.slot[data-pick]'))openPick()});
+$('slots').addEventListener('click',e=>{const sl=e.target.closest('.slot');if(!sl)return;if(sl.dataset.pick)openPick(undefined,slots[+sl.dataset.pick]);else if(sl.dataset.join){const nw=NET.guest?null:nextLocal();openPick(nw||undefined)}});
 $('pick').addEventListener('click',e=>{const b=e.target.closest('.pkt');if(b){if(!b.disabled)pickTank(+b.dataset.c)}else if(e.target.id==='pick')closePick()});
 // Start from the lobby: join whoever pressed it (tap = touch, Enter = keyboard) if no local player is in, then fill to 6 with bots
 function quickStart(how){if(NET.guest)return;if(!slots.some(s=>s.type==='touch'||s.type==='kb'||s.type==='pad'))join(how==='touch'?{type:'touch',idx:0}:{type:'kb',idx:0});
@@ -260,13 +265,12 @@ tap('bFull',()=>{const d=document.documentElement,no=()=>{$('go').textContent='F
 const TI={};function tankIcon(i){if(!TI[i])try{const col=COLS[i],t=PX.tank(col,false),b=PX.bar(0),q=t.width/t.pw,pv=PX.piv(col),c=document.createElement('canvas');c.width=t.width-PX.OX*q+10*q;c.height=t.height;const g=c.getContext('2d'),ox=-PX.OX*q;
   g.save();g.translate(ox+(PX.OX+16+pv[0]/PX.U)*q,(15.875+pv[1]/PX.U)*q);g.rotate(-.3);g.drawImage(b,-.5*q,-2.5*q);g.restore();g.drawImage(t,ox,0);TI[i]=c.toDataURL()}catch(e){setTimeout(()=>{try{renderLobby()}catch(_){}},50);return''}return`<img class="tk" src="${TI[i]}" alt="">`}
 function renderLobby(){
-  const nP=Math.max(MATCH_N,Math.min(maxSlots(),slots.length)),used=slots.map(s=>s.c),emp=[];const ph=!NET.guest&&!slots.some(isLocal);
-  if(ph){let c=myTank();if(used.includes(c))c=freeC(c,true);emp.push(c);used.push(c)}for(let c=0;c<8;c++)if(!used.includes(c))emp.push(c);
-  const sp=c=>`<span class="spec" title="${SPEC_N[c]}">${SPEC[c].map(k=>UPICON(k,UPS.find(u=>u[0]===k)[3])).join('')}</span>`;let ei=0;
+  const nP=Math.max(MATCH_N,Math.min(maxSlots(),slots.length));
+  const sp=c=>`<span class="spec" title="${SPEC_N[c]}">${SPEC[c].map(k=>UPICON(k,UPS.find(u=>u[0]===k)[3])).join('')}</span>`;
   document.getElementById('slots').innerHTML=[...Array(nP).keys()].map(i=>{const s=slots[i];
-    if(!s){const c=emp[ei++]??i,me=ph&&ei===1;return`<div class="slot${me?' mine':''}"${me?' data-pick="1"':''}>${tankIcon(c)}<b>${me?'You':'Open'}</b><i>${me?'tap to change':'bot fills on Start'}</i>${sp(c)}</div>`}
+    if(!s){const can=NET.guest?false:!!nextLocal()||!slots.some(isLocal);return can?`<div class="slot open" data-join="1">${tankIcon(0)}<b>Tap to join</b><i>pick your tank</i></div>`:`<div class="slot open">${tankIcon(0)}<b>Open</b><i>bot fills on Start</i></div>`}
     const c=s.c??i,nm_=s.nm||(NET.host?slotName(s):''),you=s.type==='me'||(s.type!=='net'&&s.type!=='bot'&&s.type!=='host'),who=s.type==='bot'?'Bot':nm_?esc(nm_):s.type==='net'?'Online player':s.type==='host'?'Host':s.type==='pad'?'Gamepad '+(s.idx+1):'You';
-    return`<div class="slot on${you?' mine':''}"${you?' data-pick="1"':''} style="--c:${COLS[c]}">${tankIcon(c)}<b style="color:${COLS[c]}">${you?'YOU':s.type==='bot'?'BOT':who.toUpperCase()}</b><i>${you?'tap to change':s.type==='bot'?TANK_N[c]:TANK_N[c]+' · '+SPEC_N[c]}</i>${sp(c)}</div>`}).join('');
+    return`<div class="slot on${you?' mine':''}"${you?` data-pick="${i}"`:''} style="--c:${COLS[c]}">${tankIcon(c)}<b style="color:${COLS[c]}">${s.type==='kb'&&s.idx===1?'P2':you?'YOU':s.type==='bot'?'BOT':who.toUpperCase()}</b><i>${s.type==='kb'&&s.idx===1?'arrows · tap to change':you?'tap to change':s.type==='bot'?TANK_N[c]:TANK_N[c]+' · '+SPEC_N[c]}</i>${sp(c)}</div>`}).join('');
   document.getElementById('mDM').className='pill'+(mode==='dm'?' sel':'');document.getElementById('mLMS').className='pill'+(mode==='lms'?' sel':'');$('mSCR').className='pill'+(mode==='scrap'?' sel':'');$('mELM').className='pill'+(mode==='elim'?' sel':'');$('mSRV').className='pill'+(mode==='surv'?' sel':'');$('mSRV').textContent='Survivor, '+survLives+(survLives>1?' lives':' life');$('livesS').textContent=survLives;
   document.getElementById('guideS').textContent=guide?'on':'off';$('speedS').textContent=SPEED_N[speedI];
   $('bJoin').disabled=!!slotFor({type:'touch',idx:0});$('bStart').disabled=false;
