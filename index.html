@@ -701,7 +701,8 @@ function hud(){const sm=W<700,pw=sm?66:90,gap=(W-pw*4)/5,ml=players.some(p=>p.ct
     X.fillText(p.name+' '+(IO()?'Lv'+lvl(p):mode==='dm'?p.score:'♥'.repeat(Math.max(0,p.lives))),x,y+12);
     const bx=al==='left'?x:x-pw;if(IO()){if(p.out){X.globalAlpha=1;return}bar(bx,y+17,pw,p.mode==='dead'?0:shF(p),'#7dff8a',3);bar(bx,y+22,pw,p.bf==null?1:p.bf,'#ffb347',3);const li=lvlInfo(p.scrap);bar(bx,y+27,pw,li.max?1:li.cur/li.need,'#c9a7ff',3)}
     else{bar(bx,y+17,pw,p.fuel,'#ffb347',3);bar(bx,y+22,pw,p.shieldE,'#7fd4ff',3)}X.globalAlpha=1});
-  if(IO()&&meH){X.textAlign='center';X.font='700 '+(sm?15:17)+'px "Chakra Petch",sans-serif';X.fillStyle='#e9eefc';X.fillText('Score '+meH.pts,W/2,20);
+  if(IO()&&meH){X.textAlign='center';X.font='700 '+(sm?15:17)+'px "Chakra Petch",sans-serif';X.fillStyle='#e9eefc';{const rk=1+players.filter(q=>q!==meH&&q.pts>meH.pts).length,ord=rk+(rk%100>10&&rk%100<14?'th':['th','st','nd','rd'][rk%10]||'th'),t1='Score '+meH.pts,t2='   '+ord+' / '+players.length,w1=X.measureText(t1).width,w2=X.measureText(t2).width,x0=W/2-(w1+w2)/2;
+      X.textAlign='left';X.fillText(t1,x0,20);X.fillStyle=rk===1?'#ffcf4a':'#b9c3e6';X.fillText(t2,x0+w1,20);X.textAlign='center'}
     X.font='12px "Chakra Petch",sans-serif';X.fillStyle='#8d97b8';const alive=players.filter(q=>!q.out).length;
     let sub=LIVES_IO()?(mode==='surv'?(meH.lives>5?'♥×'+meH.lives:'♥'.repeat(Math.max(0,meH.lives)))+'   ':'')+alive+' players left':meH.kills+' kills';if(meH.out)sub='Eliminated #'+meH.place+(cam.spec?' · watching '+cam.spec.name:'');X.fillText(sub,W/2,36)}
   if(IO()&&!(meH&&meH.out)){const me=follow||players.find(p=>p.ctrl.type!=='bot');if(me){const li=lvlInfo(me.scrap),f=li.max?1:li.cur/li.need,bx=46,by=21,bw=Math.min(96,W*.24);
