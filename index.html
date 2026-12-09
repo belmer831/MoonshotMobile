@@ -859,6 +859,9 @@ function myName(){let n='';try{n=localStorage.getItem('msName')||''}catch(_){}if
 function showName(){$('netName').innerHTML='You are <b>'+myName()+'</b>'+(NET.host||NET.guest?'':'<button id="bReName">New name</button>');const b=$('bReName');if(b)b.onclick=e=>{e.preventDefault();try{localStorage.removeItem('msName')}catch(_){}showName()}}
 function loadPeer(){return new Promise((ok,no)=>{if(window.Peer)return ok();const srcs=['peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js'];
   const tryN=i=>{if(i>=srcs.length)return no(new Error('load'));const s=document.createElement('script');s.src=srcs[i];s.onload=()=>window.Peer?ok():tryN(i+1);s.onerror=()=>tryN(i+1);document.head.appendChild(s)};tryN(0)})}
+async function turnCreds(){try{const user=(Math.floor(Date.now()/1000)+86400)+':moonshot',k=await crypto.subtle.importKey('raw',new TextEncoder().encode('openrelayprojectsecret'),{name:'HMAC',hash:'SHA-1'},false,['sign']),sig=await crypto.subtle.sign('HMAC',k,new TextEncoder().encode(user));
+  const H='staticauth.openrelay.metered.ca';return[{urls:['turn:'+H+':80','turn:'+H+':80?transport=tcp','turn:'+H+':443','turns:'+H+':443?transport=tcp'],username:user,credential:btoa(String.fromCharCode(...new Uint8Array(sig)))}]}catch(_){return[]}}
+async function peerOptsA(){const o=peerOpts();if(!new URLSearchParams(location.search).get('peer'))o.config.iceServers.push(...await turnCreds());return o}
 function peerOpts(){const o={debug:1,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]}};
   const q=new URLSearchParams(location.search).get('peer');if(q){const[h,pt]=q.split(':');Object.assign(o,{host:h,port:+pt||9000,path:'/',secure:false})}return o}
 function newCode(){const A='ABCDEFGHJKMNPQRSTUVWXYZ';let c='';for(let i=0;i<4;i++)c+=A[Math.random()*A.length|0];return c}
@@ -866,8 +869,8 @@ function netUI(){showName();document.body.classList.toggle('netg',NET.guest);doc
 function netBroadcast(m){for(const c of NET.conns)if(c.open)try{c.send(m)}catch(_){}}
 // host
 async function netHost(){if(NET.host||NET.guest)return;netMsg('Opening an online room…');try{await loadPeer()}catch(e){netMsg('Could not load the online code. Check your internet connection.');return}
-  let pref='';try{pref=localStorage.getItem('msRoom')||''}catch(_){}
-  const open=n=>{const code=n<4&&/^[A-Z]{4}$/.test(pref)?pref:newCode(),pr=new Peer(PFX+code,peerOpts());
+  const po=await peerOptsA();let pref='';try{pref=localStorage.getItem('msRoom')||''}catch(_){}
+  const open=n=>{const code=n<4&&/^[A-Z]{4}$/.test(pref)?pref:newCode(),pr=new Peer(PFX+code,po);
     pr.on('open',()=>{try{localStorage.setItem('msRoom',code)}catch(_){}NET.peer=pr;NET.host=true;NET.code=code;netUI();if(!slots.some(isLocal))join(localCtrl());hostInfo();renderLobby()});
     pr.on('error',e=>{if(e.type==='unavailable-id'&&n<8){pr.destroy();setTimeout(()=>open(n+1),n<3?1500:0)}else if(e.type!=='peer-unavailable')netMsg('Online problem: '+e.type+'. Reload to try again.')});
     pr.on('disconnected',()=>{if(!pr.destroyed)try{pr.reconnect()}catch(_){}});
@@ -906,9 +909,9 @@ function netRes(w){if(!NET.conns.length)return;netBroadcast(snap());netBroadcast
 // guest
 async function netJoin(code){code=(code||'').trim().toUpperCase();if(NET.host||NET.guest)return;if(!/^[A-Z]{4}$/.test(code)){netMsg('Type the 4-letter room code from the host’s screen.');return}
   netMsg('Connecting to room '+code+'…');try{await loadPeer()}catch(e){netMsg('Could not load the online code. Check your internet connection.');return}
-  const pr=new Peer(peerOpts());NET.peer=pr;let to=null;
+  const pr=new Peer(await peerOptsA());NET.peer=pr;let to=null;
   pr.on('open',()=>{const c=pr.connect(PFX+code,{reliable:true,metadata:{name:myName(),c:myTank()}});NET.conn=c;
-    to=setTimeout(()=>{if(!NET.guest){netMsg('Could not reach room '+code+'. Make sure the host is still in the lobby, then try again.');pr.destroy();NET.peer=null}},15000);
+    to=setTimeout(()=>{if(!NET.guest){let st='';try{st=c.peerConnection?c.peerConnection.iceConnectionState:'no answer'}catch(_){}netMsg('Could not reach room '+code+' ('+(st||'no answer')+'). Make sure the host has the room open on screen, then tap Join again. If it keeps failing, put both phones on the same Wi-Fi.');pr.destroy();NET.peer=null}},25000);
     c.on('open',()=>{clearTimeout(to);NET.lastRx=performance.now();NET.guest=true;NET.code=code;$('roomCode').textContent=code;NET.myId=pr.id;netUI();slots=[];netMsg('Connected to room <b class="code">'+code+'</b>. Waiting for the host to start. <button id="bLeave">Leave room</button>');$('bLeave').onclick=e=>{e.preventDefault();netLeave('')};renderLobby()});
     c.on('data',netGuestData);c.on('close',()=>{if(NET.guest)netLeave('The host closed the room.')})});
   pr.on('error',e=>{clearTimeout(to);if(NET.guest)return;netMsg(e.type==='peer-unavailable'?'No room called '+code+'. Check the code on the host’s screen.':'Online problem: '+e.type+'. Try again.');try{pr.destroy()}catch(_){}NET.peer=null})}
