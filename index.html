@@ -111,12 +111,78 @@ body.netg .joinf,body.netg #bStart,body.netg #bHost,body.neth .joinf{display:non
 #title .parade{display:flex;justify-content:center;gap:clamp(6px,2vw,16px);margin-bottom:26px}#title .parade img{height:clamp(30px,9vh,48px);image-rendering:pixelated}
 #title #bPlay{font-size:24px;min-height:62px;padding:10px 44px}
 @media (max-height:520px){#lobby .lob{gap:8px}#lobby .slot{padding-top:6px}#lobby .slot .tk{height:30px;margin-bottom:3px}#lobby #bStart{min-height:56px;font-size:22px}}
+
+/* ---------- launch polish (Dec 9): panel, safe areas, portrait layout ---------- */
+#lobby,#title,#results{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+#lobby .lob{width:min(880px,100%);padding:16px 18px 18px;gap:14px;background:linear-gradient(rgba(16,21,46,.92),rgba(9,12,28,.94));border:3px solid #1a1420;border-radius:6px;box-shadow:inset 0 0 0 2px #262e55,inset 0 3px 0 2px rgba(255,255,255,.04),0 6px 0 #05060f,0 24px 60px rgba(0,0,0,.55)}
+#lobby .ltop{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px 16px}
+#lobby h1{font-size:30px;line-height:1;white-space:nowrap}
+#lobby #netName{margin:0;justify-self:end;white-space:nowrap;display:flex;align-items:center;gap:8px}
+#lobby .room{min-height:58px;padding:6px 6px 6px 14px;box-shadow:inset 0 0 0 2px #1f2648,0 3px 0 #0a0c18}
+.room .rc{display:flex;flex-direction:column;justify-content:center;gap:2px;flex:1;min-width:0}
+.room .lab{line-height:1;white-space:nowrap}
+.room #roomCode{font-size:24px;line-height:1;letter-spacing:.24em;min-width:0}
+.room #roomCode:empty{display:none}.room .rhint{font-size:13px;color:#aab3d4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.room #roomCode:not(:empty)+.rhint{display:none}
+#lobby .room button{flex:none;min-height:42px;padding:4px 14px}
+#lobby .slots{grid-template-columns:repeat(6,minmax(0,1fr))}
+#lobby .slot{padding:10px 6px 28px;border-color:#283056}
+#lobby .slot .tk{max-width:100%;object-fit:contain}
+#lobby .slot b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#lobby .slot[data-join]{border:2px dashed #ffd36b;background:rgba(255,207,74,.07);animation:joinPulse 1.6s ease-in-out infinite}
+#lobby .slot[data-join] .tk{opacity:.55;filter:brightness(0) invert(.75) sepia(1) saturate(3) hue-rotate(5deg)}
+@keyframes joinPulse{50%{background:rgba(255,207,74,.16);box-shadow:0 0 16px rgba(255,207,74,.18)}}
+#lobby .slot.open:not([data-join]) b{color:#454d70}#lobby .slot.open:not([data-join]) i{color:#4f5677}
+#lobby #netS{text-align:center;color:#c6cde6}#lobby #netS button{min-height:34px;padding:2px 10px;font-size:12px;margin:6px 0 0}
+#lobby .lbot{gap:12px;padding-top:12px;border-top:2px solid #1c2344}
+#lobby .joinf{gap:8px}
+#lobby #bStart{min-width:240px}
+#pick{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+#pick .pk{width:min(620px,100%);max-width:none;max-height:100%;overflow:auto;border:3px solid #1a1420;border-radius:6px;box-shadow:inset 0 0 0 2px #2c3561,0 6px 0 #05060f}
+#pick .pkh{position:relative;padding:0 40px}
+#pick .pkx{position:absolute;right:-4px;top:50%;transform:translateY(-50%);min-height:0;width:34px;height:34px;padding:0;border-radius:4px;border:2px solid #1a1420;background:#232946;color:#aab3d4;font-size:14px;line-height:1;cursor:pointer}
+#pick .pkg{grid-template-columns:repeat(4,minmax(0,1fr))}
+#pick .pkt{border-radius:4px}#pick .pkt img{max-width:100%}#pick .pkt b{white-space:nowrap;letter-spacing:.04em}#pick .pkt i{line-height:1.2;text-align:center}
+#title .ttl{width:100%}#title .parade img{height:clamp(26px,min(9vh,9vw),48px)}
+#title .parade img{animation:bob 2.4s ease-in-out infinite}#title .parade img:nth-child(2n){animation-delay:-1.2s}#title .parade img:nth-child(3n){animation-delay:-.6s}
+@keyframes bob{50%{transform:translateY(-4px)}}
+#title #bPlay{animation:playGlow 1.8s ease-in-out infinite}
+@keyframes playGlow{50%{filter:brightness(1.08);box-shadow:inset 0 2px 0 rgba(255,255,255,.45),inset 0 -5px 0 #c8901c,0 4px 0 #0a0c18,0 0 28px rgba(255,207,74,.35)}}
+@media (prefers-reduced-motion:reduce){#title .parade img,#title #bPlay,#lobby .slot[data-join]{animation:none}}
+/* portrait phones: stacked, centred, full-width actions */
+@media (max-width:640px){
+ #lobby .lob{width:min(520px,100%);padding:14px 14px 16px;gap:12px}
+ #lobby .ltop{grid-template-columns:minmax(0,1fr) auto;gap:10px}
+ #lobby h1{font-size:28px}
+ #lobby #netName{font-size:12px;flex-direction:column;align-items:flex-end;gap:4px}
+ #lobby #netName button{min-height:24px;padding:1px 8px;font-size:11px}
+ #lobby .room{grid-column:1/-1;grid-row:2}
+ #lobby .slots{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #lobby .lbot{flex-direction:column;align-items:stretch}
+ #lobby .joinf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px}#lobby .joinf .lab{grid-column:1/-1}
+ #lobby #netCode{width:100%}
+ #lobby #bStart{width:100%;min-width:0}
+ #pick .pk{padding:12px}#pick .pkh{font-size:14px}#pick .pkg{gap:6px}#pick .pkt{padding:6px 3px 22px}#pick .pkt b{font-size:12px}#pick .pkt i{font-size:10px}
+}
+@media (max-width:360px){#lobby .lob{padding:12px 10px 14px}#lobby h1{font-size:24px}#lobby .room #roomCode{font-size:20px}#lobby .room button{padding:4px 10px;font-size:12px}#lobby .slot{padding:8px 4px 26px}#lobby .slot b{font-size:12px}#lobby .slot i{font-size:10px}#lobby .slot .tk{height:32px}}
+@media (min-width:641px) and (max-width:900px){#lobby #netName{font-size:12px;flex-direction:column;align-items:flex-end;gap:4px}#lobby #netName button{min-height:24px;padding:1px 8px;font-size:11px}#lobby .ltop{gap:10px 12px}.room .rc{min-width:7.5em}}
+@media (max-width:640px) and (max-height:700px){#lobby .lob{gap:10px}#lobby .slot .tk{height:30px;margin-bottom:3px}#lobby .slot{padding-top:7px}#lobby .lbot{padding-top:10px}#lobby #bStart{min-height:54px;font-size:22px}#lobby #netCode,#lobby #bNetJoin{min-height:44px}}
+@media (max-width:380px){#pick .pkt b{font-size:10.5px;letter-spacing:0}#pick .pkt i{font-size:9px;letter-spacing:0}#pick .pkt img{width:52px}#pick .pk{padding:10px 8px}}
+/* short landscape phones */
+@media (max-height:520px) and (min-width:641px){
+ #lobby .lob{padding:10px 14px 12px;gap:8px}
+ #lobby h1{font-size:26px}
+ #lobby .room{min-height:50px}
+ #lobby .slot{padding:6px 4px 24px}#lobby .slot .tk{height:30px;margin-bottom:3px}
+ #lobby .lbot{padding-top:8px}
+ #lobby #bStart{min-height:52px;font-size:22px}#lobby #netCode,#lobby #bNetJoin{min-height:44px}
+ #title p{margin:6px 0 14px}#title .parade{margin-bottom:16px}#title h1{font-size:clamp(44px,16vh,88px)}
+}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div class="ov" id="lobby"><div class="lob">
-  <div class="ltop"><h1>MOONSHOT</h1><div class="room" id="roomBox"><span class="lab">Your room</span><b id="roomCode">····</b><button id="bHost">Invite friends</button><button id="bShare" class="hide">Share link</button></div><span id="netName"></span></div>
+  <div class="ltop"><h1>MOONSHOT</h1><div class="room" id="roomBox"><div class="rc"><span class="lab">Your room</span><b id="roomCode"></b><span class="rhint">Play with friends online</span></div><button id="bHost">Invite friends</button><button id="bShare" class="hide">Share link</button></div><span id="netName"></span></div>
   <div class="slots" id="slots"></div><div id="pick" class="hide"></div>
   <p id="netS"></p>
   <div class="lbot"><div class="joinf"><span class="lab">Join a friend</span><input id="netCode" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Room code"><button id="bNetJoin">Join</button></div><button class="pri" id="bStart">Start</button></div>
@@ -239,7 +305,7 @@ function pickTank(c){const nw=pickNew;pickNew=null;closePick();
   try{localStorage.setItem('msTank',c)}catch(_){}if(NET.guest){try{NET.conn&&NET.conn.send({k:'pick',c})}catch(_){}return}const sl=pickSl&&slots.includes(pickSl)?pickSl:slots.find(isLocal);if(sl)setPick(sl,c);else renderLobby()}
 function closePick(){const e=$('pick');if(e)e.classList.add('hide')}
 let pickSl=null;function openPick(nw,tg){pickNew=nw||null;const e=$('pick'),mine=nw?null:tg||(NET.guest?slots.find(s=>s.type==='me'):slots.find(isLocal));pickSl=mine;const cur=mine&&mine.c!=null?mine.c:myTank();
-  e.innerHTML='<div class="pk"><p class="pkh">'+(nw&&nw.type==='kb'&&nw.idx===1?'Player 2: choose a tank (arrows + right shift)':'Choose your tank')+'</p><div class="pkg">'+[...Array(8).keys()].map(c=>{const t=slots.find(s=>s!==mine&&s.c===c&&s.type!=='bot');
+  e.innerHTML='<div class="pk"><p class="pkh">'+(nw&&nw.type==='kb'&&nw.idx===1?'Player 2: choose a tank (arrows + right shift)':'Choose your tank')+'<button class="pkx" aria-label="Close">✕</button></p><div class="pkg">'+[...Array(8).keys()].map(c=>{const t=slots.find(s=>s!==mine&&s.c===c&&s.type!=='bot');
     return`<button class="pkt${c===cur?' cur':''}" data-c="${c}" style="--c:${COLS[c]}"${t?' disabled':''}>${tankIcon(c)}<b style="color:${COLS[c]}">${TANK_N[c]}</b><i>${t?'taken':SPEC_N[c]}</i><span class="spec">${SPEC[c].map(k=>UPICON(k,UPS.find(u=>u[0]===k)[3])).join('')}</span></button>`}).join('')+'</div></div>';
   e.classList.remove('hide')}
 function join(ctrl){if(NET.guest)return;if(slotFor(ctrl))return;if(ctrl.c==null)ctrl.c=freeC(isLocal(ctrl)?myTank():ctrl.want,isLocal(ctrl));if(slots.length>=maxSlots()&&ctrl.type!=='bot'){const i=slots.map(s=>s.type).lastIndexOf('bot');if(i>=0)slots.splice(i,1)}if(slots.length>=maxSlots())return;slots.push(ctrl);beep(440,880,.12,'square',.05);renderLobby()}
@@ -258,7 +324,7 @@ tap('bSpeed',()=>{speedI=(speedI+1)%SPEEDS.length;renderLobby()});tap('bJoin',()
 tap('mDM',()=>{mode='dm';renderLobby()});tap('mLMS',()=>{mode='lms';renderLobby()});tap('mSCR',()=>{mode='scrap';renderLobby()});tap('mELM',()=>{mode='elim';renderLobby()});tap('mSRV',()=>{mode='surv';renderLobby()});tap('bLives',()=>{survLives=LIFE_OPTS[(LIFE_OPTS.indexOf(survLives)+1)%LIFE_OPTS.length];mode='surv';renderLobby()});tap('bStart',()=>quickStart('touch'));tap('bRe',start);tap('bLob',toLobby);tap('bMenu',toLobby);
 tap('bQuick',()=>quickStart('touch'));
 $('slots').addEventListener('click',e=>{const sl=e.target.closest('.slot');if(!sl)return;if(sl.dataset.pick)openPick(undefined,slots[+sl.dataset.pick]);else if(sl.dataset.join){const nw=NET.guest?null:nextLocal();openPick(nw||undefined)}});
-$('pick').addEventListener('click',e=>{const b=e.target.closest('.pkt');if(b){if(!b.disabled)pickTank(+b.dataset.c)}else if(e.target.id==='pick')closePick()});
+$('pick').addEventListener('click',e=>{const b=e.target.closest('.pkt');if(b){if(!b.disabled)pickTank(+b.dataset.c)}else if(e.target.id==='pick'||e.target.closest('.pkx')){pickNew=null;closePick()}});
 // Start from the lobby: join whoever pressed it (tap = touch, Enter = keyboard) if no local player is in, then fill to 6 with bots
 function quickStart(how){if(NET.guest)return;if(!slots.some(s=>s.type==='touch'||s.type==='kb'||s.type==='pad'))join(how==='touch'?{type:'touch',idx:0}:{type:'kb',idx:0});
   while(slots.length<MATCH_N){const n=slots.length;join({type:'bot',idx:Math.random(),auto:1});if(slots.length===n)break}start()}
@@ -270,7 +336,7 @@ function renderLobby(){
   const nP=Math.max(MATCH_N,Math.min(maxSlots(),slots.length));
   const sp=c=>`<span class="spec" title="${SPEC_N[c]}">${SPEC[c].map(k=>UPICON(k,UPS.find(u=>u[0]===k)[3])).join('')}</span>`;
   document.getElementById('slots').innerHTML=[...Array(nP).keys()].map(i=>{const s=slots[i];
-    if(!s){const can=NET.guest?false:!!nextLocal()||!slots.some(isLocal);return can?`<div class="slot open" data-join="1">${tankIcon(0)}<b>Tap to join</b><i>pick your tank</i></div>`:`<div class="slot open">${tankIcon(0)}<b>Open</b><i>bot fills on Start</i></div>`}
+    if(!s){const can=i===slots.length&&(NET.guest?false:!!nextLocal()||!slots.some(isLocal));return can?`<div class="slot open" data-join="1">${tankIcon(0)}<b>Tap to join</b><i>pick your tank</i></div>`:`<div class="slot open">${tankIcon(0)}<b>Open</b><i>bot fills</i></div>`}
     const c=s.c??i,nm_=s.nm||(NET.host?slotName(s):''),you=s.type==='me'||(s.type!=='net'&&s.type!=='bot'&&s.type!=='host'),who=s.type==='bot'?'Bot':nm_?esc(nm_):s.type==='net'?'Online player':s.type==='host'?'Host':s.type==='pad'?'Gamepad '+(s.idx+1):'You';
     return`<div class="slot on${you?' mine':''}"${you?` data-pick="${i}"`:''} style="--c:${COLS[c]}">${tankIcon(c)}<b style="color:${COLS[c]}">${s.type==='kb'&&s.idx===1?'P2':you?'YOU':s.type==='bot'?'BOT':who.toUpperCase()}</b><i>${s.type==='kb'&&s.idx===1?'arrows · tap to change':you?'tap to change':s.type==='bot'?TANK_N[c]:TANK_N[c]+' · '+SPEC_N[c]}</i>${sp(c)}</div>`}).join('');
   document.getElementById('mDM').className='pill'+(mode==='dm'?' sel':'');document.getElementById('mLMS').className='pill'+(mode==='lms'?' sel':'');$('mSCR').className='pill'+(mode==='scrap'?' sel':'');$('mELM').className='pill'+(mode==='elim'?' sel':'');$('mSRV').className='pill'+(mode==='surv'?' sel':'');$('mSRV').textContent='Survivor, '+survLives+(survLives>1?' lives':' life');$('livesS').textContent=survLives;
@@ -960,7 +1026,7 @@ async function netJoin(code){code=(code||'').trim().toUpperCase();if(NET.host||N
     c.on('error',e=>viaRelay(e&&e.type||'error'));
     c.on('data',netGuestData);c.on('close',()=>{if(NET.guest&&!NET.mq)netLeave('The host closed the room.');else if(!NET.guest)viaRelay('closed')})});
   pr.on('error',e=>{if(NET.guest)return;if(e.type==='peer-unavailable'){clearTimeout(to);NET.joining=false;netMsg('No room called '+code+'. Check the code on the host’s screen.');try{pr.destroy()}catch(_){}NET.peer=null}else viaRelay(e.type)})}
-function netLeave(msg){NET.joining=false;if(NET.mq){try{NET.conn&&NET.conn.send({k:'bye'})}catch(_){}const m=NET.mq;NET.mq=null;setTimeout(()=>m.close(),200)}$('roomCode').textContent='····';$('bHost').classList.remove('hide');$('bShare').classList.add('hide');const pr=NET.peer;NET.guest=false;NET.conn=null;NET.peer=null;netUI();try{pr&&pr.destroy()}catch(_){}slots=[];toLobby();netMsg(msg)}
+function netLeave(msg){NET.joining=false;if(NET.mq){try{NET.conn&&NET.conn.send({k:'bye'})}catch(_){}const m=NET.mq;NET.mq=null;setTimeout(()=>m.close(),200)}$('roomCode').textContent='';$('bHost').classList.remove('hide');$('bShare').classList.add('hide');const pr=NET.peer;NET.guest=false;NET.conn=null;NET.peer=null;netUI();try{pr&&pr.destroy()}catch(_){}slots=[];toLobby();netMsg(msg)}
 function localCtrl(){return matchMedia('(pointer:coarse)').matches?{type:'touch',idx:0}:{type:'kb',idx:0}}
 function netGuestData(d){if(!d||!NET.guest)return;NET.lastRx=performance.now();
   if(d.k==='full'){netLeave(d.why);return}
