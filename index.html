@@ -871,15 +871,16 @@ function netBroadcast(m){for(const c of NET.conns)if(c.open)try{c.send(m)}catch(
 async function netHost(){if(NET.host||NET.guest)return;netMsg('Opening an online room…');try{await loadPeer()}catch(e){netMsg('Could not load the online code. Check your internet connection.');return}
   const po=await peerOptsA();let pref='';try{pref=localStorage.getItem('msRoom')||''}catch(_){}
   const open=n=>{const code=n<4&&/^[A-Z]{4}$/.test(pref)?pref:newCode(),pr=new Peer(PFX+code,po);
-    pr.on('open',()=>{try{localStorage.setItem('msRoom',code)}catch(_){}NET.peer=pr;NET.host=true;NET.code=code;netUI();if(!slots.some(isLocal))join(localCtrl());hostInfo();renderLobby()});
+    pr.on('open',()=>{try{localStorage.setItem('msRoom',code)}catch(_){}NET.peer=pr;NET.host=true;NET.code=code;netUI();relayHost(code);if(!slots.some(isLocal))join(localCtrl());hostInfo();renderLobby()});
     pr.on('error',e=>{if(e.type==='unavailable-id'&&n<8){pr.destroy();setTimeout(()=>open(n+1),n<3?1500:0)}else if(e.type!=='peer-unavailable')netMsg('Online problem: '+e.type+'. Reload to try again.')});
     pr.on('disconnected',()=>{if(!pr.destroyed)try{pr.reconnect()}catch(_){}});
-    pr.on('connection',c=>{c.on('open',()=>{c.nm=esc((c.metadata&&c.metadata.name)||'')||'Player';c.want=c.metadata&&c.metadata.c!=null?c.metadata.c|0:null;
+    pr.on('connection',c=>hostConn(c))};
+  open(0)}
+function hostConn(c){c.on('open',()=>{c.nm=esc((c.metadata&&c.metadata.name)||'')||'Player';c.want=c.metadata&&c.metadata.c!=null?c.metadata.c|0:null;
         if(state!=='lobby'){NET.wait.push(c);try{c.send({k:'wait',names:players.filter(p=>p.ctrl.type!=='bot').map(p=>p.name)})}catch(_){}hostInfo();return}
         if(slots.filter(s=>s.type!=='bot').length>=maxSlots()){try{c.send({k:'full',why:'That room is full.'})}catch(_){}setTimeout(()=>c.close(),800);return}
         NET.conns.push(c);join({type:'net',idx:c.peer,nm:c.nm,want:c.want});hostInfo();netLobby()});
-      c.lastRx=performance.now();c.on('data',d=>{c.lastRx=performance.now();if(d&&d.k==='in')NET.inp[c.peer]=d.v;else if(d&&d.k==='pick'&&state==='lobby'){const sl=slots.find(s=>s.type==='net'&&s.idx===c.peer);if(sl)setPick(sl,d.c|0)}});c.on('close',()=>netDrop(c));c.on('error',()=>netDrop(c))})};
-  open(0)}
+      c.lastRx=performance.now();c.on('data',d=>{c.lastRx=performance.now();if(d&&d.k==='in')NET.inp[c.peer]=d.v;else if(d&&d.k==='pick'&&state==='lobby'){const sl=slots.find(s=>s.type==='net'&&s.idx===c.peer);if(sl)setPick(sl,d.c|0)}});c.on('close',()=>netDrop(c));c.on('error',()=>netDrop(c))}
 function hostInfo(){const link=location.origin+location.pathname+'?join='+NET.code,n=NET.conns.length,wn=NET.wait.map(c=>c.nm).join(', ');
   $('roomCode').textContent=NET.code;$('bHost').classList.add('hide');$('bShare').classList.remove('hide');
   netMsg(n?'':'<span class="dim">Friends open the link or type <b class="code">'+NET.code+'</b>.</span>'+(wn?' Joins next match: <b>'+wn+'</b>':''));
@@ -906,16 +907,58 @@ function snap(){const pi=p=>p?players.indexOf(p):-1;NET.full-=1;const full=NET.f
   const m={k:'s',T:R3(T),t0:R3(xhT0),P,S,sc,fx:NET.fx};NET.fx=[];return m}
 function netHostTick(dt){if(!NET.conns.length)return;NET.acc+=dt;if(NET.acc<.05)return;NET.acc=0;netBroadcast(snap())}
 function netRes(w){if(!NET.conns.length)return;netBroadcast(snap());netBroadcast({k:'res',w:players.indexOf(w),xh:players.map(p=>(p.xh||[]).map(([t,x])=>[R1(t),x]))})}
+// ---- relay fallback: tiny MQTT-over-WebSocket client on public brokers (no account) ----
+const QP=new URLSearchParams(location.search),BROKERS=QP.get('mqtt')?[QP.get('mqtt')]:['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'],RT=code=>'moonshot-io-v1/'+code;
+function mqttConnect(url,onMsg){return new Promise((ok,no)=>{let ws,done=false,buf=new Uint8Array(0),ping=null;const enc=new TextEncoder(),dec=new TextDecoder();
+  const fail=e=>{if(!done){done=true;no(e)}};const tm=setTimeout(()=>{fail(new Error('timeout'));try{ws.close()}catch(_){}},7000);
+  try{ws=new WebSocket(url,['mqtt'])}catch(e){clearTimeout(tm);return fail(e)}ws.binaryType='arraybuffer';
+  const vlen=n=>{const o=[];do{let d=n%128;n=Math.floor(n/128);if(n>0)d|=128;o.push(d)}while(n>0);return o};
+  const s16=b=>[b.length>>8,b.length&255];
+  const pkt=(h,parts)=>{let L=0;for(const p of parts)L+=p.length;const v=vlen(L),a=new Uint8Array(1+v.length+L);a[0]=h;a.set(v,1);let o=1+v.length;for(const p of parts){a.set(p,o);o+=p.length}return a};
+  const cl={open:false,onclose:null,pub(t,s){if(ws.readyState!==1)return;const tb=enc.encode(t);ws.send(pkt(0x30,[Uint8Array.from(s16(tb)),tb,enc.encode(s)]))},
+    sub(t){const tb=enc.encode(t);ws.send(pkt(0x82,[Uint8Array.from([0,1]),Uint8Array.from(s16(tb)),tb,Uint8Array.from([0])]))},
+    close(){clearInterval(ping);try{ws.close()}catch(_){}}};
+  ws.onopen=()=>{const id=enc.encode('ms'+Math.random().toString(36).slice(2,12)),proto=enc.encode('MQTT');ws.send(pkt(0x10,[Uint8Array.from(s16(proto)),proto,Uint8Array.from([4,2,0,60]),Uint8Array.from(s16(id)),id]))};
+  ws.onerror=()=>fail(new Error('ws'));ws.onclose=()=>{clearInterval(ping);cl.open=false;fail(new Error('closed'));if(cl.onclose)cl.onclose()};
+  ws.onmessage=ev=>{const n=new Uint8Array(ev.data),b=new Uint8Array(buf.length+n.length);b.set(buf);b.set(n,buf.length);buf=b;
+    for(;;){if(buf.length<2)break;let L=0,m=1,i=1,d;do{if(i>=buf.length)return;d=buf[i++];L+=(d&127)*m;m*=128}while(d&128);if(buf.length<i+L)break;
+      const h=buf[0],body=buf.subarray(i,i+L);buf=buf.slice(i+L);const ty=h>>4;
+      if(ty===2){clearTimeout(tm);if(body[1]===0){done=true;cl.open=true;ping=setInterval(()=>{if(ws.readyState===1)ws.send(Uint8Array.from([0xC0,0]))},25000);ok(cl)}else fail(new Error('refused'))}
+      else if(ty===3){const tl=(body[0]<<8)|body[1];let o=2+tl;if((h>>1)&3)o+=2;try{onMsg(dec.decode(body.subarray(2,2+tl)),dec.decode(body.subarray(o)))}catch(_){}}}}})}
+function fakeConn(peer,metadata,sendFn){const H={};return{peer,metadata,open:true,relay:1,send:sendFn,on(e,f){(H[e]=H[e]||[]).push(f)},emit(e,a){(H[e]||[]).slice().forEach(f=>f(a))},close(){if(!this.open)return;this.open=false;this.emit('close')}}}
+// host: listen on every broker that answers
+function relayHost(code){NET.mqs=NET.mqs||[];const rc={};
+  for(const url of BROKERS)mqttConnect(url,(t,s)=>{let m;try{m=JSON.parse(s)}catch(_){return}if(!m||typeof m.id!=='string')return;let c=rc[m.id];
+      if(m.t==='hello'){if(c&&c.open)return;const cl=NET.mqs.find(x=>x.url===url);if(!cl)return;
+        c=rc[m.id]=fakeConn(m.id,{name:m.name,c:m.c},d=>cl.pub(RT(code)+'/g/'+m.id,JSON.stringify({d})));cl.pub(RT(code)+'/g/'+m.id,JSON.stringify({ok:1}));hostConn(c);c.emit('open')}
+      else if(!c)return;else if(m.t==='d'){if(m.d&&m.d.k==='bye')c.close();else c.emit('data',m.d)}else if(m.t==='bye')c.close()})
+    .then(cl=>{cl.url=url;NET.mqs.push(cl);cl.sub(RT(code)+'/h')}).catch(()=>{})}
+// guest: try each broker until the host answers
+async function relayJoin(code){if(NET.guest)return false;const id='r'+Math.random().toString(36).slice(2,10);
+  for(const url of BROKERS){let gc=null,okd=null;const got=new Promise(r=>okd=r);let cl;
+    try{cl=await mqttConnect(url,(t,s)=>{let m;try{m=JSON.parse(s)}catch(_){return}if(m.ok)okd(true);else if(m.d!==undefined&&gc)gc.emit('data',m.d)})}catch(_){continue}
+    cl.sub(RT(code)+'/g/'+id);gc=fakeConn(id,null,d=>cl.pub(RT(code)+'/h',JSON.stringify({t:'d',id,d})));
+    const hello=()=>cl.pub(RT(code)+'/h',JSON.stringify({t:'hello',id,name:myName(),c:myTank()}));setTimeout(hello,300);const rh=setInterval(hello,2500);
+    const r=await Promise.race([got,new Promise(r=>setTimeout(()=>r(false),9000))]);clearInterval(rh);
+    if(!r||NET.guest){cl.close();if(NET.guest)return true;continue}
+    cl.onclose=()=>gc.close();NET.mq=cl;NET.conn=gc;gc.on('data',netGuestData);gc.on('close',()=>{if(NET.guest)netLeave('Lost the relay connection to the host.')});guestOpened(code,id);return true}
+  return false}
+function guestOpened(code,myId){NET.lastRx=performance.now();NET.guest=true;NET.code=code;$('roomCode').textContent=code;NET.myId=myId;netUI();slots=[];netMsg('Connected to room <b class="code">'+code+'</b>'+(NET.mq?' (via relay)':'')+'. Waiting for the host to start. <button id="bLeave">Leave room</button>');$('bLeave').onclick=e=>{e.preventDefault();netLeave('')};renderLobby()}
 // guest
-async function netJoin(code){code=(code||'').trim().toUpperCase();if(NET.host||NET.guest)return;if(!/^[A-Z]{4}$/.test(code)){netMsg('Type the 4-letter room code from the host’s screen.');return}
-  netMsg('Connecting to room '+code+'…');try{await loadPeer()}catch(e){netMsg('Could not load the online code. Check your internet connection.');return}
-  const pr=new Peer(await peerOptsA());NET.peer=pr;let to=null;
+async function netJoin(code){code=(code||'').trim().toUpperCase();if(NET.host||NET.guest||NET.joining)return;if(!/^[A-Z]{4}$/.test(code)){netMsg('Type the 4-letter room code from the host’s screen.');return}
+  NET.joining=true;netMsg('Connecting to room '+code+'…');let relayed=false;
+  const viaRelay=async why=>{if(relayed||NET.guest)return;relayed=true;clearTimeout(to);try{pr&&pr.destroy()}catch(_){}NET.peer=null;netMsg('Direct link didn’t work'+(why?' ('+why+')':'')+'. Trying the relay route…');
+    const ok=await relayJoin(code);NET.joining=false;if(!ok&&!NET.guest)netMsg('Could not reach room '+code+'. Make sure the host has the room open on screen (not in the background), then tap Join again.')};
+  let pr=null,to=null;
+  if(QP.get('relay')){viaRelay('test');return}
+  try{await loadPeer();pr=new Peer(await peerOptsA());NET.peer=pr}catch(e){viaRelay('no broker');return}
+  to=setTimeout(()=>viaRelay('timeout'),12000);
   pr.on('open',()=>{const c=pr.connect(PFX+code,{reliable:true,metadata:{name:myName(),c:myTank()}});NET.conn=c;
-    to=setTimeout(()=>{if(!NET.guest){let st='';try{st=c.peerConnection?c.peerConnection.iceConnectionState:'no answer'}catch(_){}netMsg('Could not reach room '+code+' ('+(st||'no answer')+'). Make sure the host has the room open on screen, then tap Join again. If it keeps failing, put both phones on the same Wi-Fi.');pr.destroy();NET.peer=null}},25000);
-    c.on('open',()=>{clearTimeout(to);NET.lastRx=performance.now();NET.guest=true;NET.code=code;$('roomCode').textContent=code;NET.myId=pr.id;netUI();slots=[];netMsg('Connected to room <b class="code">'+code+'</b>. Waiting for the host to start. <button id="bLeave">Leave room</button>');$('bLeave').onclick=e=>{e.preventDefault();netLeave('')};renderLobby()});
-    c.on('data',netGuestData);c.on('close',()=>{if(NET.guest)netLeave('The host closed the room.')})});
-  pr.on('error',e=>{clearTimeout(to);if(NET.guest)return;netMsg(e.type==='peer-unavailable'?'No room called '+code+'. Check the code on the host’s screen.':'Online problem: '+e.type+'. Try again.');try{pr.destroy()}catch(_){}NET.peer=null})}
-function netLeave(msg){$('roomCode').textContent='····';$('bHost').classList.remove('hide');$('bShare').classList.add('hide');const pr=NET.peer;NET.guest=false;NET.conn=null;NET.peer=null;netUI();try{pr&&pr.destroy()}catch(_){}slots=[];toLobby();netMsg(msg)}
+    c.on('open',()=>{if(relayed){try{c.close()}catch(_){}return}clearTimeout(to);NET.joining=false;guestOpened(code,pr.id)});
+    c.on('error',e=>viaRelay(e&&e.type||'error'));
+    c.on('data',netGuestData);c.on('close',()=>{if(NET.guest&&!NET.mq)netLeave('The host closed the room.');else if(!NET.guest)viaRelay('closed')})});
+  pr.on('error',e=>{if(NET.guest)return;if(e.type==='peer-unavailable'){clearTimeout(to);NET.joining=false;netMsg('No room called '+code+'. Check the code on the host’s screen.');try{pr.destroy()}catch(_){}NET.peer=null}else viaRelay(e.type)})}
+function netLeave(msg){NET.joining=false;if(NET.mq){try{NET.conn&&NET.conn.send({k:'bye'})}catch(_){}const m=NET.mq;NET.mq=null;setTimeout(()=>m.close(),200)}$('roomCode').textContent='····';$('bHost').classList.remove('hide');$('bShare').classList.add('hide');const pr=NET.peer;NET.guest=false;NET.conn=null;NET.peer=null;netUI();try{pr&&pr.destroy()}catch(_){}slots=[];toLobby();netMsg(msg)}
 function localCtrl(){return matchMedia('(pointer:coarse)').matches?{type:'touch',idx:0}:{type:'kb',idx:0}}
 function netGuestData(d){if(!d||!NET.guest)return;NET.lastRx=performance.now();
   if(d.k==='full'){netLeave(d.why);return}
