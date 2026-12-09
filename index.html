@@ -280,7 +280,7 @@ function renderLobby(){
 function toLobby(){slots=slots.filter(s=>!s.auto);if(NET.host&&state!=='lobby'){state='lobby';netAdmit();netLobby();hostInfo()}state='lobby';$('perk').classList.add('hide');$('ups').classList.add('hide');follow=null;resize();$('touch').classList.add('hide');lobbyEl.classList.remove('hide');resEl.classList.add('hide');renderLobby()}
 let xhT0=0,xhNext=0;
 // ---------- hurry-up (IO modes): ring closes from 3:00, match ends at 5:00 (real seconds; host sends t0 so guests agree) ----------
-const RING_T=120,END_T=240,RING_MIN=430;let hu={ring:false,cd:-1,timeUp:false},banner=null;
+const RING_T=120,END_T=240,RING_MIN=380;let hu={ring:false,cd:-1,timeUp:false},banner=null;
 const mtime=()=>(T-xhT0)/SPEEDS[speedI],ringR=()=>{const e=mtime();return e<RING_T?1000:1000-(1000-RING_MIN)*Math.min(1,(e-RING_T)/(END_T-RING_T))};
 function showBanner(txt,col,sub,dur){banner={txt,col,sub,t:performance.now()/1000,dur:dur||2.6}}
 function hurry(){if(!IO()||state!=='play')return;ARENA=ringR();const e=mtime();
@@ -448,7 +448,9 @@ function choosePerk(p,k){const ch=chOf(p);if(!ch||!ch.keys.includes(k))return;if
 function renderPerk(){const me=upsOwner(),el=$('perk');if(!me||!me.choice||me.out||state!=='play'){el.classList.add('hide');return}
   const ch=chOf(me),tr=ch.tr,nm=UPS.find(u=>u[0]===tr)[1];el.innerHTML=`<p>${nm} ${[5,12,25][ch.tier-1]||5}: pick a perk ${ch.keys.map((_,i)=>'<kbd>'+(i+1)+'</kbd>').join('')}</p><div>`+ch.keys.map(k=>{const rk=k.endsWith('*'),[,t,d,f]=perkOf(k.replace('*',''));return`<button data-k="${k}" class="${f?'evo':''}${rk?' rare':''}">${rk?'<em>RARE +'+Math.round((RARE_MULT-1)*100)+'%</em>':''}<b>${f?'&#9733; ':''}${t}</b><span>${d}</span></button>`}).join('')+'</div>';el.classList.remove('hide')}
 let dpings=[];function deathPing(x,y,col){dpings.push({x,y,col,t:performance.now()/1000})}
-function scrapDeath(p,k){const wasLead=IO()&&leader()===p;deathPing(p.x,p.y,p.col);netFx([7,Math.round(p.x),Math.round(p.y),p.col]);boom(p.x,p.y,p.col,1.6);if(wasLead&&k&&k!==p)bounty(p,k);if(k&&k!==p){k.kills++;k.pts+=25}p.killedBy=k&&k!==p?k:null;let left=Math.floor(p.scrap/2);p.scrap-=left;loseUps(p);const ts=[];for(const t of[2,1,0])while(left>=TIERS[t].v&&ts.length<30){ts.push(t);left-=TIERS[t].v}while(ts.length<3)ts.push(0);
+// flat XP for landing a kill, on top of the scrap the wreck drops: 10 + 2 per victim level (Lv1 12, Lv5 20, Lv10 30; a level needs 12+9*(L-1))
+const KILL_XP=L=>10+2*L;
+function scrapDeath(p,k){const wasLead=IO()&&leader()===p;deathPing(p.x,p.y,p.col);netFx([7,Math.round(p.x),Math.round(p.y),p.col]);boom(p.x,p.y,p.col,1.6);if(wasLead&&k&&k!==p)bounty(p,k);if(k&&k!==p){k.kills++;k.pts+=25;if(IO()&&k.mode!=='dead'){const xv=KILL_XP(lvl(p)),ks=mkScrap(k.x,k.y,k.vx,k.vy,1);ks.v=xv;ks.drop=1;scrap.push(ks);if(k.ctrl.type!=='bot')parts.push({fol:k,oy:-48,x:k.x,y:k.y,vx:0,vy:-20,life:1.6,max:1.6,col:'#ff8a5a',big:1,txt:'KILL +'+xv+' XP'})}}p.killedBy=k&&k!==p?k:null;let left=Math.floor(p.scrap/2);p.scrap-=left;loseUps(p);const ts=[];for(const t of[2,1,0])while(left>=TIERS[t].v&&ts.length<30){ts.push(t);left-=TIERS[t].v}while(ts.length<3)ts.push(0);
   for(const t of ts){const a=Math.random()*6.28,v=30+Math.random()*80;scrap.push(mkScrap(p.x+Math.cos(a)*8,p.y+Math.sin(a)*8,p.vx*.5+Math.cos(a)*v,p.vy*.5+Math.sin(a)*v,t))}
   p.mode='dead';p.planet=null;p.respawn=2;p.tgt=null;
   if(LIVES_IO()){p.lives-=1;if(p.lives>0){p.respawn=2.5;if(p.ctrl.type!=='bot')parts.push({x:p.x,y:p.y-20,vx:0,vy:-20,life:1.8,max:1.8,col:'#ff6b6b',txt:p.lives+(p.lives>1?' lives':' life')+' left'});return}
@@ -494,7 +496,7 @@ function drawScrap(){const tm=performance.now()/1000;for(const s of scrap){const
   X.rotate(s.rot);{const c=s.t===2?PX.SCRAP.gold:s.t===1?PX.SCRAP.gear:s.nut?PX.SCRAP.nut:PX.SCRAP.bolt;PX.rimBlit(c,c.pw/2,c.ph/2,VK*T_.sz*1.2)}X.restore()}}
 
 // ---------- shots ----------
-function upShots(dt){for(let i=shots.length-1;i>=0;i--){const s=shots[i];const[gx,gy]=grav(s.x,s.y);s.vx+=gx*dt;s.vy+=gy*dt;if(s.homing&&(!s.seek||s.seek.mode==='dead')){let bd=500;s.seek=null;for(const q of players)if(q!==s.owner&&q.mode!=='dead'){const d=Math.hypot(q.x-s.x,q.y-s.y);if(d<bd){bd=d;s.seek=q}}}if(s.homing&&s.age<1.5){s.vx*=1+.3*dt;s.vy*=1+.3*dt}if(s.seek&&s.seek.mode!=='dead'&&s.age>.15){const q=s.seek,sp=Math.hypot(s.vx,s.vy),dx=q.x-s.x,dy=q.y-s.y,dd=Math.hypot(dx,dy)||1,tk=Math.min(1,(s.homing?3.3:1.1)*dt);s.vx+=(dx/dd*sp-s.vx)*tk;s.vy+=(dy/dd*sp-s.vy)*tk}s.x+=s.vx*dt;s.y+=s.vy*dt;s.age+=dt;
+function upShots(dt){for(let i=shots.length-1;i>=0;i--){const s=shots[i];const[gx,gy]=grav(s.x,s.y);s.vx+=gx*dt;s.vy+=gy*dt;if(s.homing&&(!s.seek||s.seek.mode==='dead')){let bd=500;s.seek=null;for(const q of players)if(q!==s.owner&&q.mode!=='dead'){const d=Math.hypot(q.x-s.x,q.y-s.y);if(d<bd){bd=d;s.seek=q}}}if(s.homing&&s.age<1.5){s.vx*=1+.3*dt;s.vy*=1+.3*dt}if(s.seek&&s.seek.mode!=='dead'&&s.age>.15){const q=s.seek,sp=Math.hypot(s.vx,s.vy),dx=q.x-s.x,dy=q.y-s.y,dd=Math.hypot(dx,dy)||1,tk=Math.min(1,(s.homing?4.6:2.6)*dt);s.vx+=(dx/dd*sp-s.vx)*tk;s.vy+=(dy/dd*sp-s.vy)*tk}s.x+=s.vx*dt;s.y+=s.vy*dt;s.age+=dt;
   if((s.tk=(s.tk||0)+1)%3===0){s.tr.push(s.x,s.y);if(s.tr.length>40)s.tr.splice(0,2)}
   let dead=false;const ds=Math.hypot(s.x,s.y);
   if(ds<SUN.R){spark(s.x,s.y,'#ffd36b',8);dead=true}
