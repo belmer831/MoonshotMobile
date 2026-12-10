@@ -1232,7 +1232,7 @@ async function netJoin(code){code=(code||'').trim().toUpperCase();if(NET.host||N
   let pr=null,to=null;
   if(QP.get('relay')){viaRelay('test',1);return}
   try{await loadPeer();pr=new Peer(await peerOptsA());NET.peer=pr}catch(e){viaRelay('no broker',1);return}
-  to=setTimeout(()=>viaRelay('slow'),4000);
+  to=setTimeout(()=>viaRelay('slow'),7000);
   pr.on('open',()=>{const c=pr.connect(PFX+code,{reliable:true,metadata:{name:myName(),c:myTank()}});
     c.on('open',()=>{if(NET.guest){try{c.close()}catch(_){}return}clearTimeout(to);NET.joining=false;NET.conn=c;guestOpened(code,pr.id)});
     c.on('error',e=>{if(!NET.guest)viaRelay(e&&e.type||'error',1)});
@@ -1244,10 +1244,10 @@ function netGuestData(d){if(!d||!NET.guest)return;NET.lastRx=performance.now();
   if(d.k==='full'){netLeave(d.why);return}
   if(d.k==='wait'){netMsg('Connected to room <b class="code">'+NET.code+'</b>. A match is already running'+(d.names&&d.names.length?' ('+d.names.map(esc).join(', ')+')':'')+'. Stay on this screen: you join as soon as it ends. <button id="bLeave">Leave room</button>');$('bLeave').onclick=e=>{e.preventDefault();netLeave('')};return}
   if(d.k==='lobby'){mode=d.mode;survLives=d.lives;slots=d.slots.map(s=>({type:s.id===NET.myId?'me':s.t,idx:0,nm:s.nm||'',c:s.c}));if(d.slots.some(s=>s.id===NET.myId))netMsg('Connected to room <b class="code">'+NET.code+'</b>. Waiting for the host to start. <button id="bLeave">Leave room</button>'),$('bLeave').onclick=e=>{e.preventDefault();netLeave('')};if(state!=='lobby')toLobby();else renderLobby();return}
-  if(d.k==='start'){if(d.me<0)return;mode=d.mode;survLives=d.survLives;speedI=d.speedI;slots=d.types.map((t,i)=>Object.assign(i===d.me?localCtrl():{type:t==='bot'?'bot':'net',idx:i},{c:d.cols?d.cols[i]:i}));NET.me=d.me;NET.smap=new Map();NET.scm=new Map();NET.perk=null;
+  if(d.k==='start'){if(d.me<0)return;mode=d.mode;survLives=d.survLives;speedI=d.speedI;slots=d.types.map((t,i)=>Object.assign(i===d.me?localCtrl():{type:t==='bot'?'bot':'net',idx:i},{c:d.cols?d.cols[i]:i}));NET.me=d.me;NET.sq=[];NET.off=null;NET.jit=.02;NET.smap=new Map();NET.scm=new Map();NET.perk=null;
     NET.go=true;start();NET.go=false;if(d.names)d.names.forEach((n,i)=>{if(players[i]&&n)players[i].name=esc(n)});follow=players[d.me]||null;resize();renderUps();renderPerk();return}
-  if(d.k==='res'){if(d.xh)d.xh.forEach((h,i)=>{if(players[i])players[i].xh=h});if(state==='play'&&players[d.w])showResults(players[d.w]);return}
-  if(d.k==='s'&&state==='play')applySnap(d)}
+  if(d.k==='res'){netFlush();if(d.xh)d.xh.forEach((h,i)=>{if(players[i])players[i].xh=h});if(state==='play'&&players[d.w])showResults(players[d.w]);return}
+  if(d.k==='s'&&state==='play')netQueue(d)}
 function applySnap(d){T=Math.abs(d.T-T)>1?d.T:T+(d.T-T)*.25;const old=players.map(p=>[p.x,p.y,p.mode]);if(d.t0!=null)xhT0=d.t0;placeBodies(T);const me=players[NET.me],sig=p=>p?JSON.stringify([p.up,p.choice,p.out,p.perks]):'',before=sig(me),sc0=me?me.scrap:0;
   d.P.forEach((a,i)=>{const p=players[i];if(!p)return;
     [p.x,p.y,p.vx,p.vy,p.rot,p.aim,p.ang,p.mode]=a;p.planet=a[8]>=0?BODIES[a[8]]:null;[p.hp,p.bf,p.scrap,p.pts,p.kills,p.lives]=a.slice(9,15);p.out=!!a[15];p.place=a[16];p.inv=a[17];p.thr=!!a[18];
@@ -1260,14 +1260,33 @@ function applySnap(d){T=Math.abs(d.T-T)>1?d.T:T+(d.T-T)*.25;const old=players.ma
   else{for(const a of d.sc.a){const s=mk(a);NET.scm.set(s.id,s);scrap.push(s)}for(const[id,x,y,vx,vy]of d.sc.m){const s=NET.scm.get(id);if(s)Object.assign(s,{x,y,vx,vy})}
     if(d.sc.r.length){const r=new Set(d.sc.r);for(const id of r)NET.scm.delete(id);scrap=scrap.filter(s=>!r.has(s.id))}}
   for(const f of d.fx){if(f[0]===0)boom(f[1],f[2],f[3],f[4]);else if(f[0]===1)spark(f[1],f[2],f[3],f[4]);else if(f[0]===3){if(players[f[1]])muzzleFx(players[f[1]],f[2]/1000)}else if(f[0]===7){deathPing(f[1],f[2],f[3])}else if(f[0]===6){bountyFx(players[f[1]],players[f[2]])}else if(f[0]===5){ringFx(f[1],f[2],f[3],f[4]);boomS(.2)}else if(f[0]===4){railFx(f[5],f[1],f[2],f[3],f[4]);beep(1600,60,.25,'sawtooth',.06)}else{const fol=players[f[6]];parts.push({x:f[1],y:f[2],vx:0,vy:f[9],life:f[8],max:Math.max(f[8],.1),col:f[3],txt:f[4],big:f[5],fol,oy:f[7]})}}
+  if(me)NET.srv={x:me.sx,y:me.sy,vx:me.vx,vy:me.vy,rot:me.rot,mode:me.mode,T};
   if(me){if(me.scrap>sc0)SX.pick(0,me.combo||0);if(sig(me)!==before){renderUps();renderPerk();if(me.out)$('touch').classList.add('spec')}}}
-function netGuestFrame(dt){const me=players[NET.me];
-  if(me&&NET.conn&&NET.conn.open){const n=inputFor(me,dt);if(n.boost&&!NET.pb)NET.bp++;NET.pb=!!n.boost;
+// jitter buffer: snapshots are played back on a steady clock a little behind the newest one,
+// so late or bunched packets (relay, Wi-Fi hiccups) don't make tanks jump
+const simNow=()=>performance.now()/1000*SPEEDS[speedI];
+function netQueue(d){const sq=NET.sq||(NET.sq=[]),smp=simNow()-d.T;
+  if(NET.off==null||smp<NET.off)NET.off=smp;else NET.off+=(smp-NET.off)*.003;
+  NET.jit=(NET.jit||.02)*.97+Math.min(1,smp-NET.off)*.03;sq.push(d);if(sq.length>40)netFlush(sq.length-20)}
+function netFlush(n){const sq=NET.sq||[];n=n==null?sq.length:n;while(n-->0&&sq.length)applySnap(sq.shift())}
+function netPlay(){const sq=NET.sq;if(!sq||!sq.length||NET.off==null)return;NET.delay=Math.max(.04,Math.min(.45,2.2*NET.jit+.02));const tr=simNow()-NET.off-NET.delay;
+  while(sq.length&&sq[0].T<=tr)applySnap(sq.shift())}
+// own tank in flight: steer and fly locally every frame (no round trip), gently pulled toward the host's state
+function predictMe(me,n,h){const srv=NET.srv;if(!(me.mode==='fly'&&!(me.hk&&me.hk.st)&&srv&&srv.mode==='fly'&&!me.out)){NET.pr=null;return}
+  let s=NET.pr;if(!s||s.base!==me){s=NET.pr=Object.create(me);Object.assign(s,{base:me,x:srv.x,y:srv.y,vx:srv.vx,vy:srv.vy,rot:srv.rot,mode:'fly',tdK:0,slingT:0})}
+  const st=Math.max(1,Math.ceil(h*60)),dt=h/st;for(let i=0;i<st;i++){const hs=dt*tdS(s,me,dt);steerAbs(s,n,hs);freeMove(s,hs,0,n.boost&&me.bf>.02?2:1)}
+  const age=Math.max(0,Math.min(.5,T-srv.T)),tx=srv.x+srv.vx*age,ty=srv.y+srv.vy*age,ex=tx-s.x,ey=ty-s.y,e=Math.hypot(ex,ey);
+  if(e>90)Object.assign(s,{x:tx,y:ty,vx:srv.vx,vy:srv.vy});else{const k=1-Math.exp(-2.5*h);s.x+=ex*k;s.y+=ey*k;s.vx+=(srv.vx-s.vx)*k*.5;s.vy+=(srv.vy-s.vy)*k*.5}
+  if(Math.abs(wrap(srv.rot-s.rot))>1.2&&n.dirAbs==null&&!n.move)s.rot=srv.rot;
+  me.x=s.x;me.y=s.y;me.rot=s.rot;me.ex=me.ey=0}
+function netGuestFrame(dt){netPlay();const me=players[NET.me];let lin=null;
+  if(me&&NET.conn&&NET.conn.open){const n=inputFor(me,dt);lin=n;if(n.boost&&!NET.pb)NET.bp++;NET.pb=!!n.boost;
     const v={move:R3(n.move||0),dirAbs:n.dirAbs==null?null:R3(n.dirAbs),aim:R3(n.aim||0),aimAbs:n.aimAbs==null?null:R3(n.aimAbs),fire:!!n.fire,boost:!!n.boost,shield:!!n.shield,manA:n.manA==null?null:R3(n.manA),manRA:n.manRA==null?null:R3(n.manRA),manN:n.manN||0,hkN:n.hkN||0,bp:NET.bp,focus:me.focus,fN:me.fN||0,mf:me.manFocus?1:0,perk:NET.perk,pn:NET.perkN,dbg:NET.dbg,dn:NET.dbgN||0},s=JSON.stringify(v),now=performance.now();
     if((s!==NET.lastInp&&now-NET.lastSend>30)||now-NET.lastSend>250){NET.lastInp=s;NET.lastSend=now;try{NET.conn.send({k:'in',v})}catch(_){}}}
   const h=dt*SPEEDS[speedI];T+=h;placeBodies(T);hurry();
   const ek=Math.exp(-9*dt);for(const p of players){if(p.mode==='dead')continue;p.inv=Math.max(0,p.inv-h);p.ex=(p.ex||0)*ek;p.ey=(p.ey||0)*ek;if(p.sx==null){p.sx=p.x;p.sy=p.y}if(p.mode==='ground'&&p.planet){setGround(p);p.sx=p.x;p.sy=p.y;p.x+=p.ex;p.y+=p.ey;continue}p.sx+=p.vx*h;p.sy+=p.vy*h;p.x=p.sx+p.ex;p.y=p.sy+p.ey;
     if(IO()&&p.mode==='fly'&&p.weak)sputter(p,h);if(IO()&&p.mode==='fly'&&Math.random()<(p.thr?.9:.35)){const c=Math.cos(p.rot),s=Math.sin(p.rot),bo=p.thr;parts.push({x:p.x-c*9,y:p.y-s*9,vx:p.vx-c*(bo?200:60)+(Math.random()-.5)*(bo?60:0),vy:p.vy-s*(bo?200:60)+(Math.random()-.5)*(bo?60:0),life:bo?.35:.25,max:.35,col:bo?'#ffcf6b':'#ffb347',r:bo?2.4:1.5})}}
+  if(IO()&&me&&lin)predictMe(me,lin,h);
   if(IO())upComet(h);
   for(const s of shots){const hs=h*tdS(s,s.owner,h),_c=s.tdP&&hs<h?(s.x+=s.tdP.vx*(h-hs),s.y+=s.tdP.vy*(h-hs)):0,[gx,gy]=grav(s.x,s.y);s.vx+=gx*hs;s.vy+=gy*hs;s.x+=s.vx*hs;s.y+=s.vy*hs;s.age+=hs;if((s.tk=(s.tk||0)+1)%2===0){s.tr.push(s.x,s.y);if(s.tr.length>40)s.tr.splice(0,2)}}
   const damp=Math.exp(-.8*h);for(const s of scrap){s.vx*=damp;s.vy*=damp;s.x+=s.vx*h;s.y+=s.vy*h;s.rot+=s.spin*h}
