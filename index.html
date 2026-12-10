@@ -65,6 +65,7 @@ button:focus-visible{outline:2px solid #ffcf4a;outline-offset:2px}
 #bMenu{position:fixed;z-index:6;top:max(6px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));min-height:32px;min-width:40px;padding:2px 10px;font-size:18px;line-height:1;opacity:.75;border-radius:6px;background:rgba(12,16,34,.75);border:2px solid #1a1420;box-shadow:inset 0 2px 0 rgba(255,255,255,.08)}
 #netCode{font:inherit;width:6.2em;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid rgba(160,180,255,.25);background:rgba(255,255,255,.07);color:var(--ink);text-transform:uppercase;letter-spacing:.15em;-webkit-user-select:text;user-select:text}
 #netName b{color:#ffcf4a}#netName button{min-height:32px;padding:2px 10px;margin-left:6px;font-size:13px}
+#logRow{margin:4px 0 0;text-align:right}#logRow button,#bLog2{min-height:30px;padding:2px 10px;font-size:12px;opacity:.75}
 #netS{margin:8px 0 0;font-size:14px;color:var(--ink)}#netS:empty{display:none}#netS .code{color:#ffcf4a;font-size:22px;letter-spacing:.12em}#netS .dim{color:var(--dim)}#netS button{margin-top:8px}
 body.netg #modeRow,body.netg #mainBtns,body.netg #setBtns,body.netg #bRe,body.netg #results .go,body.netg #bHost,body.netg #netCode,body.netg #bNetJoin,body.neth #netCode,body.neth #bNetJoin,body.neth #bHost{display:none}
 @media(pointer:coarse){.help{display:none}button kbd,.row kbd{display:none}.thelp{display:block}}
@@ -185,7 +186,7 @@ body.netg .joinf,body.netg #bStart,body.netg #bHost,body.neth .joinf{display:non
 <div class="ov" id="lobby"><div class="lob">
   <div class="ltop"><h1>MOONSHOT</h1><div class="room" id="roomBox"><div class="rc"><span class="lab">Your room</span><b id="roomCode"></b><span class="rhint">Play with friends online</span></div><button id="bHost">Invite friends</button><button id="bShare" class="hide">Share link</button></div><span id="netName"></span></div>
   <div class="slots" id="slots"></div><div id="pick" class="hide"></div>
-  <p id="netS"></p>
+  <p id="netS"></p><p id="logRow"><button id="bLog">Send match log</button></p>
   <div class="lbot"><div class="joinf"><span class="lab">Join a friend</span><input id="netCode" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Room code"><button id="bNetJoin">Join</button></div><button class="pri" id="bStart">Start</button></div>
   <div id="legacy" hidden><div class="row" id="modeRow"><span class="lab">Mode <kbd>M</kbd></span><button class="pill" id="mDM">Deathmatch, first to 10</button><button class="pill" id="mLMS">Last Man Standing, 3 lives</button><button class="pill" id="mSCR">Scrap (.io, mobile style)</button><button class="pill" id="mSRV">Survivor</button><button class="pill" id="mELM">Scrap Elimination, up to 8</button></div><div class="btns" id="mainBtns"><button class="hide" id="bQuick">Quick match</button><button class="hide" id="bJoin">Join with touch</button><button id="bBot">Add bot <kbd>B</kbd></button><button id="bUnbot">Remove bot <kbd>N</kbd></button></div><div class="btns sett" id="setBtns"><button id="bGuide">Aim guide <kbd>T</kbd>: <b id="guideS">off</b></button><button id="bLives">Survivor lives: <b id="livesS">3</b></button><button id="bSpeed">Game speed: <b id="speedS"></b></button><button id="bFull">Fullscreen</button></div><details class="how"><summary>How to play</summary>
   <p class="thelp">Touch: put your left thumb down anywhere on the left half and a stick appears under it. Push the way you want to go on a planet, or steer in flight. Right stick: drag to aim, hold to charge, release to fire. Boost launches you off the planet and thrusts while held. Shield works on the ground. In Scrap modes your shield (blue bar over your tank) soaks hits and recharges after a short pause; once it's empty, one hit kills. The stick steers your heading at a steady speed, Fire auto-targets the nearest tank, and holding Boost burns a fuel meter that refills. Grey scrap is worth 1, blue 5, gold 20. Survivor: 3 lives each by default (change it with the Survivor lives button), dying costs half your XP, last one standing wins. Tap Shield, Firepower or Maneuver on the left to choose where each new level goes. Landscape works best.</p>
@@ -199,7 +200,7 @@ body.netg .joinf,body.netg #bStart,body.netg #bHost,body.neth .joinf{display:non
 </div></div>
 <button id="bMusic" aria-pressed="true">♪ Music on</button>
 <div class="ov" id="title"><div class="ttl"><h1>MOONSHOT</h1><p>TANKS IN ORBIT</p><div class="parade" id="parade"></div><button class="pri" id="bPlay">Tap to play</button></div></div>
-<div class="ov hide" id="results"><div class="card"><p class="win" id="winT"></p><canvas id="xpG" class="hide"></canvas><table id="tbl"></table><p class="go">Enter or Start for rematch, Esc for lobby</p><div class="btns"><button class="pri" id="bRe">Rematch</button><button id="bLob">Lobby</button></div></div></div>
+<div class="ov hide" id="results"><div class="card"><p class="win" id="winT"></p><canvas id="xpG" class="hide"></canvas><table id="tbl"></table><p class="go">Enter or Start for rematch, Esc for lobby</p><div class="btns"><button class="pri" id="bRe">Rematch</button><button id="bLob">Lobby</button><button id="bLog2">Send log</button></div></div></div>
 <div id="ups" class="hide"></div><div id="perk" class="hide"></div><button id="perkBadge" class="hide" aria-label="Pick a perk"></button><button id="dbgBtn">DEBUG</button><div id="dbgPanel" class="hide"><button data-g="grap">+ Grappling hook</button><button data-g="tdil">+ Time dilation</button><button data-g="lv">+3 levels</button><button data-g="clr">Remove ultimates</button></div><div id="touch" class="hide"><div id="zoneL"></div><div class="stick" id="stL"><div class="knob"></div><span>move / steer</span></div><div class="stick" id="stR"><div class="knob"></div><span>aim, release to fire</span></div><button class="tb" id="bShield">Shield</button><button class="tb" id="bBoost">Boost</button><button class="tb" id="bFire">Fire</button><button id="bMenu" aria-label="Menu">☰</button></div>
 <script>
 {
@@ -451,7 +452,7 @@ function onPad(i,btn){const ctrl={type:'pad',idx:i};
   else if(state==='play'&&btn===8)toLobby()}
 const tap=(id,f)=>$(id).addEventListener('click',e=>{e.preventDefault();f();e.currentTarget.blur()});
 tap('bSpeed',()=>{speedI=(speedI+1)%SPEEDS.length;renderLobby()});tap('bJoin',()=>join({type:'touch',idx:0}));tap('bBot',()=>join({type:'bot',idx:Math.random()}));tap('bUnbot',()=>onKey('KeyN'));tap('bGuide',()=>onKey('KeyT'));
-tap('mDM',()=>{mode='dm';renderLobby()});tap('mLMS',()=>{mode='lms';renderLobby()});tap('mSCR',()=>{mode='scrap';renderLobby()});tap('mELM',()=>{mode='elim';renderLobby()});tap('mSRV',()=>{mode='surv';renderLobby()});tap('bLives',()=>{survLives=LIFE_OPTS[(LIFE_OPTS.indexOf(survLives)+1)%LIFE_OPTS.length];mode='surv';renderLobby()});tap('bStart',()=>quickStart('touch'));tap('bRe',start);tap('bLob',toLobby);tap('bMenu',toLobby);
+tap('mDM',()=>{mode='dm';renderLobby()});tap('mLMS',()=>{mode='lms';renderLobby()});tap('mSCR',()=>{mode='scrap';renderLobby()});tap('mELM',()=>{mode='elim';renderLobby()});tap('mSRV',()=>{mode='surv';renderLobby()});tap('bLives',()=>{survLives=LIFE_OPTS[(LIFE_OPTS.indexOf(survLives)+1)%LIFE_OPTS.length];mode='surv';renderLobby()});tap('bStart',()=>{const c=($('netCode').value||'').trim();if(NET.joining)return;if(c&&!NET.host&&!NET.guest){netJoin(c);return}quickStart('touch')});tap('bRe',start);tap('bLob',toLobby);tap('bMenu',toLobby);
 tap('bQuick',()=>quickStart('touch'));
 $('slots').addEventListener('click',e=>{const sl=e.target.closest('.slot');if(!sl)return;if(sl.dataset.pick)openPick(undefined,slots[+sl.dataset.pick]);else if(sl.dataset.join){const nw=NET.guest?null:nextLocal();openPick(nw||undefined)}});
 $('pick').addEventListener('click',e=>{const b=e.target.closest('.pkt');if(b){if(!b.disabled)pickTank(+b.dataset.c)}else if(e.target.id==='pick'||e.target.closest('.pkx')){pickNew=null;closePick()}});
@@ -1124,7 +1125,7 @@ function soloPause(){if(!IO()||NET.host&&NET.conns.length||NET.guest)return fals
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;pollPadEdges();upCam(dt);boostFill();
   if(state==='play'&&NET.guest)netGuestFrame(dt);
   else if(state==='play'){for(const p of players)if(p.ctrl.type!=='bot'){const n=inputFor(p,dt);n.boostP=(p.inp&&p.inp.boostP)||(n.boost&&!p.prevBoost);p.prevBoost=n.boost;p.inp=n}
-    if(soloPause())acc=0;else{acc+=dt*SPEEDS[speedI];while(acc>=STEP){step(STEP);acc-=STEP}}if(NET.host)netHostTick(dt)}
+    if(soloPause())acc=0;else{acc+=dt*SPEEDS[speedI];while(acc>=STEP){step(STEP);acc-=STEP}}if(NET.host){stFrame(dt);netHostTick(dt)}}
   else{T+=dt;placeBodies(T);step0(dt)}
   render();requestAnimationFrame(frame)}
 function step0(dt){for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.life-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.life<=0)parts.splice(i,1)}}
@@ -1158,12 +1159,12 @@ function hostConn(c){c.on('open',()=>{c.nm=esc((c.metadata&&c.metadata.name)||''
         if(state!=='lobby'){NET.wait.push(c);try{c.send({k:'wait',names:players.filter(p=>p.ctrl.type!=='bot').map(p=>p.name)})}catch(_){}hostInfo();return}
         if(slots.filter(s=>s.type!=='bot').length>=maxSlots()){try{c.send({k:'full',why:'That room is full.'})}catch(_){}setTimeout(()=>c.close(),800);return}
         NET.conns.push(c);join({type:'net',idx:c.peer,nm:c.nm,want:c.want});hostInfo();netLobby()});
-      c.lastRx=performance.now();c.on('data',d=>{c.lastRx=performance.now();if(d&&d.k==='in')NET.inp[c.peer]=d.v;else if(d&&d.k==='pick'&&state==='lobby'){const sl=slots.find(s=>s.type==='net'&&s.idx===c.peer);if(sl)setPick(sl,d.c|0)}});c.on('close',()=>netDrop(c));c.on('error',()=>netDrop(c))}
+      c.lastRx=performance.now();c.on('iceStateChanged',st=>L('ice',{peer:c.nm||c.peer,st}));c.on('data',d=>{c.lastRx=performance.now();if(d&&d.k==='pg'){try{c.send({k:'po',t:d.t})}catch(_){}return}if(d&&d.k==='in'){NET.inp[c.peer]=d.v;ST.inN[c.peer]=(ST.inN[c.peer]||0)+1}else if(d&&d.k==='pick'&&state==='lobby'){const sl=slots.find(s=>s.type==='net'&&s.idx===c.peer);if(sl)setPick(sl,d.c|0)}});c.on('close',()=>netDrop(c));c.on('error',()=>netDrop(c))}
 function hostInfo(){const link=location.origin+location.pathname+'?join='+NET.code,n=NET.conns.length,wn=NET.wait.map(c=>c.nm).join(', ');
   $('roomCode').textContent=NET.code;$('bHost').classList.add('hide');$('bShare').classList.remove('hide');
   netMsg(n?'':'<span class="dim">Friends open the link or type <b class="code">'+NET.code+'</b>.</span>'+(wn?' Joins next match: <b>'+wn+'</b>':''));
   $('bShare').onclick=e=>{e.preventDefault();if(navigator.share)navigator.share({title:'Moonshot',text:'Join my Moonshot match, room '+NET.code,url:link}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(link).then(()=>{$('bShare').textContent='Link copied'})}}
-function netDrop(c){const w=NET.wait.indexOf(c);if(w>=0){NET.wait.splice(w,1);if(NET.host)hostInfo();return}const i=NET.conns.indexOf(c);if(i<0)return;NET.conns.splice(i,1);delete NET.inp[c.peer];const s=slots.find(s=>s.type==='net'&&s.idx===c.peer);
+function netDrop(c){L('drop',{peer:c.nm||c.peer});const w=NET.wait.indexOf(c);if(w>=0){NET.wait.splice(w,1);if(NET.host)hostInfo();return}const i=NET.conns.indexOf(c);if(i<0)return;NET.conns.splice(i,1);delete NET.inp[c.peer];const s=slots.find(s=>s.type==='net'&&s.idx===c.peer);
   if(s){if(state==='lobby'){slots.splice(slots.indexOf(s),1);renderLobby()}else{s.type='bot';s.idx=Math.random();s.auto=1}}if(NET.host)hostInfo()}
 function netAdmit(){for(const c of NET.wait.splice(0)){if(!c.open)continue;NET.conns.push(c);join({type:'net',idx:c.peer,nm:c.nm,want:c.want})}}
 function slotName(s){return s.type==='net'?s.nm:s.type==='bot'?'':NET.host&&s===slots.find(q=>q.type!=='net'&&q.type!=='bot')?myName():''}
@@ -1183,8 +1184,31 @@ function snap(){const pi=p=>p?players.indexOf(p):-1;NET.full-=1;const full=NET.f
   if(!full)for(const id of NET.sentScrap)if(!cur.has(id))sc.r.push(id);NET.sentScrap=cur;
   for(const q of parts)if(q.txt&&!q.ns){q.ns=1;netFx([2,R1(q.x),R1(q.y),q.col,q.txt,q.big?1:0,pi(q.fol),R1(q.oy||0),R3(q.life),R1(q.vy)])}
   const m={k:'s',T:R3(T),t0:R3(xhT0),P,S,sc,fx:NET.fx};NET.fx=[];return m}
-function netHostTick(dt){if(!NET.conns.length)return;NET.acc+=dt;if(NET.acc<.05)return;NET.acc=0;netBroadcast(snap())}
+function netHostTick(dt){if(!NET.conns.length)return;NET.acc+=dt;if(NET.acc<.05)return;NET.acc=0;const m=snap();if(ST.f%20===1)ST.sz=JSON.stringify(m).length;netBroadcast(m)}
 function netRes(w){if(!NET.conns.length)return;netBroadcast(snap());netBroadcast({k:'res',w:players.indexOf(w),xh:players.map(p=>(p.xh||[]).map(([t,x])=>[R1(t),x]))})}
+// ---- match log: connection route, latency, update timing, corrections, errors. Kept on the phone (this + previous session); "Send log" shares it ----
+const LOGK='msLog',LG={ev:[],t0:Date.now(),s:{}};
+try{const old=localStorage.getItem(LOGK);if(old)localStorage.setItem(LOGK+'Prev',old)}catch(_){}
+function L(type,data){LG.ev.push([Math.round(performance.now())/1000,type,data==null?0:data]);if(LG.ev.length>6000)LG.ev.splice(0,1500)}
+function logSave(){try{localStorage.setItem(LOGK,JSON.stringify({t0:LG.t0,build:new URLSearchParams(location.search).get('v')||'',ev:LG.ev.slice(-4000)}))}catch(_){}}
+setInterval(logSave,5000);document.addEventListener('visibilitychange',()=>{L('vis',document.hidden?'hidden':'visible');if(document.hidden)logSave()});
+addEventListener('error',e=>L('err',String(e.message||e).slice(0,200)+' @'+(e.lineno||'')));addEventListener('unhandledrejection',e=>L('err','promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,200)));
+L('boot',{ua:navigator.userAgent,scr:[screen.width,screen.height,devicePixelRatio],build:new URLSearchParams(location.search).get('v')||''});
+// per-second stats
+const ST={f:0,fmax:0,sn:0,gmax:0,glast:0,cmax:0,hard:0,jmax:0,sz:0,inN:{}};
+function stFrame(dt){ST.f++;ST.fmax=Math.max(ST.fmax,dt)}
+setInterval(()=>{if(state!=='play'||!(NET.host||NET.guest)){Object.assign(ST,{f:0,fmax:0,sn:0,gmax:0,cmax:0,hard:0,jmax:0});return}
+  const r=x=>Math.round(x);
+  if(NET.guest){const me=players[NET.me];L('g',{fps:ST.f,maxFrame:r(ST.fmax*1000),snaps:ST.sn,maxGap:r(ST.gmax),q:(NET.sq||[]).length,delay:r((NET.delay||0)*1000),rtt:NET.rtt==null?null:r(NET.rtt),corr:+ST.cmax.toFixed(1),hard:ST.hard,jump:+ST.jmax.toFixed(1),route:NET.mq?'relay':'direct',mode:me?me.mode:'-'});
+    try{NET.conn&&NET.conn.open&&NET.conn.send({k:'pg',t:performance.now()})}catch(_){}}
+  else{L('h',{fps:ST.f,maxFrame:r(ST.fmax*1000),snapKB:+(ST.sz/1024).toFixed(1),peers:NET.conns.map(c=>({n:c.nm,route:c.relay?'relay':'direct',inputs:ST.inN[c.peer]||0,lastRx:r(performance.now()-(c.lastRx||0))}))});ST.inN={}}
+  Object.assign(ST,{f:0,fmax:0,sn:0,gmax:0,cmax:0,hard:0,jmax:0})},1000);
+function logShare(){logSave();let prev=null;try{prev=JSON.parse(localStorage.getItem(LOGK+'Prev')||'null')}catch(_){}
+  const txt=JSON.stringify({app:'moonshot',made:new Date().toISOString(),name:myName(),build:new URLSearchParams(location.search).get('v')||'',ua:navigator.userAgent,cur:{t0:LG.t0,ev:LG.ev},prev});
+  const fn='moonshot-log-'+myName().replace(/\W+/g,'-')+'-'+new Date().toISOString().slice(5,16).replace(/[:T]/g,'-')+'.json';
+  const done=m=>{netMsg(m)},file=typeof File!=='undefined'?new File([txt],fn,{type:'application/json'}):null;
+  if(file&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:'Moonshot log'}).then(()=>done('Log shared. Upload the file to Claude.')).catch(()=>{});return}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=fn;document.body.appendChild(a);a.click();a.remove();done('Log saved as '+fn+'. Upload it to Claude.')}catch(_){navigator.clipboard&&navigator.clipboard.writeText(txt).then(()=>done('Log copied. Paste it to Claude.'))}}
 // ---- relay fallback: tiny MQTT-over-WebSocket client on public brokers (no account) ----
 const QP=new URLSearchParams(location.search),BROKERS=QP.get('mqtt')?[QP.get('mqtt')]:['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'],RT=code=>'moonshot-io-v1/'+code;
 function mqttConnect(url,onMsg){return new Promise((ok,no)=>{let ws,done=false,buf=new Uint8Array(0),ping=null;const enc=new TextEncoder(),dec=new TextDecoder();
@@ -1221,14 +1245,14 @@ async function relayJoin(code){if(NET.guest)return false;const id='r'+Math.rando
     if(!r||NET.guest){if(r)cl.pub(RT(code)+'/h',JSON.stringify({t:'bye',id}));setTimeout(()=>cl.close(),300);if(NET.guest)return true;continue}NET.joining=false;
     cl.onclose=()=>gc.close();NET.mq=cl;NET.conn=gc;gc.on('data',netGuestData);gc.on('close',()=>{if(NET.guest)netLeave('Lost the relay connection to the host.')});guestOpened(code,id);return true}
   return false}
-function guestOpened(code,myId){NET.lastRx=performance.now();NET.guest=true;NET.code=code;$('roomCode').textContent=code;NET.myId=myId;netUI();slots=[];netMsg('Connected to room <b class="code">'+code+'</b>'+(NET.mq?' (via relay)':'')+'. Waiting for the host to start. <button id="bLeave">Leave room</button>');$('bLeave').onclick=e=>{e.preventDefault();netLeave('')};renderLobby()}
+function guestOpened(code,myId){L('joined',{code,route:NET.mq?'relay':'direct'});NET.lastRx=performance.now();NET.guest=true;NET.code=code;$('roomCode').textContent=code;NET.myId=myId;netUI();slots=[];netMsg('Connected to room <b class="code">'+code+'</b>'+(NET.mq?' (via relay)':'')+'. Waiting for the host to start. <button id="bLeave">Leave room</button>');$('bLeave').onclick=e=>{e.preventDefault();netLeave('')};renderLobby()}
 // guest
-async function netJoin(code){code=(code||'').trim().toUpperCase();if(NET.host||NET.guest||NET.joining)return;if(!/^[A-Z]{4}$/.test(code)){netMsg('Type the 4-letter room code from the host’s screen.');return}
+async function netJoin(code){code=(code||'').trim().toUpperCase();if(NET.host||NET.guest||NET.joining)return;if(!/^[A-Z]{4}$/.test(code)){netMsg('Type the 4-letter room code from the host’s screen.');return}L('join',{code});
   NET.joining=true;netMsg('Connecting to room '+code+'…');let relayed=false;
   let dead=false;const killDirect=()=>{if(!NET.guest||NET.mq){try{pr&&pr.destroy()}catch(_){}if(NET.peer===pr)NET.peer=null}};
-  const viaRelay=async(why,stop)=>{if(stop)dead=true;if(relayed||NET.guest){if(dead&&relayed&&!NET.guest&&rDone)fail();return}relayed=true;clearTimeout(to);netMsg('Still connecting to room '+code+'…');
+  const viaRelay=async(why,stop)=>{L('relay',{why:String(why&&why.type||why||'')});if(stop)dead=true;if(relayed||NET.guest){if(dead&&relayed&&!NET.guest&&rDone)fail();return}relayed=true;clearTimeout(to);netMsg('Still connecting to room '+code+'…');
     const ok=await relayJoin(code);rDone=true;if(NET.mq&&NET.guest)killDirect();if(!ok&&!NET.guest){if(dead)fail();else setTimeout(()=>{if(!NET.guest)fail()},8000)}};
-  let rDone=false;const fail=()=>{if(NET.guest)return;NET.joining=false;killDirect();netMsg('Could not reach room '+code+'. Make sure the host has the room open on screen (not in the background), then tap Join again.')};
+  let rDone=false;const fail=()=>{if(NET.guest)return;L('joinfail',{code});NET.joining=false;killDirect();netMsg('Could not reach room '+code+'. Make sure the host has the room open on screen (not in the background), then tap Join again.')};
   let pr=null,to=null;
   if(QP.get('relay')){viaRelay('test',1);return}
   try{await loadPeer();pr=new Peer(await peerOptsA());NET.peer=pr}catch(e){viaRelay('no broker',1);return}
@@ -1238,9 +1262,9 @@ async function netJoin(code){code=(code||'').trim().toUpperCase();if(NET.host||N
     c.on('error',e=>{if(!NET.guest)viaRelay(e&&e.type||'error',1)});
     c.on('data',netGuestData);c.on('close',()=>{if(NET.guest&&NET.conn===c)netLeave('The host closed the room.');else if(!NET.guest)viaRelay('closed',1)})});
   pr.on('error',e=>{if(NET.guest)return;if(e.type==='peer-unavailable'){clearTimeout(to);NET.joining=false;netMsg('No room called '+code+'. Check the code on the host’s screen.');try{pr.destroy()}catch(_){}NET.peer=null}else if(!NET.guest)viaRelay(e.type,1)})}
-function netLeave(msg){NET.joining=false;if(NET.mq){try{NET.conn&&NET.conn.send({k:'bye'})}catch(_){}const m=NET.mq;NET.mq=null;setTimeout(()=>m.close(),200)}$('roomCode').textContent='';$('bHost').classList.remove('hide');$('bShare').classList.add('hide');const pr=NET.peer;NET.guest=false;NET.conn=null;NET.peer=null;netUI();try{pr&&pr.destroy()}catch(_){}slots=[];toLobby();netMsg(msg)}
+function netLeave(msg){L('leave',{msg:String(msg||'').replace(/<[^>]*>/g,'').slice(0,120)});NET.joining=false;if(NET.mq){try{NET.conn&&NET.conn.send({k:'bye'})}catch(_){}const m=NET.mq;NET.mq=null;setTimeout(()=>m.close(),200)}$('roomCode').textContent='';$('bHost').classList.remove('hide');$('bShare').classList.add('hide');const pr=NET.peer;NET.guest=false;NET.conn=null;NET.peer=null;netUI();try{pr&&pr.destroy()}catch(_){}slots=[];toLobby();netMsg(msg)}
 function localCtrl(){return matchMedia('(pointer:coarse)').matches?{type:'touch',idx:0}:{type:'kb',idx:0}}
-function netGuestData(d){if(!d||!NET.guest)return;NET.lastRx=performance.now();
+function netGuestData(d){if(!d||!NET.guest)return;NET.lastRx=performance.now();if(d.k==='po'){NET.rtt=performance.now()-d.t;return}if(d.k==='start')L('match',{me:d.me,mode:d.mode,n:d.types.length,route:NET.mq?'relay':'direct'});if(d.k==='res')L('end',{w:d.w});
   if(d.k==='full'){netLeave(d.why);return}
   if(d.k==='wait'){netMsg('Connected to room <b class="code">'+NET.code+'</b>. A match is already running'+(d.names&&d.names.length?' ('+d.names.map(esc).join(', ')+')':'')+'. Stay on this screen: you join as soon as it ends. <button id="bLeave">Leave room</button>');$('bLeave').onclick=e=>{e.preventDefault();netLeave('')};return}
   if(d.k==='lobby'){mode=d.mode;survLives=d.lives;slots=d.slots.map(s=>({type:s.id===NET.myId?'me':s.t,idx:0,nm:s.nm||'',c:s.c}));if(d.slots.some(s=>s.id===NET.myId))netMsg('Connected to room <b class="code">'+NET.code+'</b>. Waiting for the host to start. <button id="bLeave">Leave room</button>'),$('bLeave').onclick=e=>{e.preventDefault();netLeave('')};if(state!=='lobby')toLobby();else renderLobby();return}
@@ -1265,7 +1289,7 @@ function applySnap(d){T=Math.abs(d.T-T)>1?d.T:T+(d.T-T)*.25;const old=players.ma
 // jitter buffer: snapshots are played back on a steady clock a little behind the newest one,
 // so late or bunched packets (relay, Wi-Fi hiccups) don't make tanks jump
 const simNow=()=>performance.now()/1000*SPEEDS[speedI];
-function netQueue(d){const sq=NET.sq||(NET.sq=[]),smp=simNow()-d.T;
+function netQueue(d){const sq=NET.sq||(NET.sq=[]),smp=simNow()-d.T,nw=performance.now();ST.sn++;if(ST.glast)ST.gmax=Math.max(ST.gmax,nw-ST.glast);ST.glast=nw;
   if(NET.off==null||smp<NET.off)NET.off=smp;else NET.off+=(smp-NET.off)*.003;
   NET.jit=(NET.jit||.02)*.97+Math.min(1,smp-NET.off)*.03;sq.push(d);if(sq.length>40)netFlush(sq.length-20)}
 function netFlush(n){const sq=NET.sq||[];n=n==null?sq.length:n;while(n-->0&&sq.length)applySnap(sq.shift())}
@@ -1276,10 +1300,10 @@ function predictMe(me,n,h){const srv=NET.srv;if(!(me.mode==='fly'&&!(me.hk&&me.h
   let s=NET.pr;if(!s||s.base!==me){s=NET.pr=Object.create(me);Object.assign(s,{base:me,x:srv.x,y:srv.y,vx:srv.vx,vy:srv.vy,rot:srv.rot,mode:'fly',tdK:0,slingT:0})}
   const st=Math.max(1,Math.ceil(h*60)),dt=h/st;for(let i=0;i<st;i++){const hs=dt*tdS(s,me,dt);steerAbs(s,n,hs);freeMove(s,hs,0,n.boost&&me.bf>.02?2:1)}
   const age=Math.max(0,Math.min(.5,T-srv.T)),tx=srv.x+srv.vx*age,ty=srv.y+srv.vy*age,ex=tx-s.x,ey=ty-s.y,e=Math.hypot(ex,ey);
-  if(e>90)Object.assign(s,{x:tx,y:ty,vx:srv.vx,vy:srv.vy});else{const k=1-Math.exp(-2.5*h);s.x+=ex*k;s.y+=ey*k;s.vx+=(srv.vx-s.vx)*k*.5;s.vy+=(srv.vy-s.vy)*k*.5}
+  ST.cmax=Math.max(ST.cmax,e);if(e>90){ST.hard++;L('snap',{e:Math.round(e),why:'pred'});Object.assign(s,{x:tx,y:ty,vx:srv.vx,vy:srv.vy})}else{const k=1-Math.exp(-2.5*h);s.x+=ex*k;s.y+=ey*k;s.vx+=(srv.vx-s.vx)*k*.5;s.vy+=(srv.vy-s.vy)*k*.5}
   if(Math.abs(wrap(srv.rot-s.rot))>1.2&&n.dirAbs==null&&!n.move)s.rot=srv.rot;
   me.x=s.x;me.y=s.y;me.rot=s.rot;me.ex=me.ey=0}
-function netGuestFrame(dt){netPlay();const me=players[NET.me];let lin=null;
+function netGuestFrame(dt){stFrame(dt);netPlay();const me=players[NET.me];let lin=null;const mx0=me?me.x:0,my0=me?me.y:0,mm0=me?me.mode:'';
   if(me&&NET.conn&&NET.conn.open){const n=inputFor(me,dt);lin=n;if(n.boost&&!NET.pb)NET.bp++;NET.pb=!!n.boost;
     const v={move:R3(n.move||0),dirAbs:n.dirAbs==null?null:R3(n.dirAbs),aim:R3(n.aim||0),aimAbs:n.aimAbs==null?null:R3(n.aimAbs),fire:!!n.fire,boost:!!n.boost,shield:!!n.shield,manA:n.manA==null?null:R3(n.manA),manRA:n.manRA==null?null:R3(n.manRA),manN:n.manN||0,hkN:n.hkN||0,bp:NET.bp,focus:me.focus,fN:me.fN||0,mf:me.manFocus?1:0,perk:NET.perk,pn:NET.perkN,dbg:NET.dbg,dn:NET.dbgN||0},s=JSON.stringify(v),now=performance.now();
     if((s!==NET.lastInp&&now-NET.lastSend>30)||now-NET.lastSend>250){NET.lastInp=s;NET.lastSend=now;try{NET.conn.send({k:'in',v})}catch(_){}}}
@@ -1287,6 +1311,7 @@ function netGuestFrame(dt){netPlay();const me=players[NET.me];let lin=null;
   const ek=Math.exp(-9*dt);for(const p of players){if(p.mode==='dead')continue;p.inv=Math.max(0,p.inv-h);p.ex=(p.ex||0)*ek;p.ey=(p.ey||0)*ek;if(p.sx==null){p.sx=p.x;p.sy=p.y}if(p.mode==='ground'&&p.planet){setGround(p);p.sx=p.x;p.sy=p.y;p.x+=p.ex;p.y+=p.ey;continue}p.sx+=p.vx*h;p.sy+=p.vy*h;p.x=p.sx+p.ex;p.y=p.sy+p.ey;
     if(IO()&&p.mode==='fly'&&p.weak)sputter(p,h);if(IO()&&p.mode==='fly'&&Math.random()<(p.thr?.9:.35)){const c=Math.cos(p.rot),s=Math.sin(p.rot),bo=p.thr;parts.push({x:p.x-c*9,y:p.y-s*9,vx:p.vx-c*(bo?200:60)+(Math.random()-.5)*(bo?60:0),vy:p.vy-s*(bo?200:60)+(Math.random()-.5)*(bo?60:0),life:bo?.35:.25,max:.35,col:bo?'#ffcf6b':'#ffb347',r:bo?2.4:1.5})}}
   if(IO()&&me&&lin)predictMe(me,lin,h);
+  if(me&&me.mode===mm0&&me.mode==='fly'){const j=Math.hypot(me.x-mx0,me.y-my0)-Math.hypot(me.vx,me.vy)*h;if(j>ST.jmax)ST.jmax=j}
   if(IO())upComet(h);
   for(const s of shots){const hs=h*tdS(s,s.owner,h),_c=s.tdP&&hs<h?(s.x+=s.tdP.vx*(h-hs),s.y+=s.tdP.vy*(h-hs)):0,[gx,gy]=grav(s.x,s.y);s.vx+=gx*hs;s.vy+=gy*hs;s.x+=s.vx*hs;s.y+=s.vy*hs;s.age+=hs;if((s.tk=(s.tk||0)+1)%2===0){s.tr.push(s.x,s.y);if(s.tr.length>40)s.tr.splice(0,2)}}
   const damp=Math.exp(-.8*h);for(const s of scrap){s.vx*=damp;s.vy*=damp;s.x+=s.vx*h;s.y+=s.vy*h;s.rot+=s.spin*h}
@@ -1294,7 +1319,7 @@ function netGuestFrame(dt){netPlay();const me=players[NET.me];let lin=null;
 setInterval(()=>{const now=performance.now();
   if(NET.host){if(state!=='play')netBroadcast({k:'p'});for(const c of NET.wait)if(c.open)try{c.send({k:'p'})}catch(_){}for(const c of [...NET.conns,...NET.wait])if(now-(c.lastRx||now)>8000){try{c.close()}catch(_){}netDrop(c)}}
   else if(NET.guest&&NET.conn){if(state!=='play')try{NET.conn.send({k:'p'})}catch(_){}if(now-NET.lastRx>10000)netLeave('Lost the connection to the host.')}},1000);
-showName();tap('bHost',netHost);tap('bNetJoin',()=>netJoin($('netCode').value));
+showName();tap('bLog',logShare);tap('bLog2',logShare);tap('bHost',netHost);tap('bNetJoin',()=>netJoin($('netCode').value));
 $('netCode').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')netJoin(e.target.value)});
 {const j=new URLSearchParams(location.search).get('join');if(j){$('netCode').value=j.toUpperCase();setTimeout(()=>netJoin(j),50)}}
 window.__net=NET;
