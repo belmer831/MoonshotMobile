@@ -244,8 +244,14 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 let AC=null,noiseBuf=null,crunchBuf=null,MG=null;const PWV={};
 function au(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate;noiseBuf=AC.createBuffer(1,n,n);crunchBuf=AC.createBuffer(1,n,n);const d=noiseBuf.getChannelData(0),e=crunchBuf.getChannelData(0);let h=0;for(let i=0;i<n;i++){d[i]=Math.random()*2-1;if(i%7==0)h=Math.random()>.5?.8:-.8;e[i]=h}
   const c=AC.createDynamicsCompressor();c.threshold.value=-12;c.ratio.value=4;MG=AC.createGain();MG.gain.value=.85;MG.connect(c).connect(AC.destination)}catch(e){AC=null}}return AC}
-// iOS only unlocks audio inside touchend/click, so try every gesture and play a silent buffer once
-function auUnlock(){const a=au();if(!a)return;if(a.state==='suspended')a.resume();if(!auUnlock.done){auUnlock.done=1;try{const b=a.createBufferSource();b.buffer=a.createBuffer(1,1,22050);b.connect(a.destination);b.start(0)}catch(e){}}}
+// iOS: Web Audio follows the ringer (silent) switch unless the page has a "playback" audio session. Ask for one (Safari 16.4+),
+// and on older iOS keep a looping silent <audio> element playing, which moves the page onto the media channel.
+// iOS only unlocks audio inside touchend/click and can leave the context 'suspended' or 'interrupted', so retry on every gesture.
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+let auEl=null;
+function auUnlock(){const a=au();if(!a)return;if(a.state!=='running'){try{a.resume()}catch(e){}try{const b=a.createBufferSource();b.buffer=a.createBuffer(1,1,22050);b.connect(a.destination);b.start(0)}catch(e){}}
+  if(!auEl){try{auEl=new Audio('data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==');auEl.loop=true;auEl.setAttribute('playsinline','');auEl.volume=.01;const pr=auEl.play();if(pr&&pr.catch)pr.catch(()=>{auEl=null})}catch(e){auEl=null}}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(auEl)auEl.pause()}else{if(auEl)auEl.play().catch(()=>{});if(AC&&AC.state!=='running')try{AC.resume()}catch(e){}}});
 for(const ev of['pointerdown','touchstart','touchend','click','keydown'])addEventListener(ev,auUnlock,{capture:true,passive:true});
 function pwave(k){if(!PWV[k]){const du=k==='p12'?.125:.25,N=32,re=new Float32Array(N),im=new Float32Array(N);for(let i=1;i<N;i++)re[i]=2/(i*Math.PI)*Math.sin(i*Math.PI*du);PWV[k]=AC.createPeriodicWave(re,im)}return PWV[k]}
 function chip({w='p25',f=440,f2,steps,d=.1,v=.1,t=0}){const a=au();if(!a||a.state!=='running')return;const T=a.currentTime+t+.005,o=a.createOscillator(),g=a.createGain();
@@ -362,9 +368,9 @@ function muTick(){if(!MU.on||!AC||AC.state!=='running')return;const k=MU.key();
 setInterval(muTick,250);window.__mu=()=>({state,key:MU.key(),lv:MU.lv,ac:AC&&AC.state,on:MU.on,ring:hu.ring,mode,n:players.length});
 // results: win jingle if the local player won (or only bots/spectating), else the eliminated jingle once; then back to the hangar loop
 function muEnd(w){if(MU.ended)return;MU.ended=true;const me=MU.me;if(!me||w===me)MU.play('w','h');else if(!MU.lost)MU.play('l','h');else MU.play('h')}
-{const b=document.getElementById('bMusic');if(b){b.addEventListener('click',e=>{e.stopPropagation();MU.toggle(!MU.on)});b.addEventListener('pointerdown',e=>e.stopPropagation())}}
-setInterval(()=>document.body.classList.toggle('inlobby',state==='lobby'),250);
-function muBtn(){const b=document.getElementById('bMusic');if(b){b.textContent=MU.on?'♪ Music on':'♪ Music off';b.setAttribute('aria-pressed',MU.on?'true':'false')}}
+{const b=document.getElementById('bMusic');if(b){b.addEventListener('click',e=>{e.stopPropagation();const ok=AC&&AC.state==='running';auUnlock();if(ok)MU.toggle(!MU.on);else setTimeout(()=>{muBtn();if(AC&&AC.state==='running')SX.tap()},150)});b.addEventListener('pointerdown',e=>e.stopPropagation())}}
+setInterval(()=>{document.body.classList.toggle('inlobby',state==='lobby');muBtn()},250);
+function muBtn(){const b=document.getElementById('bMusic');if(b){const t=!AC||AC.state!=='running'?'♪ Tap to turn on sound':MU.on?'♪ Music on':'♪ Music off';if(b.textContent!==t)b.textContent=t;b.setAttribute('aria-pressed',MU.on?'true':'false')}}
 // ---------- input ----------
 const keys=new Set();
 addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Slash','Tab','Quote'].includes(e.code))e.preventDefault();au();if(AC&&AC.state==='suspended')AC.resume();if(!e.repeat)onKey(e.code);keys.add(e.code)});
