@@ -778,8 +778,15 @@ function gwRelease(p){const os=shots.filter(s=>s.orb===p);if(!os.length)return;c
 const TD_R0=35,TD_GROW=60,TD_MAX=107,TD_SNAP=.25,TD_SLOW=.4;
 function tdF(x,y,o){if(!IO())return 1;for(const p of players)if(p!==o&&p.tdR>0&&p.mode!=='dead'&&Math.hypot(x-p.x,y-p.y)<p.tdR*TS(p))return TD_SLOW;return 1}
 function tdUp(p,dt){if(!has(p,'tdil')||p.mode==='dead'){p.tdR=0;return}if(p.thr&&p.mode==='fly'){if(!(p.tdR>0)){p.tdR=TD_R0;beep(700,250,.3,'sine',.05)}p.tdR=Math.min(TD_MAX,p.tdR+TD_GROW*dt);p.tdOff=T+TD_SNAP}
-  else if(p.tdR>0&&T>(p.tdOff||0)){ringFx(p.x,p.y,p.tdR*TS(p)*.5,'#9fe8ff');beep(1400,300,.15,'square',.05);p.tdR=0}}
-function drawMyth(now){for(const p of players){if(p.mode==='dead')continue;
+  else if(p.tdR>0&&T>(p.tdOff||0)){wormhole(p,p.tdR*TS(p));p.tdR=0}}
+// collapse: pixel spiral arms and rings get sucked into the tank over WH_T s, then a white pinch flash (guests trigger it from snapshots)
+const WH_T=.42;let whs=[];function wormhole(p,R_){whs.push({p,R:R_,t:performance.now()/1000,x:p.x,y:p.y});beep(1600,120,.38,'sawtooth',.045);setTimeout(()=>beep(90,40,.18,'square',.07),WH_T*1000)}
+function drawWorm(now){whs=whs.filter(w=>now-w.t<WH_T+.3);for(const w of whs){const x=w.p.mode!=='dead'?w.p.x:w.x,y=w.p.mode!=='dead'?w.p.y:w.y,e=(now-w.t)/WH_T;
+  if(e<1){const k=1-e*e,R_=w.R*k,sp=now*9+e*14,px=Math.max(2,3.6*k);X.globalAlpha=1;
+    for(let a=0;a<4;a++)for(let j=0;j<14;j++){const f=j/14,rr=R_*(1-f*.85),an=sp+a*Math.PI/2+f*4.2;X.fillStyle=j%3===0?'#ffffff':j%2?'#9fe8ff':'#5f8cff';X.fillRect(Math.round(x+Math.cos(an)*rr)-px/2,Math.round(y+Math.sin(an)*rr)-px/2,px,px)}
+    for(let i=0;i<3;i++){const rr=R_*(1-i*.28);if(rr<2)continue;X.globalAlpha=.25+.2*i;X.strokeStyle=i===2?'#ffffff':'#9fe8ff';X.lineWidth=1.2;X.setLineDash([3,4]);X.lineDashOffset=now*60*(i%2?1:-1);circle(x,y,rr);X.stroke()}X.setLineDash([]);X.globalAlpha=1}
+  else{const g=(now-w.t-WH_T)/.3,a=1-g,L=8+22*g;X.globalAlpha=a;X.fillStyle='#ffffff';X.fillRect(x-L,y-1.5,L*2,3);X.fillRect(x-1.5,y-L,3,L*2);X.fillStyle='#9fe8ff';const d=L*.55;for(const[sx,sy]of[[1,1],[1,-1],[-1,1],[-1,-1]])X.fillRect(x+sx*d-1.5,y+sy*d-1.5,3,3);X.fillRect(x-4,y-4,8,8);X.globalAlpha=1}}}
+function drawMyth(now){drawWorm(now);for(const p of players){if(p.mode==='dead')continue;
   if(p.tdR>0){const R_=p.tdR*TS(p),a=1;X.globalAlpha=.10*a;X.fillStyle='#9fe8ff';circle(p.x,p.y,R_);X.fill();X.globalAlpha=.55*a;X.strokeStyle='#9fe8ff';X.lineWidth=1.5;circle(p.x,p.y,R_);X.stroke();
     X.globalAlpha=.35*a;X.lineWidth=1;for(let i=0;i<12;i++){const t=i/12*6.283-now*.4;X.beginPath();X.moveTo(p.x+Math.cos(t)*(R_-6),p.y+Math.sin(t)*(R_-6));X.lineTo(p.x+Math.cos(t)*R_,p.y+Math.sin(t)*R_);X.stroke()}
     X.globalAlpha=1}
@@ -1233,7 +1240,7 @@ function netGuestData(d){if(!d||!NET.guest)return;NET.lastRx=performance.now();
 function applySnap(d){T=d.T;if(d.t0!=null)xhT0=d.t0;placeBodies(T);const me=players[NET.me],sig=p=>p?JSON.stringify([p.up,p.choice,p.out,p.perks]):'',before=sig(me),sc0=me?me.scrap:0;
   d.P.forEach((a,i)=>{const p=players[i];if(!p)return;
     [p.x,p.y,p.vx,p.vy,p.rot,p.aim,p.ang,p.mode]=a;p.planet=a[8]>=0?BODIES[a[8]]:null;[p.hp,p.bf,p.scrap,p.pts,p.kills,p.lives]=a.slice(9,15);p.out=!!a[15];p.place=a[16];p.inv=a[17];p.thr=!!a[18];
-    p.up={sh:a[19][0],fp:a[19][1],mv:a[19][2]};p.perks={};if(a[20])for(const k of a[20].split(','))p.perks[keyBase(k)]=keyTier(k)>1?keyTier(k):true;p.choice=a[21]||null;if(p!==me||!me.manFocus)p.focus=a[22];p.tgt=players[a[23]]||null;p.score=a[24];p.charging=!!a[25];p.charge=a[26];p.shielding=!!a[27];p.killedBy=players[a[28]]||null;p.fuel=a[29];p.shieldE=a[30];p.aimA=a[31];p.aimS=a[32];p.aimQ=players[a[33]]||null;p.rgC=a[34]||0;p.capE=a[35]||0;if(a[36])p.dflT=T;p.dflR=T+(a[37]||0);p.fireU=T+(a[38]||0);p.weak=!!a[39];p.bzE=T+(a[40]||0);p.hk=a[41]?{x:a[41][0],y:a[41][1],st:a[41][2]}:null;p.hkCd=T+(a[42]||0);p.tdR=a[43]||0;
+    p.up={sh:a[19][0],fp:a[19][1],mv:a[19][2]};p.perks={};if(a[20])for(const k of a[20].split(','))p.perks[keyBase(k)]=keyTier(k)>1?keyTier(k):true;p.choice=a[21]||null;if(p!==me||!me.manFocus)p.focus=a[22];p.tgt=players[a[23]]||null;p.score=a[24];p.charging=!!a[25];p.charge=a[26];p.shielding=!!a[27];p.killedBy=players[a[28]]||null;p.fuel=a[29];p.shieldE=a[30];p.aimA=a[31];p.aimS=a[32];p.aimQ=players[a[33]]||null;p.rgC=a[34]||0;p.capE=a[35]||0;if(a[36])p.dflT=T;p.dflR=T+(a[37]||0);p.fireU=T+(a[38]||0);p.weak=!!a[39];p.bzE=T+(a[40]||0);p.hk=a[41]?{x:a[41][0],y:a[41][1],st:a[41][2]}:null;p.hkCd=T+(a[42]||0);{const o=p.tdR||0;p.tdR=a[43]||0;if(o>0&&!p.tdR)wormhole(p,o*TS(p))}
     if(p.mode==='ground'&&p.planet)setGround(p)});
   const nm=new Map();shots=d.S.map(([id,x,y,vx,vy,o,h,cp])=>{let s=NET.smap.get(id);if(s)Object.assign(s,{x,y,vx,vy});else{s={id,x,y,vx,vy,owner:players[o]||players[0],age:0,tr:[],heavy:!!h,cap:!!cp};if(s.owner===me)SX.fire()}nm.set(id,s);return s});NET.smap=nm;
   const mk=a=>({id:a[0],t:a[1],v:TIERS[a[1]].v,nut:!!a[2],x:a[3],y:a[4],vx:a[5],vy:a[6],rot:a[7],spin:a[8],age:0});
