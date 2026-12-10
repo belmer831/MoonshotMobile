@@ -281,8 +281,8 @@ const SX={
   // engine hum while the local player boosts; stops itself if eng(true) stops arriving
   _e:null,_eT:0,
   eng(on){const a=au();if(!a||a.state!=='running')return;if(on){SX._eT=performance.now();if(!SX._e){const T=a.currentTime,s=a.createBufferSource(),fl=a.createBiquadFilter(),g=a.createGain(),l=a.createOscillator(),lg=a.createGain(),o=a.createOscillator(),og=a.createGain();
-      s.buffer=crunchBuf;s.playbackRate.value=.9;s.loop=true;fl.type='bandpass';fl.frequency.value=1100;fl.Q.value=2;g.gain.setValueAtTime(0,T);g.gain.linearRampToValueAtTime(.12,T+.05);l.type='square';l.frequency.value=22;lg.gain.value=.06;l.connect(lg).connect(g.gain);
-      o.setPeriodicWave(pwave('p12'));o.frequency.setValueAtTime(110,T);o.frequency.linearRampToValueAtTime(150,T+.4);og.gain.setValueAtTime(0,T);og.gain.linearRampToValueAtTime(.03,T+.05);o.connect(og).connect(MG);s.connect(fl).connect(g).connect(MG);s.start();l.start();o.start();SX._e={g,og,n:[s,l,o]};
+      s.buffer=noiseBuf;s.loop=true;fl.type='lowpass';fl.frequency.setValueAtTime(260,T);fl.frequency.linearRampToValueAtTime(520,T+.35);fl.Q.value=.7;g.gain.setValueAtTime(0,T);g.gain.linearRampToValueAtTime(.09,T+.12);l.type='sine';l.frequency.value=7;lg.gain.value=.015;l.connect(lg).connect(g.gain);
+      o.type='triangle';o.frequency.setValueAtTime(70,T);o.frequency.linearRampToValueAtTime(92,T+.5);og.gain.setValueAtTime(0,T);og.gain.linearRampToValueAtTime(.05,T+.12);o.connect(og).connect(MG);s.connect(fl).connect(g).connect(MG);s.start();l.start();o.start();SX._e={g,og,n:[s,l,o]};
       if(!SX._eI)SX._eI=setInterval(()=>{if(SX._e&&performance.now()-SX._eT>120)SX.eng(false)},60)}}
     else if(SX._e){const e=SX._e,t=a.currentTime;SX._e=null;for(const g of[e.g,e.og]){g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.1)}e.n.forEach(x=>x.stop(t+.12))}}
 };
