@@ -1214,24 +1214,26 @@ async function relayJoin(code){if(NET.guest)return false;const id='r'+Math.rando
     cl.sub(RT(code)+'/g/'+id);gc=fakeConn(id,null,d=>cl.pub(RT(code)+'/h',JSON.stringify({t:'d',id,d})));
     const hello=()=>cl.pub(RT(code)+'/h',JSON.stringify({t:'hello',id,name:myName(),c:myTank()}));setTimeout(hello,300);const rh=setInterval(hello,2500);
     const r=await Promise.race([got,new Promise(r=>setTimeout(()=>r(false),9000))]);clearInterval(rh);
-    if(!r||NET.guest){cl.close();if(NET.guest)return true;continue}
+    if(!r||NET.guest){if(r)cl.pub(RT(code)+'/h',JSON.stringify({t:'bye',id}));setTimeout(()=>cl.close(),300);if(NET.guest)return true;continue}NET.joining=false;
     cl.onclose=()=>gc.close();NET.mq=cl;NET.conn=gc;gc.on('data',netGuestData);gc.on('close',()=>{if(NET.guest)netLeave('Lost the relay connection to the host.')});guestOpened(code,id);return true}
   return false}
 function guestOpened(code,myId){NET.lastRx=performance.now();NET.guest=true;NET.code=code;$('roomCode').textContent=code;NET.myId=myId;netUI();slots=[];netMsg('Connected to room <b class="code">'+code+'</b>'+(NET.mq?' (via relay)':'')+'. Waiting for the host to start. <button id="bLeave">Leave room</button>');$('bLeave').onclick=e=>{e.preventDefault();netLeave('')};renderLobby()}
 // guest
 async function netJoin(code){code=(code||'').trim().toUpperCase();if(NET.host||NET.guest||NET.joining)return;if(!/^[A-Z]{4}$/.test(code)){netMsg('Type the 4-letter room code from the host’s screen.');return}
   NET.joining=true;netMsg('Connecting to room '+code+'…');let relayed=false;
-  const viaRelay=async why=>{if(relayed||NET.guest)return;relayed=true;clearTimeout(to);try{pr&&pr.destroy()}catch(_){}NET.peer=null;netMsg('Direct link didn’t work'+(why?' ('+why+')':'')+'. Trying the relay route…');
-    const ok=await relayJoin(code);NET.joining=false;if(!ok&&!NET.guest)netMsg('Could not reach room '+code+'. Make sure the host has the room open on screen (not in the background), then tap Join again.')};
+  let dead=false;const killDirect=()=>{if(!NET.guest||NET.mq){try{pr&&pr.destroy()}catch(_){}if(NET.peer===pr)NET.peer=null}};
+  const viaRelay=async(why,stop)=>{if(stop)dead=true;if(relayed||NET.guest){if(dead&&relayed&&!NET.guest&&rDone)fail();return}relayed=true;clearTimeout(to);netMsg('Still connecting to room '+code+'…');
+    const ok=await relayJoin(code);rDone=true;if(NET.mq&&NET.guest)killDirect();if(!ok&&!NET.guest){if(dead)fail();else setTimeout(()=>{if(!NET.guest)fail()},8000)}};
+  let rDone=false;const fail=()=>{if(NET.guest)return;NET.joining=false;killDirect();netMsg('Could not reach room '+code+'. Make sure the host has the room open on screen (not in the background), then tap Join again.')};
   let pr=null,to=null;
-  if(QP.get('relay')){viaRelay('test');return}
-  try{await loadPeer();pr=new Peer(await peerOptsA());NET.peer=pr}catch(e){viaRelay('no broker');return}
-  to=setTimeout(()=>viaRelay('timeout'),12000);
-  pr.on('open',()=>{const c=pr.connect(PFX+code,{reliable:true,metadata:{name:myName(),c:myTank()}});NET.conn=c;
-    c.on('open',()=>{if(relayed){try{c.close()}catch(_){}return}clearTimeout(to);NET.joining=false;guestOpened(code,pr.id)});
-    c.on('error',e=>viaRelay(e&&e.type||'error'));
-    c.on('data',netGuestData);c.on('close',()=>{if(NET.guest&&!NET.mq)netLeave('The host closed the room.');else if(!NET.guest)viaRelay('closed')})});
-  pr.on('error',e=>{if(NET.guest)return;if(e.type==='peer-unavailable'){clearTimeout(to);NET.joining=false;netMsg('No room called '+code+'. Check the code on the host’s screen.');try{pr.destroy()}catch(_){}NET.peer=null}else viaRelay(e.type)})}
+  if(QP.get('relay')){viaRelay('test',1);return}
+  try{await loadPeer();pr=new Peer(await peerOptsA());NET.peer=pr}catch(e){viaRelay('no broker',1);return}
+  to=setTimeout(()=>viaRelay('slow'),4000);
+  pr.on('open',()=>{const c=pr.connect(PFX+code,{reliable:true,metadata:{name:myName(),c:myTank()}});
+    c.on('open',()=>{if(NET.guest){try{c.close()}catch(_){}return}clearTimeout(to);NET.joining=false;NET.conn=c;guestOpened(code,pr.id)});
+    c.on('error',e=>{if(!NET.guest)viaRelay(e&&e.type||'error',1)});
+    c.on('data',netGuestData);c.on('close',()=>{if(NET.guest&&NET.conn===c)netLeave('The host closed the room.');else if(!NET.guest)viaRelay('closed',1)})});
+  pr.on('error',e=>{if(NET.guest)return;if(e.type==='peer-unavailable'){clearTimeout(to);NET.joining=false;netMsg('No room called '+code+'. Check the code on the host’s screen.');try{pr.destroy()}catch(_){}NET.peer=null}else if(!NET.guest)viaRelay(e.type,1)})}
 function netLeave(msg){NET.joining=false;if(NET.mq){try{NET.conn&&NET.conn.send({k:'bye'})}catch(_){}const m=NET.mq;NET.mq=null;setTimeout(()=>m.close(),200)}$('roomCode').textContent='';$('bHost').classList.remove('hide');$('bShare').classList.add('hide');const pr=NET.peer;NET.guest=false;NET.conn=null;NET.peer=null;netUI();try{pr&&pr.destroy()}catch(_){}slots=[];toLobby();netMsg(msg)}
 function localCtrl(){return matchMedia('(pointer:coarse)').matches?{type:'touch',idx:0}:{type:'kb',idx:0}}
 function netGuestData(d){if(!d||!NET.guest)return;NET.lastRx=performance.now();
@@ -1242,11 +1244,12 @@ function netGuestData(d){if(!d||!NET.guest)return;NET.lastRx=performance.now();
     NET.go=true;start();NET.go=false;if(d.names)d.names.forEach((n,i)=>{if(players[i]&&n)players[i].name=esc(n)});follow=players[d.me]||null;resize();renderUps();renderPerk();return}
   if(d.k==='res'){if(d.xh)d.xh.forEach((h,i)=>{if(players[i])players[i].xh=h});if(state==='play'&&players[d.w])showResults(players[d.w]);return}
   if(d.k==='s'&&state==='play')applySnap(d)}
-function applySnap(d){T=d.T;if(d.t0!=null)xhT0=d.t0;placeBodies(T);const me=players[NET.me],sig=p=>p?JSON.stringify([p.up,p.choice,p.out,p.perks]):'',before=sig(me),sc0=me?me.scrap:0;
+function applySnap(d){T=Math.abs(d.T-T)>1?d.T:T+(d.T-T)*.25;const old=players.map(p=>[p.x,p.y,p.mode]);if(d.t0!=null)xhT0=d.t0;placeBodies(T);const me=players[NET.me],sig=p=>p?JSON.stringify([p.up,p.choice,p.out,p.perks]):'',before=sig(me),sc0=me?me.scrap:0;
   d.P.forEach((a,i)=>{const p=players[i];if(!p)return;
     [p.x,p.y,p.vx,p.vy,p.rot,p.aim,p.ang,p.mode]=a;p.planet=a[8]>=0?BODIES[a[8]]:null;[p.hp,p.bf,p.scrap,p.pts,p.kills,p.lives]=a.slice(9,15);p.out=!!a[15];p.place=a[16];p.inv=a[17];p.thr=!!a[18];
     p.up={sh:a[19][0],fp:a[19][1],mv:a[19][2]};p.perks={};if(a[20])for(const k of a[20].split(','))p.perks[keyBase(k)]=keyTier(k)>1?keyTier(k):true;p.choice=a[21]||null;if(p!==me||!me.manFocus)p.focus=a[22];p.tgt=players[a[23]]||null;p.score=a[24];p.charging=!!a[25];p.charge=a[26];p.shielding=!!a[27];p.killedBy=players[a[28]]||null;p.fuel=a[29];p.shieldE=a[30];p.aimA=a[31];p.aimS=a[32];p.aimQ=players[a[33]]||null;p.rgC=a[34]||0;p.capE=a[35]||0;if(a[36])p.dflT=T;p.dflR=T+(a[37]||0);p.fireU=T+(a[38]||0);p.weak=!!a[39];p.bzE=T+(a[40]||0);p.hk=a[41]?{x:a[41][0],y:a[41][1],st:a[41][2]}:null;p.hkCd=T+(a[42]||0);{const o=p.tdR||0;p.tdR=a[43]||0;if(o>0&&!p.tdR)wormhole(p,o*TS(p))}
-    if(p.mode==='ground'&&p.planet)setGround(p)});
+    if(p.mode==='ground'&&p.planet)setGround(p);p.sx=p.x;p.sy=p.y;const o=old[i],ex=o[0]-p.x,ey=o[1]-p.y;
+    if(o[2]===p.mode&&p.mode!=='dead'&&ex*ex+ey*ey<160*160){p.ex=ex;p.ey=ey;p.x+=ex;p.y+=ey}else p.ex=p.ey=0});
   const nm=new Map();shots=d.S.map(([id,x,y,vx,vy,o,h,cp])=>{let s=NET.smap.get(id);if(s)Object.assign(s,{x,y,vx,vy});else{s={id,x,y,vx,vy,owner:players[o]||players[0],age:0,tr:[],heavy:!!h,cap:!!cp};if(s.owner===me)SX.fire()}nm.set(id,s);return s});NET.smap=nm;
   const mk=a=>({id:a[0],t:a[1],v:TIERS[a[1]].v,nut:!!a[2],x:a[3],y:a[4],vx:a[5],vy:a[6],rot:a[7],spin:a[8],age:0});
   if(d.sc.full){NET.scm=new Map();scrap=d.sc.a.map(a=>{const s=mk(a);NET.scm.set(s.id,s);return s})}
@@ -1259,7 +1262,7 @@ function netGuestFrame(dt){const me=players[NET.me];
     const v={move:R3(n.move||0),dirAbs:n.dirAbs==null?null:R3(n.dirAbs),aim:R3(n.aim||0),aimAbs:n.aimAbs==null?null:R3(n.aimAbs),fire:!!n.fire,boost:!!n.boost,shield:!!n.shield,manA:n.manA==null?null:R3(n.manA),manRA:n.manRA==null?null:R3(n.manRA),manN:n.manN||0,hkN:n.hkN||0,bp:NET.bp,focus:me.focus,fN:me.fN||0,perk:NET.perk,pn:NET.perkN,dbg:NET.dbg,dn:NET.dbgN||0},s=JSON.stringify(v),now=performance.now();
     if((s!==NET.lastInp&&now-NET.lastSend>30)||now-NET.lastSend>250){NET.lastInp=s;NET.lastSend=now;try{NET.conn.send({k:'in',v})}catch(_){}}}
   const h=dt*SPEEDS[speedI];T+=h;placeBodies(T);hurry();
-  for(const p of players){if(p.mode==='dead')continue;p.inv=Math.max(0,p.inv-h);if(p.mode==='ground'&&p.planet){setGround(p);continue}p.x+=p.vx*h;p.y+=p.vy*h;
+  const ek=Math.exp(-9*dt);for(const p of players){if(p.mode==='dead')continue;p.inv=Math.max(0,p.inv-h);p.ex=(p.ex||0)*ek;p.ey=(p.ey||0)*ek;if(p.sx==null){p.sx=p.x;p.sy=p.y}if(p.mode==='ground'&&p.planet){setGround(p);p.sx=p.x;p.sy=p.y;p.x+=p.ex;p.y+=p.ey;continue}p.sx+=p.vx*h;p.sy+=p.vy*h;p.x=p.sx+p.ex;p.y=p.sy+p.ey;
     if(IO()&&p.mode==='fly'&&p.weak)sputter(p,h);if(IO()&&p.mode==='fly'&&Math.random()<(p.thr?.9:.35)){const c=Math.cos(p.rot),s=Math.sin(p.rot),bo=p.thr;parts.push({x:p.x-c*9,y:p.y-s*9,vx:p.vx-c*(bo?200:60)+(Math.random()-.5)*(bo?60:0),vy:p.vy-s*(bo?200:60)+(Math.random()-.5)*(bo?60:0),life:bo?.35:.25,max:.35,col:bo?'#ffcf6b':'#ffb347',r:bo?2.4:1.5})}}
   if(IO())upComet(h);
   for(const s of shots){const hs=h*tdS(s,s.owner,h),[gx,gy]=grav(s.x,s.y);s.vx+=gx*hs;s.vy+=gy*hs;s.x+=s.vx*hs;s.y+=s.vy*hs;s.age+=hs;if((s.tk=(s.tk||0)+1)%2===0){s.tr.push(s.x,s.y);if(s.tr.length>40)s.tr.splice(0,2)}}
