@@ -557,7 +557,7 @@ function renderLobby(){
   document.getElementById('guideS').textContent=guide?'on':'off';$('speedS').textContent=SPEED_N[speedI];
   $('bJoin').disabled=!!slotFor({type:'touch',idx:0});$('bStart').disabled=false;
   document.getElementById('go').textContent='Start drops you in with '+Math.max(MATCH_N,slots.length)+' tanks. Empty slots are filled by bots.';if(NET.guest)$('go').textContent='Waiting for the host to start';netLobby()}
-function toLobby(){if(ARC())arcExit();pilotPopHide();slots=slots.filter(s=>!s.auto);if(NET.host&&state!=='lobby'){state='lobby';netAdmit();netLobby();hostInfo()}state='lobby';$('perk').classList.add('hide');$('ups').classList.add('hide');follow=null;resize();$('touch').classList.add('hide');lobbyEl.classList.remove('hide');resEl.classList.add('hide');renderLobby()}
+function toLobby(){if(ARC()||AR.sun)arcExit();pilotPopHide();slots=slots.filter(s=>!s.auto);if(NET.host&&state!=='lobby'){state='lobby';netAdmit();netLobby();hostInfo()}state='lobby';$('perk').classList.add('hide');$('ups').classList.add('hide');follow=null;resize();$('touch').classList.add('hide');lobbyEl.classList.remove('hide');resEl.classList.add('hide');renderLobby()}
 let xhT0=0,xhNext=0;
 // ---------- hurry-up (IO modes): ring closes from 3:00, match ends at 5:00 (real seconds; host sends t0 so guests agree) ----------
 const RING_T=120,END_T=240,RING_MIN=380;let hu={ring:false,cd:-1,timeUp:false},banner=null;
@@ -575,7 +575,7 @@ function start(){pilotPopHide();pilotPreload();xhT0=T;xhNext=T;hu={ring:false,cd
   if(ARC()){BODIES.length=0;BODIES.push(...AR_B0)}BODIES.length=4;if(IO())BODIES.push(...OUTER);ARENA=IO()?1000:575;ZONE=1000;placeBodies(T);
   slots=slots.slice(0,maxSlots());players=slots.map((s,i)=>({i,ctrl:s,col:COLS[s.c??i],name:NAMES[s.c??i],score:0,lives:LIVES_IO()||LIVES,out:false,mode:'dead',respawn:.1+i*.05,x:0,y:0,vx:0,vy:0,rot:0,aim:0,ang:0,planet:null,charge:0,charging:false,cool:0,fuel:1,shieldE:1,shielding:false,inv:0,thr:false,prev:{},scrap:0,kills:0,hp:3,pts:0,place:0,killedBy:null,up:specBase(s.c??i),base:specBase(s.c??i),perks:{},choice:null,lastHit:-9,focus:SPEC[(s.c??i)%8][0],ai:{t:0,plan:null,wander:0}}));
   const hum=players.filter(p=>p.ctrl.type!=='bot'&&p.ctrl.type!=='net');follow=IO()&&hum.length===1?hum[0]:null;resize();renderUps();renderPerk();cam.x=0;cam.y=0;cam.z=SC;cam.lx=0;cam.ly=0;cam.spec=null;
-  RP.start();beep(220,660,.4,'sawtooth',.05);if(ARC())arcBegin();else if(NET.host)netStart()}
+  RP.start();beep(220,660,.4,'sawtooth',.05);if(ARC())NET.guest?arcGuestBegin():arcBegin();if(NET.host)netStart()}
 
 // ---------- spawning / damage ----------
 function spawn(p){if(ARC()){arcPlace(p);p.inv=2;p.cool=.5;p.hp=maxHP(p);p.bf=1;p.lsCd=0;p.bzE=0;return}const taken=players.filter(q=>q.planet).map(q=>q.planet);let opts=BODIES.filter(b=>!taken.includes(b));
@@ -766,7 +766,7 @@ function scrapDeath(p,k){if(RP.on)RP.die(p,k);if(k&&k!==p){pilotPop(p,k);netFx([
   for(const t of ts){const a=Math.random()*6.28,v=30+Math.random()*80;scrap.push(mkScrap(p.x+Math.cos(a)*8,p.y+Math.sin(a)*8,p.vx*.5+Math.cos(a)*v,p.vy*.5+Math.sin(a)*v,t))}
   p.mode='dead';p.planet=null;p.respawn=2;p.tgt=null;
   if(LIVES_IO()){p.lives-=1;if(p.lives>0){p.respawn=2.5;if(p.ctrl.type!=='bot')parts.push({x:p.x,y:p.y-20,vx:0,vy:-20,life:1.8,max:1.8,col:'#ff6b6b',txt:p.lives+(p.lives>1?' lives':' life')+' left'});return}
-    if(ARC()){p.respawn=1e9;AR.over=true;setTimeout(arcOver,2200);return}
+    if(ARC()){p.respawn=1e9;p.arcOut=true;if(arcHum().every(q=>q.arcOut)){AR.over=true;setTimeout(arcOver,2200)}else if(p.ctrl.type!=='bot')parts.push({x:p.x,y:p.y-20,vx:0,vy:-20,life:2.4,max:2.4,col:'#ff6b6b',txt:'Out until the room is cleared'});return}
     p.place=players.filter(q=>!q.out).length;p.out=true;if(p===upsOwner()){$('touch').classList.add('spec');renderUps()}
     const alive=players.filter(q=>!q.out);if(alive.length<=1){const w=alive[0]||p;w.place=1;setTimeout(()=>{if(state==='play')showResults(w)},2500)}}}
 function loseUps(p){const B=p.base||{sh:0,fp:0,mv:0},keep=lvl(p)-1+B.sh+B.fp+B.mv;let tot=p.up.sh+p.up.fp+p.up.mv;
@@ -1220,22 +1220,30 @@ function arcBtn(){const b=$('bArc');if(b)b.classList.toggle('hide',!!NET.guest)}
 document.querySelectorAll('h1').forEach(h=>h.addEventListener('pointerdown',()=>setTimeout(arcBtn,0)));setTimeout(arcBtn,0);
 tap('bArc',arcStart);
 function arcStart(){if(NET.guest||state!=='lobby')return;closePick();AR.prevMode=mode;AR.prevSlots=slots.slice();const me=slots.find(isLocal);
-  slots=[{type:me?me.type:'touch',idx:me?me.idx:0,c:me&&me.c!=null?me.c:myTank()}];mode='arc';start()}
-function arcBegin(){AR.sun=AR.sun||{GM:SUN.GM,R:SUN.R};SUN.GM=0;SUN.R=-999;AR.n=0;AR.score=0;AR.kills=0;AR.perkDue=0;AR.over=false;arcRoom(1);for(const p of players){p.respawn=.05}}
-function arcExit(){mode=AR.prevMode||'surv';slots=AR.prevSlots||[];if(AR.sun)Object.assign(SUN,AR.sun);AR.sun=null;BODIES.length=0;BODIES.push(...AR_B0);ARENA=575;ZONE=1000;AR.gate=null;players=[];shots=[];scrap=[];placeBodies(T)}
+  // co-op: every human in the room (local + online) plays the same run; bots stay out
+  const hum=slots.filter(s=>s.type!=='bot');if(!me)hum.unshift({type:'touch',idx:0,c:myTank()});slots=hum.map(s=>({...s,auto:undefined}));mode='arc';start()}
+const arcHum=()=>players.filter(p=>!p.foe),arcAlive=()=>arcHum().filter(p=>p.mode!=='dead');
+function arcNear(p){let b=null,bd=1e9;for(const q of arcAlive()){const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<bd){bd=d;b=q}}return b}
+function arcBanner(t,c,sub,dur){showBanner(t,c,sub,dur);netFx([9,t,c,sub||'',dur||2.6])}
+function arcBegin(){AR.sun=AR.sun||{GM:SUN.GM,R:SUN.R};SUN.GM=0;SUN.R=-999;AR.n=0;AR.score=0;AR.kills=0;AR.over=false;arcRoom(1);for(const p of players){p.respawn=.05;p.arcOut=false;p.arcPk=0}}
+// online guest: the host runs the run; we only take its room, scroll and enemies from snapshots
+function arcGuestBegin(){AR.sun=AR.sun||{GM:SUN.GM,R:SUN.R};SUN.GM=0;SUN.R=-999;AR.n=0;AR.score=0;AR.over=false;AR.ph='scroll';AR.gate={y:-1e5,open:false};BODIES.length=0;NET.fmap=new Map()}
+function arcExit(){if(ARC()){mode=AR.prevMode||'surv';slots=(AR.prevSlots||[]).filter(s=>s.type!=='net'||NET.conns.some(c=>c.peer===s.idx))}if(AR.sun)Object.assign(SUN,AR.sun);AR.sun=null;BODIES.length=0;BODIES.push(...AR_B0);ARENA=575;ZONE=1000;AR.gate=null;players=[];shots=[];scrap=[];placeBodies(T)}
 // view: portrait shows ~80% of the room width (so the camera can peek), landscape shows the whole width with void at the sides
 // portrait keeps ~420 units across; landscape zooms out a little (520 tall) so you see more ahead. Room width is set per room from the view (15% wider than the screen, so the camera can peek)
 function arcView(){const tz=Math.min(W,H)/2/(W<H?210:260);return{tz,hw:W/2/tz,hh:H/2/tz}}
-function arcCam(){const v=arcView(),me=follow,mx=Math.max(0,AR_W/2+24-v.hw),x=me&&me.mode!=='dead'?clamp(me.x*1.15,-mx,mx):cam.x;return[x,AR.sy,v.tz]}
-const arcClamp=(x,y,m)=>{const v=arcView(),mx=AR_W/2-(m||40);return[clamp(x,-mx,mx),clamp(y,AR.sy-v.hh+(m||40),AR.sy+v.hh-(m||40))]};
+const arcV=()=>({hh:AR.hh||arcView().hh});
+// camera: peeks sideways with you; if this screen is shorter than the shared play window (online, different phones) it also follows you up and down inside it
+function arcCam(){const v=arcView(),me=follow,mx=Math.max(0,AR_W/2+24-v.hw),al=me&&me.mode!=='dead',x=al?clamp(me.x*1.15,-mx,mx):cam.x,dy=Math.max(0,(AR.hh||v.hh)-v.hh+30);return[x,al&&dy>0?clamp(me.y,AR.sy-dy,AR.sy+dy):AR.sy,v.tz]}
+const arcClamp=(x,y,m)=>{const v=arcV(),mx=AR_W/2-(m||40);return[clamp(x,-mx,mx),clamp(y,AR.sy-v.hh+(m||40),AR.sy+v.hh-(m||40))]};
 function arcRoom(n){AR.n=n;AR.ph='scroll';AR.wt=0;shots=[];scrap=[];ARENA=1e5;ZONE=1e5;BODIES.length=0;const boss=n%5===0;AR.len=boss?1500:2600;
-  const v=arcView();AR.sy=-v.hh;AR_W=clamp(Math.round(v.hw*2*(W<H?1.15:.7)),480,1200);// portrait: a bit wider than the screen (camera peeks); landscape: a channel ~70% of the screen with rails and dark sides (Brent)
+  const v=arcView();AR.hh=v.hh;AR.sy=-v.hh;AR_W=clamp(Math.round(v.hw*2*(W<H?1.15:.7)),480,1200);// portrait: a bit wider than the screen (camera peeks); landscape: a channel ~70% of the screen with rails and dark sides (Brent)
   // planets: roughly one band every ~420 units, alternating sides, never at the very bottom or in the top fight zone
   const pool=[...AR_PL].sort(()=>Math.random()-.5);let side=Math.random()<.5?-1:1;
   for(let y=-380;y>-AR.len+520&&pool.length;y-=300+Math.random()*240){const b=pool.pop();side=-side;const x=side*(40+Math.random()*(AR_W/2-b.R-70));b.fx=x;b.fy=y;BODIES.push(b);if(AR_W>800&&pool.length&&Math.random()<.6){const c=pool.pop();c.fx=-side*(40+Math.random()*(AR_W/2-c.R-70));c.fy=y-80-Math.random()*120;BODIES.push(c)}}
   {const b=pool.pop();if(b&&!boss){b.fx=(Math.random()-.5)*160;b.fy=-AR.len+330;BODIES.push(b)}}
   placeBodies(T);AR.gate={y:-AR.len+70,open:false};AR.q=arcWaves(n);
-  showBanner(boss?'BOSS ROOM':'ROOM '+n,boss?'#ff5a5a':'#ffcf4a',n===1?'Keep up with the screen. Clear the top to open the gate':boss?'A Carrier waits at the top':'',2.6)}
+  arcBanner(boss?'BOSS ROOM':'ROOM '+n,boss?'#ff5a5a':'#ffcf4a',n===1?'Keep up with the screen. Clear the top to open the gate':boss?'A Carrier waits at the top':'',2.6)}
 // waves are placed along the room and fly in when the top of the screen reaches them
 function arcWaves(n){const L=AR.len,boss=n%5===0,W=[],nw=boss?4:Math.min(11,6+(n/2|0)),opts=['V'];if(n>=2)opts.push('gun','mine');if(n>=3)opts.push('tur');opts.push('line');if(n>=2)opts.push('pin');
   const pick=i=>i===0?'V':opts[Math.random()*opts.length|0],y0=-380,y1=-L+620;
@@ -1256,30 +1264,30 @@ function arcXP(p,v){const L=lvl(p);p.scrap+=v;p.pts+=v;p.xpFlash=1;if(lvl(p)>L){
 function arcFoe0(k,x,y){const D=AR_D[k],sc=1+.12*(AR.n-1);const p={i:players.length,foe:k,ctrl:{type:'bot',idx:-1},col:AR_FOE,name:'Enemy',mode:'fly',x,y,vx:0,vy:0,rot:Math.PI/2,aim:0,ang:0,planet:null,
   hp:D[0]*sc,mhp:D[0]*sc,hr:D[1],sv:D[2],val:D[3],up:{sh:0,fp:0,mv:0},base:{sh:0,fp:0,mv:0},perks:{},scrap:0,kills:0,pts:0,lives:1,out:false,inv:0,lastHit:-9,prev:{},inp:{},ai:{},cd:1+Math.random()*1.5,score:0,place:0,tgt:null};
   players.push(p);return p}
-function arcWave(w){const me=upsOwner(),v=arcView(),top=AR.sy-v.hh,bx=clamp((me?me.x*.4:0)+(Math.random()-.5)*(AR_W-300),-(AR_W/2-140),AR_W/2-140);let turs=BODIES.filter(b=>b.y>top-260&&b.y<AR.sy+v.hh*.2&&!players.some(q=>q.b===b&&q.mode!=='dead'));
+function arcWave(w){const al=arcAlive(),me=al[Math.random()*al.length|0],v=arcV(),top=AR.sy-v.hh,bx=clamp((me?me.x*.4:0)+(Math.random()-.5)*(AR_W-300),-(AR_W/2-140),AR_W/2-140);let turs=BODIES.filter(b=>b.y>top-260&&b.y<AR.sy+v.hh*.2&&!players.some(q=>q.b===b&&q.mode!=='dead'));
   for(const s of w){if(s.k==='ace'){arcAce0(bx,top-30);continue}
     if(s.k==='mine'){const p=arcFoe0('mine',(Math.random()-.5)*(AR_W-60),top-20-Math.random()*60);p.ai.ph=Math.random()*6;continue}
     if(s.k==='tur'){const b=turs.shift();if(!b){const d=arcFoe0('dart',bx+(Math.random()-.5)*120,top-30);d.vy=125;d.ai.t=0;d.rot=Math.PI/2;continue}
       const a=me?Math.atan2(me.y-b.y,me.x-b.x)+(Math.random()-.5)*1.2:Math.PI/2,p=arcFoe0('tur',b.x,b.y);p.b=b;p.a=a;p.aim=a;p.inv=.8;arcTurPos(p);ringFx(p.x,p.y,40,'#ff7a5a');p.cd=1.5+Math.random();continue}
-    if(s.k==='boss'){const p=arcFoe0('boss',0,top-90);p.ai.ph='in';p.cd=2.5;p.pat=0;showBanner('CARRIER','#ff5a5a','Big ship, big target',2.6);beep(110,70,1,'sawtooth',.07);continue}
+    if(s.k==='boss'){const p=arcFoe0('boss',0,top-90);p.ai.ph='in';p.cd=2.5;p.pat=0;arcBanner('CARRIER','#ff5a5a','Big ship, big target',2.6);beep(110,70,1,'sawtooth',.07);continue}
     const p=arcFoe0(s.k,s.side?s.side*(AR_W/2+20)+s.x:bx+s.x,s.side?top+40+s.y:top-30+s.y);
     if(s.k==='dart'){const sp=115+3*Math.min(15,AR.n);if(s.side){p.vx=-s.side*sp*1.1;p.vy=sp*.55}else{p.vx=0;p.vy=sp}p.ai.wig=s.wig?1:0;p.ai.x0=p.x;p.ai.t=0;p.rot=Math.atan2(p.vy,p.vx);p.cd=.4+Math.random()*1.2}
     if(s.k==='gun'){p.ai.t=0}}
   beep(330,500,.15,'square',.04)}
-function arcAce0(x,y){const me=upsOwner(),cs=[...Array(8).keys()].filter(c=>!me||COLS[c]!==me.col),c=cs[Math.random()*cs.length|0],L=Math.min(14,2+AR.n);let xp=0;for(let l=1;l<L;l++)xp+=NEED(l);
+function arcAce0(x,y){const hc=arcHum().map(q=>q.col),cs=[...Array(8).keys()].filter(c=>!hc.includes(COLS[c])),c=cs[Math.random()*cs.length|0],L=Math.min(14,2+AR.n);let xp=0;for(let l=1;l<L;l++)xp+=NEED(l);
   const p={i:players.length,ctrl:{type:'bot',idx:Math.random()},col:COLS[c],name:NAMES[c]+' Ace',score:0,lives:1,out:false,mode:'fly',respawn:0,x,y,vx:0,vy:CRUISE,rot:Math.PI/2,aim:0,ang:0,planet:null,charge:0,charging:false,cool:1,fuel:1,shieldE:1,shielding:false,inv:1,thr:false,prev:{},
     scrap:xp,kills:0,hp:0,pts:0,place:0,killedBy:null,up:specBase(c),base:specBase(c),perks:{},choice:null,lastHit:-9,focus:SPEC[c][0],ai:{t:0,plan:null,wander:0},foe:'ace',val:1000,sv:30,bf:1,inp:{},ms:{sh:3,fp:3,mv:3}};
   for(let i=0;i<L-1;i++)p.up[['fp','sh','mv'][i%3]]++;const pk=['twin','heavy','seek','flak','quick','agile'];p.perks[pk[Math.random()*pk.length|0]]=true;p.hp=maxHP(p);players.push(p);
-  showBanner('ACE INCOMING',p.col,TANK_N[c]+' pilot, level '+L,2.4);beep(500,250,.4,'square',.05)}
-function arcAce(p,inp){const me=upsOwner();if(!me||me.mode==='dead'||p.mode!=='fly')return;const dx=me.x-p.x,dy=me.y-p.y,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx),v=arcView();
+  arcBanner('ACE INCOMING',p.col,TANK_N[c]+' pilot, level '+L,2.4);beep(500,250,.4,'square',.05)}
+function arcAce(p,inp){const me=arcNear(p);if(!me||p.mode!=='fly')return;const dx=me.x-p.x,dy=me.y-p.y,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx),v=arcV();
   p.ai.sd=p.ai.sd||(Math.random()<.5?1.1:-1.1);if(Math.random()<.004)p.ai.sd*=-1;inp.dirAbs=d>260?a:a+p.ai.sd;inp.fire=d<380;
   if(Math.abs(p.x)>AR_W/2-70||p.y<AR.sy-v.hh+60||p.y>AR.sy+v.hh-60)inp.dirAbs=Math.atan2(AR.sy-p.y,-p.x)}
 function arcTurPos(p){const b=p.b;p.x=b.x+Math.cos(p.a)*(b.R+7);p.y=b.y+Math.sin(p.a)*(b.R+7);p.rot=p.a;p.vx=0;p.vy=0}
 const arcDmg=()=>.6*(1+.05*(AR.n-1)),arcBS=()=>Math.min(215,150+4*AR.n);
 function arcShot(p,a,sp,dmg,big){const o=p.hr*.9;shots.push({x:p.x+Math.cos(a)*o,y:p.y+Math.sin(a)*o,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,owner:p,age:0,tr:[],dmg:dmg||arcDmg(),life:4.5,fb:big?2:1})}
 function arcRing(p,n,sp,off){for(let i=0;i<n;i++)arcShot(p,(off||0)+i/n*6.2832,sp)}
-function arcFoe(p,dt){if(p.mode==='dead'||p.frzU>T)return;const me=upsOwner(),tg=me&&me.mode!=='dead'?me:null;p.inv=Math.max(0,p.inv-dt);p.cd-=dt;
-  const dx=tg?tg.x-p.x:0,dy=tg?tg.y-p.y:1,d=Math.hypot(dx,dy)||1,aT=Math.atan2(dy,dx),ai=p.ai,v=arcView();
+function arcFoe(p,dt){if(p.mode==='dead'||p.frzU>T)return;const tg=arcNear(p);p.inv=Math.max(0,p.inv-dt);p.cd-=dt;
+  const dx=tg?tg.x-p.x:0,dy=tg?tg.y-p.y:1,d=Math.hypot(dx,dy)||1,aT=Math.atan2(dy,dx),ai=p.ai,v=arcV();
   const steer=(tx,ty,sp,tr)=>{const w=Math.atan2(ty-p.y,tx-p.x);p.rot+=clamp(wrap(w-p.rot),-tr*dt,tr*dt);p.vx=Math.cos(p.rot)*sp;p.vy=Math.sin(p.rot)*sp;return Math.hypot(tx-p.x,ty-p.y)};
   if(p.foe==='dart'){// drones fly fixed straight lines (or a gentle weave) at bomber altitude, over the planets, and shoot at you on the way
     ai.t+=dt;if(ai.wig)p.vx=Math.cos(ai.t*2.2)*90;p.rot=Math.atan2(p.vy,p.vx);
@@ -1309,9 +1317,9 @@ function arcKill(p,k,quiet){if(p.gone)return;p.mode='dead';p.gone=1;p.tgt=null;i
   let v=p.sv;const ts=[];for(const t of[2,1,0])while(v>=TIERS[t].v&&ts.length<40){ts.push(t);v-=TIERS[t].v}
   for(const t of ts){const a=Math.random()*6.28,s=30+Math.random()*90,sc=mkScrap(p.x+Math.cos(a)*6,p.y+Math.sin(a)*6,p.vx*.3+Math.cos(a)*s,p.vy*.3+Math.sin(a)*s,t);sc.drop=1;scrap.push(sc)}
   if(p.foe==='mine')arcRing(p,8,105);
-  if(p.foe==='boss'){flash=.6;for(let i=0;i<6;i++)setTimeout(()=>{if(state==='play')boom(p.x+(Math.random()-.5)*90,p.y+(Math.random()-.5)*50,'#ffb070',1.4)},i*140);showBanner('CARRIER DOWN','#ffcf4a','+5000',2.6);for(const s of shots)if(s.owner&&s.owner.foe)s.age=99}
-  if(p.foe==='ace')showBanner('ACE DOWN',p.col,'+1000',2)}
-function arcPlace(p){const v=arcView();p.mode='fly';p.planet=null;p.x=0;p.y=AR.sy+v.hh*.55;p.vx=0;p.vy=-CRUISE;p.rot=-Math.PI/2;p.aim=0;if(p===follow){cam.x=0;cam.y=AR.sy;cam.lx=0;cam.ly=0}}
+  if(p.foe==='boss'){flash=.6;for(let i=0;i<6;i++)setTimeout(()=>{if(state==='play')boom(p.x+(Math.random()-.5)*90,p.y+(Math.random()-.5)*50,'#ffb070',1.4)},i*140);arcBanner('CARRIER DOWN','#ffcf4a','+5000',2.6);for(const s of shots)if(s.owner&&s.owner.foe)s.age=99}
+  if(p.foe==='ace')arcBanner('ACE DOWN',p.col,'+1000',2)}
+function arcPlace(p){const v=arcV(),hm=arcHum(),i=Math.max(0,hm.indexOf(p));p.mode='fly';p.planet=null;p.x=(i-(hm.length-1)/2)*60;p.y=AR.sy+v.hh*.55;p.vx=0;p.vy=-CRUISE;p.rot=-Math.PI/2;p.aim=0;if(p===follow){cam.x=p.x;cam.y=AR.sy;cam.lx=0;cam.ly=0}}
 // offer 1 of 3 perks from every track after a room is cleared (normal rarity rolls, 1% ultimate)
 function arcPerk(p){let pool=[];for(const tr of['sh','fp','mv'])for(const x of PERKS[tr])if(!has(p,x[0])&&(!x[3]||has(p,x[3]))&&!blocked(p,x[0]))pool.push([tr,x[0]]);if(!pool.length)return;
   pool.sort(()=>Math.random()-.5);pool=pool.slice(0,3);const ks=pool.map(x=>x[1]+rollTier());{const ul=Object.values(MYTHIC).filter(m=>!has(p,m[0]));if(ul.length)for(let i=0;i<ks.length;i++)if(Math.random()<MYTH_CHANCE){ks[i]=ul[Math.random()*ul.length|0][0];break}}
@@ -1320,26 +1328,41 @@ function arcPerk(p){let pool=[];for(const tr of['sh','fp','mv'])for(const x of P
 function arcKeep(p,v){const bot=AR.sy+v.hh-26,top=AR.sy-v.hh+34,mx=AR_W/2-16;
   if(p.mode==='ground'&&p.planet&&p.y>bot-4){const b=p.planet,c=Math.cos(p.ang),s=Math.sin(p.ang);p.mode='fly';p.planet=null;p.x=b.x+c*(b.R+9*TS(p));p.y=b.y+s*(b.R+9*TS(p));p.vx=c*IO_LAUNCH*.6;p.vy=-IO_LAUNCH;p.rot=-Math.PI/2;SX.launch()}
   if(p.mode!=='fly')return;if(p.y>bot){p.y=bot;if(p.vy>-AR_SCR)p.vy=-AR_SCR}if(p.y<top){p.y=top;if(p.vy<0)p.vy=0}if(p.x>mx){p.x=mx;if(p.vx>0)p.vx=0}if(p.x<-mx){p.x=-mx;if(p.vx<0)p.vx=0}}
-function arcStep(dt){players=players.filter(p=>!p.gone);const me=upsOwner();if(!me||AR.over)return;const v=arcView(),top=AR.sy-v.hh,stopY=-AR.len+v.hh-140;
+function arcStep(dt){players=players.filter(p=>!p.gone);AR.hh=arcView().hh;const hum=arcHum();if(!hum.length||AR.over)return;const v=arcV(),top=AR.sy-v.hh,stopY=-AR.len+v.hh-140;
   if(AR.ph==='scroll'){AR.sy=Math.max(stopY,AR.sy-AR_SCR*dt);while(AR.q.length&&!AR.q[0].fin&&top<=AR.q[0].y+60)arcWave(AR.q.shift().s);
-    if(AR.sy<=stopY){AR.ph='final';AR.wt=0;showBanner(AR.n%5===0?'CARRIER':'FINAL WAVE','#ff5a5a','Clear them to open the gate',2.2);while(AR.q.length)arcWave(AR.q.shift().s)}}
+    if(AR.sy<=stopY){AR.ph='final';AR.wt=0;arcBanner(AR.n%5===0?'CARRIER':'FINAL WAVE','#ff5a5a','Clear them to open the gate',2.2);while(AR.q.length)arcWave(AR.q.shift().s)}}
   const alive=players.filter(p=>p.foe&&p.mode!=='dead');
   // enemies that scroll off the bottom are gone (no score); scrap too
   for(const p of alive)if(p.foe!=='boss'&&p.foe!=='ace'&&(p.y>AR.sy+v.hh+90||p.y<AR.sy-v.hh-400||Math.abs(p.x)>AR_W/2+160))arcKill(p,null,1);
   for(const s of scrap)if(s.y>AR.sy+v.hh+120)s.gone=1;scrap=scrap.filter(s=>!s.gone);
   for(const p of alive)if(p.foe==='ace')arcKeep(p,v);
-  if(AR.ph==='final'){AR.wt+=dt;if(AR.wt>1&&!players.some(p=>p.foe&&p.mode!=='dead')){AR.ph='clear';AR.clrT=T;AR.gate.open=true;AR.score+=250*AR.n;AR.perkDue++;showBanner('ROOM CLEAR','#7dffb0','The gate is open: fly into the top',2.8);
+  if(AR.ph==='final'){AR.wt+=dt;if(AR.wt>1&&!players.some(p=>p.foe&&p.mode!=='dead')){AR.ph='clear';AR.clrT=T;AR.gate.open=true;AR.score+=250*AR.n;arcBanner('ROOM CLEAR','#7dffb0','The gate is open: fly into the top',2.8);
+    // co-op: everyone gets a perk pick, and teammates who ran out of lives come back with one
+    for(const p of hum){p.arcPk=(p.arcPk||0)+1;if(p.arcOut){p.arcOut=false;p.lives=1;p.respawn=1}}
     beep(523,523,.12,'square',.06);setTimeout(()=>beep(659,659,.12,'square',.06),120);setTimeout(()=>beep(784,1046,.35,'square',.06),240)}}
-  if(AR.perkDue&&!me.choice&&me.mode!=='dead'&&AR.ph!=='warp'&&T-AR.clrT>1.3){AR.perkDue--;arcPerk(me)}
-  if(AR.ph!=='warp'&&me.mode!=='dead')arcKeep(me,v);
-  if(AR.ph==='clear'&&me.mode==='fly'&&!me.choice&&me.y<AR.gate.y+40){AR.ph='warp';AR.warpT=0;me.inv=3;beep(200,1600,.9,'sine',.06)}
-  if(AR.ph==='warp'){AR.warpT+=dt;me.vx*=.9;me.vy=-520;me.rot=-Math.PI/2;
-    if(AR.warpT>.8){arcRoom(AR.n+1);arcPlace(me);me.inv=1.5;AR.inT=performance.now();flash=.35}}}
-function arcOver(){if(state!=='play'||!ARC())return;state='results';const nb=AR.score>AR.best;AR.best=Math.max(AR.best,AR.score);try{localStorage.setItem('moonshot-arcade-best',AR.best)}catch(_){}
-  $('perk').classList.add('hide');$('perkBadge').classList.add('hide');$('ups').classList.add('hide');$('touch').classList.add('hide');$('xpG').classList.add('hide');const me=upsOwner();
+  for(const p of hum)if(p.arcPk&&!p.choice&&p.mode!=='dead'&&AR.ph!=='warp'&&T-AR.clrT>1.3){p.arcPk--;arcPerk(p)}
+  if(AR.ph!=='warp')for(const p of hum)if(p.mode!=='dead')arcKeep(p,v);
+  const solo=hum.length===1;
+  if(AR.ph==='clear'&&hum.some(p=>p.mode==='fly'&&(!solo||!p.choice)&&p.y<AR.gate.y+40)){AR.ph='warp';AR.warpT=0;for(const p of hum)p.inv=3;beep(200,1600,.9,'sine',.06)}
+  if(AR.ph==='warp'){AR.warpT+=dt;for(const p of hum)if(p.mode!=='dead'){if(p.mode==='ground'){p.mode='fly';p.planet=null}p.vx*=.9;p.vy=-520;p.rot=-Math.PI/2}
+    if(AR.warpT>.8){arcRoom(AR.n+1);for(const p of hum)if(p.mode!=='dead'){arcPlace(p);p.inv=1.5}AR.inT=performance.now();flash=.35}}}
+function arcOver(){if(state!=='play'||!ARC())return;const st={n:AR.n,score:AR.score,kills:AR.kills};if(NET.host&&NET.conns.length){netBroadcast(snap());netBroadcast({k:'ares',st})}arcOverShow(st)}
+function arcOverShow(st){state='results';const nb=st.score>AR.best;AR.best=Math.max(AR.best,st.score);try{localStorage.setItem('moonshot-arcade-best',AR.best)}catch(_){}
+  $('perk').classList.add('hide');$('perkBadge').classList.add('hide');$('ups').classList.add('hide');$('touch').classList.add('hide');$('xpG').classList.add('hide');const me=NET.guest?players[NET.me]:upsOwner();
   $('winT').innerHTML=`<span style="color:#ff5a5a;text-shadow:0 0 24px #ff5a5a88">GAME OVER</span><small>${nb?'New best score!':'Best score: '+AR.best}</small>`;
-  $('tbl').innerHTML=[['Reached',(AR.n%5===0?'Boss room ':'Room ')+AR.n],['Score',AR.score],['Enemies destroyed',AR.kills],['Tank level',me?'Lv'+lvl(me):'-']].map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}</td></tr>`).join('');
+  const rows=[['Reached',(st.n%5===0?'Boss room ':'Room ')+st.n],['Score',st.score],['Enemies destroyed',st.kills]];for(const p of arcHum())rows.push([`<span style="color:${p.col}">${p===me?'Your':esc(p.name)+"'s"} tank</span>`,'Lv'+lvl(p)+' · '+p.kills+' kills']);
+  $('tbl').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}</td></tr>`).join('');
   resEl.classList.remove('hide')}
+
+// ---- arcade online co-op: host adds room, scroll and enemy identities to each snapshot; guests rebuild planets and enemies from them ----
+function arcNetOut(m){m.ar={n:AR.n,ph:AR.ph,sy:R1(AR.sy),hh:R1(AR.hh||0),len:AR.len,w:AR_W,sc:AR.score,ki:AR.kills,go:AR.gate&&AR.gate.open?1:0,gy:AR.gate?R1(AR.gate.y):0,b:BODIES.map(b=>[AR_PL.indexOf(b),R1(b.fx),R1(b.fy)])};
+  m.FK=players.map(p=>p.foe?[p.nid||(p.nid=++NET.sid),p.foe,p.hr||0,R3(p.mhp||0),p.foe==='ace'?COLS.indexOf(p.col):0,p.b?BODIES.indexOf(p.b):-1]:0)}
+function arcNetIn(d){const a=d.ar;if(a.n!==AR.n){if(AR.n)AR.inT=performance.now(),flash=.3;BODIES.length=0;for(const[i,x,y]of a.b){const b=AR_PL[i];if(!b)continue;b.fx=x;b.fy=y;BODIES.push(b)}placeBodies(T);NET.fmap=new Map()}
+  AR.n=a.n;AR.ph=a.ph;AR.sy=a.sy;AR.hh=a.hh;AR.len=a.len;AR_W=a.w;AR.score=a.sc;AR.kills=a.ki;AR.gate={y:a.gy,open:!!a.go};ARENA=ZONE=1e5;
+  if(!d.FK)return;const hn=Math.max(0,d.FK.findIndex(f=>f)),k=hn===0&&!d.FK[0]?d.FK.length:hn,hum=players.filter(p=>!p.foe).slice(0,k),om=NET.fmap||new Map(),nm=new Map(),fo=[];
+  for(let i=k;i<d.FK.length;i++){const f=d.FK[i];if(!f)continue;let p=om.get(f[0]);if(!p)p=arcStub(f);nm.set(f[0],p);fo.push(p)}NET.fmap=nm;players=hum.concat(fo)}
+function arcStub(f){const[id,k,hr,mhp,c,bi]=f,ace=k==='ace';const p={nid:id,foe:k,i:id,ctrl:{type:'bot',idx:-1},col:ace?COLS[c]:AR_FOE,name:ace?NAMES[c]+' Ace':'Enemy',mode:'fly',x:-1e4,y:-1e4,vx:0,vy:0,rot:Math.PI/2,aim:0,ang:0,planet:null,hp:mhp||1,
+  up:{sh:0,fp:0,mv:0},base:{sh:0,fp:0,mv:0},perks:{},scrap:0,kills:0,pts:0,lives:1,out:false,inv:0,lastHit:-9,prev:{},inp:{},ai:{},score:0,place:0,tgt:null,bf:1};if(!ace){p.mhp=mhp;p.hr=hr}if(bi>=0)p.b=BODIES[bi];return p}
 // ---- arcade drawing: enemy sprites (Tactics Pixel style, own crimson ramp), gate, bullets, HUD ----
 const ARS={};function arcSpr(k){if(ARS[k])return ARS[k];const P={o:'#1a1420',h:'#ffa0b8',b:'#e03a5a',s:'#8e1a3a',d:'#5a1028',w:'#ffffff',y:'#ffe680',g:'#9aa0b4',k:'#4a4658'};let rows;
   if(k==='dart')rows=['.....o.....','....oho....','....oho....','...obwbo...','..obbybbo..','.obbbbbbbo.','obhbbbbbhbo','osbsobosbso','oo.oosoo.oo','....o.o....'];
@@ -1382,7 +1405,7 @@ function arcHud(me,sm){const u=sm?2:3,psc=sm?1.25:1.6,pk=Math.max(1,Math.round(p
   x+=hw+gap;pixText(rt,AR.n%5===0?'#ff5a5a':'#ffcf4a',x+rw/2,cy,psc);x+=rw+gap;pixText(st,'#e9eefc',x+sw/2,cy,psc);
   const boss=players.find(p=>p.foe==='boss'&&p.mode!=='dead');if(boss){const bw=Math.min(340,W*.5),bx=W/2-bw/2,by=cy+ph/2+12;X.fillStyle='#1a1420';X.fillRect(bx-2,by-2,bw+4,10);X.fillStyle='#3a1020';X.fillRect(bx,by,bw,6);X.fillStyle='#ff4a6a';X.fillRect(bx,by,bw*boss.hp/boss.mhp,6);X.fillStyle='#ffa0b8';X.fillRect(bx,by,bw*boss.hp/boss.mhp,2);X.font='700 10px "Chakra Petch",sans-serif';X.textAlign='center';X.fillStyle='#ffa0b8';X.fillText('CARRIER',W/2,by+18)}
   // room progress: thin bar under the strip, fills as the screen climbs to the top fight
-  if(AR.ph==='scroll'){const v=arcView(),s0=-v.hh,s1=-AR.len+v.hh-140,f=clamp((s0-AR.sy)/Math.max(1,s0-s1),0,1),bw=Math.min(160,tot+20),bx=x0+tot/2-bw/2,by=cy+ph/2+4;X.fillStyle='#1a1420';X.fillRect(bx-1,by-1,bw+2,5);X.fillStyle='#2a3050';X.fillRect(bx,by,bw,3);X.fillStyle='#7dffb0';X.fillRect(bx,by,bw*f,3)}
+  if(AR.ph==='scroll'){const v=arcV(),s0=-v.hh,s1=-AR.len+v.hh-140,f=clamp((s0-AR.sy)/Math.max(1,s0-s1),0,1),bw=Math.min(160,tot+20),bx=x0+tot/2-bw/2,by=cy+ph/2+4;X.fillStyle='#1a1420';X.fillRect(bx-1,by-1,bw+2,5);X.fillStyle='#2a3050';X.fillRect(bx,by,bw,3);X.fillStyle='#7dffb0';X.fillRect(bx,by,bw*f,3)}
   // warp streaks: out of the old room, into the new one
   const now=performance.now(),a=AR.ph==='warp'?Math.min(1,AR.warpT/.6):Math.max(0,1-(now-AR.inT)/600);if(a>0){X.strokeStyle='#cfe8ff';X.lineWidth=2;for(let i=0;i<46;i++){const sx=((i*0.6180339)%1)*W,L=40+(i%5)*30,sy=((now*(1.4+(i%7)*.15)+i*97)%(H+L*2))-L;X.globalAlpha=a*(.25+.5*((i*0.37)%1));X.beginPath();X.moveTo(sx,sy);X.lineTo(sx,sy+L);X.stroke()}X.globalAlpha=1}}
 // ---------- render ----------
@@ -1588,12 +1611,12 @@ function netStart(){NET.sentScrap=new Set();NET.full=0;NET.fx=[];NET.acc=1;for(c
 function netFx(a){if(NET.host&&NET.conns.length&&NET.fx.length<200)NET.fx.push(a)}
 function snap(){const pi=p=>p?players.indexOf(p):-1;NET.full-=1;const full=NET.full<=0;if(full)NET.full=60;
   const P=players.map(p=>[R1(p.x),R1(p.y),R1(p.vx),R1(p.vy),R3(p.rot),R3(p.aim),R3(p.ang),p.mode,p.planet?BODIES.indexOf(p.planet):-1,R3(p.hp),R3(p.bf==null?1:p.bf),p.scrap,p.pts,p.kills,p.lives,p.out?1:0,p.place,R3(p.inv),p.thr?1:0,[p.up.sh,p.up.fp,p.up.mv],Object.keys(p.perks||{}).map(k=>p.perks[k]===3?k+'!':p.perks[k]===2?k+'*':k).join(','),p.choice,p.focus,pi(p.tgt),p.score,p.charging?1:0,R3(p.charge),p.shielding?1:0,pi(p.killedBy),R3(p.fuel),R3(p.shieldE),p.aimA==null?null:R3(p.aimA),p.aimS==null?null:R1(p.aimS),pi(p.aimQ),R3(p.rgC||0),R3(p.capE||0),p.dflT>T-.4?1:0,R3(Math.max(0,(p.dflR||0)-T)),R3(Math.max(0,(p.fireU||0)-T)),p.weak?1:0,R3(Math.max(0,(p.bzE||0)-T)),p.hk?[R1(p.hk.x),R1(p.hk.y),p.hk.st]:0,R3(Math.max(0,(p.hkCd||0)-T)),R1(p.tdR||0),R3(Math.max(0,(p.frzU||0)-T))]);
-  const S=shots.map(s=>[s.id||(s.id=++NET.sid),R1(s.x),R1(s.y),R1(s.vx),R1(s.vy),pi(s.owner),s.heavy?1:0,s.cap?1:0,s.ph||0,s.chn?1:0,s.frzU>T?1:0]);
+  const S=shots.map(s=>[s.id||(s.id=++NET.sid),R1(s.x),R1(s.y),R1(s.vx),R1(s.vy),pi(s.owner),s.heavy?1:0,s.cap?1:0,s.ph||0,s.chn?1:0,s.frzU>T?1:0,s.fb||0]);
   const sc={a:[],m:[],r:[],full:full?1:0},cur=new Set();
   for(const s of scrap){if(!s.id)s.id=++NET.sid;cur.add(s.id);if(full||!NET.sentScrap.has(s.id))sc.a.push([s.id,s.t,s.nut?1:0,R1(s.x),R1(s.y),R1(s.vx),R1(s.vy),R1(s.rot),R1(s.spin)]);else if(Math.abs(s.vx)+Math.abs(s.vy)>3)sc.m.push([s.id,R1(s.x),R1(s.y),R1(s.vx),R1(s.vy)])}
   if(!full)for(const id of NET.sentScrap)if(!cur.has(id))sc.r.push(id);NET.sentScrap=cur;
   for(const q of parts)if(q.txt&&!q.ns){q.ns=1;netFx([2,R1(q.x),R1(q.y),q.col,q.txt,q.big?1:0,pi(q.fol),R1(q.oy||0),R3(q.life),R1(q.vy)])}
-  const m={k:'s',T:R3(T),t0:R3(xhT0),P,S,sc,fx:NET.fx};NET.fx=[];return m}
+  const m={k:'s',T:R3(T),t0:R3(xhT0),P,S,sc,fx:NET.fx};NET.fx=[];if(ARC())arcNetOut(m);return m}
 function netHostTick(dt){if(!NET.conns.length)return;NET.acc+=dt;if(NET.acc<.05)return;NET.acc=0;const m=snap();if(ST.f%20===1)ST.sz=JSON.stringify(m).length;netBroadcast(m)}
 function netRes(w){if(!NET.conns.length)return;netBroadcast(snap());netBroadcast({k:'res',w:players.indexOf(w),xh:players.map(p=>(p.xh||[]).map(([t,x])=>[R1(t),x]))})}
 // ---- match log: connection route, latency, update timing, corrections, errors. Kept on the phone (this + previous session); "Send log" shares it ----
@@ -1680,20 +1703,21 @@ function netGuestData(d){if(!d||!NET.guest)return;NET.lastRx=performance.now();i
   if(d.k==='lobby'){mode=d.mode;survLives=d.lives;slots=d.slots.map(s=>({type:s.id===NET.myId?'me':s.t,idx:0,nm:s.nm||'',c:s.c}));if(d.slots.some(s=>s.id===NET.myId))netMsg('Connected to room <b class="code">'+NET.code+'</b>. Waiting for the host to start. <button id="bLeave">Leave room</button>'),$('bLeave').onclick=e=>{e.preventDefault();netLeave('')};if(state!=='lobby')toLobby();else renderLobby();return}
   if(d.k==='start'){if(d.me<0)return;mode=d.mode;survLives=d.survLives;speedI=d.speedI;slots=d.types.map((t,i)=>Object.assign(i===d.me?localCtrl():{type:t==='bot'?'bot':'net',idx:i},{c:d.cols?d.cols[i]:i}));NET.me=d.me;NET.sq=[];NET.off=null;NET.jit=.02;NET.smap=new Map();NET.scm=new Map();NET.perk=null;
     NET.go=true;start();NET.go=false;if(d.names)d.names.forEach((n,i)=>{if(players[i]&&n)players[i].name=esc(n)});follow=players[d.me]||null;resize();renderUps();renderPerk();return}
+  if(d.k==='ares'){netFlush();if(state==='play')arcOverShow(d.st);return}
   if(d.k==='res'){netFlush();if(d.xh)d.xh.forEach((h,i)=>{if(players[i])players[i].xh=h});if(state==='play'&&players[d.w])showResults(players[d.w]);return}
   if(d.k==='s'&&state==='play')netQueue(d)}
-function applySnap(d){T=Math.abs(d.T-T)>1?d.T:T+(d.T-T)*.25;const old=players.map(p=>[p.x,p.y,p.mode]);if(d.t0!=null)xhT0=d.t0;placeBodies(T);const me=players[NET.me],sig=p=>p?JSON.stringify([p.up,p.choice,p.out,p.perks]):'',before=sig(me),sc0=me?me.scrap:0;
+function applySnap(d){if(d.ar)arcNetIn(d);T=Math.abs(d.T-T)>1?d.T:T+(d.T-T)*.25;const old=players.map(p=>[p.x,p.y,p.mode]);if(d.t0!=null)xhT0=d.t0;placeBodies(T);const me=players[NET.me],sig=p=>p?JSON.stringify([p.up,p.choice,p.out,p.perks]):'',before=sig(me),sc0=me?me.scrap:0;
   d.P.forEach((a,i)=>{const p=players[i];if(!p)return;
     [p.x,p.y,p.vx,p.vy,p.rot,p.aim,p.ang,p.mode]=a;p.planet=a[8]>=0?BODIES[a[8]]:null;[p.hp,p.bf,p.scrap,p.pts,p.kills,p.lives]=a.slice(9,15);p.out=!!a[15];p.place=a[16];p.inv=a[17];p.thr=!!a[18];
     p.up={sh:a[19][0],fp:a[19][1],mv:a[19][2]};p.perks={};if(a[20])for(const k of a[20].split(','))p.perks[keyBase(k)]=keyTier(k)>1?keyTier(k):true;p.choice=a[21]||null;if(p!==me||!me.manFocus)p.focus=a[22];p.tgt=players[a[23]]||null;p.score=a[24];p.charging=!!a[25];p.charge=a[26];p.shielding=!!a[27];p.killedBy=players[a[28]]||null;p.fuel=a[29];p.shieldE=a[30];p.aimA=a[31];p.aimS=a[32];p.aimQ=players[a[33]]||null;p.rgC=a[34]||0;p.capE=a[35]||0;if(a[36])p.dflT=T;p.dflR=T+(a[37]||0);p.fireU=T+(a[38]||0);p.weak=!!a[39];p.bzE=T+(a[40]||0);p.hk=a[41]?{x:a[41][0],y:a[41][1],st:a[41][2]}:null;p.hkCd=T+(a[42]||0);{const o=p.tdR||0;p.tdR=a[43]||0;if(o>0&&!p.tdR)wormhole(p,o*TS(p))}{const fz=p.frzU>T;p.frzU=a[44]?T+a[44]:0;if(fz&&!p.frzU)iceShatter(p.x,p.y,1)}
     if(p.mode==='ground'&&p.planet)setGround(p);p.sx=p.x;p.sy=p.y;const o=old[i],ex=o[0]-p.x,ey=o[1]-p.y;
     if(o[2]===p.mode&&p.mode!=='dead'&&ex*ex+ey*ey<160*160){p.ex=ex;p.ey=ey;p.x+=ex;p.y+=ey}else p.ex=p.ey=0});
-  const nm=new Map();shots=d.S.map(([id,x,y,vx,vy,o,h,cp,ph,ch,fz])=>{let s=NET.smap.get(id);if(s){if(s.fz&&!fz)iceShatter(x,y,0);Object.assign(s,{x,y,vx,vy,ph,fz})}else{s={id,x,y,vx,vy,owner:players[o]||players[0],age:0,tr:[],heavy:!!h,cap:!!cp,ph,chn:!!ch,fz};if(s.owner===me)SX.fire()}nm.set(id,s);return s});NET.smap=nm;
+  const nm=new Map();shots=d.S.map(([id,x,y,vx,vy,o,h,cp,ph,ch,fz,fb])=>{let s=NET.smap.get(id);if(s){if(s.fz&&!fz)iceShatter(x,y,0);Object.assign(s,{x,y,vx,vy,ph,fz})}else{s={id,x,y,vx,vy,owner:players[o]||players[0],age:0,tr:[],heavy:!!h,cap:!!cp,ph,chn:!!ch,fz,fb:fb||0};if(s.owner===me)SX.fire()}nm.set(id,s);return s});NET.smap=nm;
   const mk=a=>({id:a[0],t:a[1],v:TIERS[a[1]].v,nut:!!a[2],x:a[3],y:a[4],vx:a[5],vy:a[6],rot:a[7],spin:a[8],age:0});
   if(d.sc.full){NET.scm=new Map();scrap=d.sc.a.map(a=>{const s=mk(a);NET.scm.set(s.id,s);return s})}
   else{for(const a of d.sc.a){const s=mk(a);NET.scm.set(s.id,s);scrap.push(s)}for(const[id,x,y,vx,vy]of d.sc.m){const s=NET.scm.get(id);if(s)Object.assign(s,{x,y,vx,vy})}
     if(d.sc.r.length){const r=new Set(d.sc.r);for(const id of r)NET.scm.delete(id);scrap=scrap.filter(s=>!r.has(s.id))}}
-  for(const f of d.fx){if(f[0]===0)boom(f[1],f[2],f[3],f[4]);else if(f[0]===1)spark(f[1],f[2],f[3],f[4]);else if(f[0]===3){if(players[f[1]])muzzleFx(players[f[1]],f[2]/1000)}else if(f[0]===7){deathPing(f[1],f[2],f[3])}else if(f[0]===6){bountyFx(players[f[1]],players[f[2]])}else if(f[0]===5){ringFx(f[1],f[2],f[3],f[4]);boomS(.2)}else if(f[0]===4){railFx(f[5],f[1],f[2],f[3],f[4]);beep(1600,60,.25,'sawtooth',.06)}else if(f[0]===8){pilotPop(players[f[1]],players[f[2]])}else{const fol=players[f[6]];parts.push({x:f[1],y:f[2],vx:0,vy:f[9],life:f[8],max:Math.max(f[8],.1),col:f[3],txt:f[4],big:f[5],fol,oy:f[7]})}}
+  for(const f of d.fx){if(f[0]===0)boom(f[1],f[2],f[3],f[4]);else if(f[0]===1)spark(f[1],f[2],f[3],f[4]);else if(f[0]===3){if(players[f[1]])muzzleFx(players[f[1]],f[2]/1000)}else if(f[0]===7){deathPing(f[1],f[2],f[3])}else if(f[0]===6){bountyFx(players[f[1]],players[f[2]])}else if(f[0]===5){ringFx(f[1],f[2],f[3],f[4]);boomS(.2)}else if(f[0]===4){railFx(f[5],f[1],f[2],f[3],f[4]);beep(1600,60,.25,'sawtooth',.06)}else if(f[0]===8){pilotPop(players[f[1]],players[f[2]])}else if(f[0]===9){showBanner(f[1],f[2],f[3],f[4])}else{const fol=players[f[6]];parts.push({x:f[1],y:f[2],vx:0,vy:f[9],life:f[8],max:Math.max(f[8],.1),col:f[3],txt:f[4],big:f[5],fol,oy:f[7]})}}
   if(me)NET.srv={x:me.sx,y:me.sy,vx:me.vx,vy:me.vy,rot:me.rot,mode:me.mode,T};
   if(me){if(me.scrap>sc0)SX.pick(0,me.combo||0);if(sig(me)!==before){renderUps();renderPerk();if(me.out)$('touch').classList.add('spec')}}}
 // jitter buffer: snapshots are played back on a steady clock a little behind the newest one,
@@ -1708,7 +1732,7 @@ function netPlay(){const sq=NET.sq;if(!sq||!sq.length||NET.off==null)return;NET.
 // own tank in flight: steer and fly locally every frame (no round trip), gently pulled toward the host's state
 function predictMe(me,n,h){const srv=NET.srv;if(!(!(me.frzU>T)&&me.mode==='fly'&&!(me.hk&&me.hk.st)&&srv&&srv.mode==='fly'&&!me.out)){NET.pr=null;return}
   let s=NET.pr;if(!s||s.base!==me){s=NET.pr=Object.create(me);Object.assign(s,{base:me,x:srv.x,y:srv.y,vx:srv.vx,vy:srv.vy,rot:srv.rot,mode:'fly',tdK:0,slingT:0})}
-  const st=Math.max(1,Math.ceil(h*60)),dt=h/st;for(let i=0;i<st;i++){const hs=dt*tdS(s,me,dt);steerAbs(s,n,hs);freeMove(s,hs,0,n.boost&&me.bf>.02?2:1)}
+  const st=Math.max(1,Math.ceil(h*60)),dt=h/st;for(let i=0;i<st;i++){const hs=dt*tdS(s,me,dt);steerAbs(s,n,hs);freeMove(s,hs,0,n.boost&&me.bf>.02?2:1)}if(ARC()&&AR.ph!=='warp')arcKeep(s,arcV());
   const age=Math.max(0,Math.min(.5,T-srv.T)),tx=srv.x+srv.vx*age,ty=srv.y+srv.vy*age,ex=tx-s.x,ey=ty-s.y,e=Math.hypot(ex,ey);
   ST.cmax=Math.max(ST.cmax,e);if(e>90){ST.hard++;L('snap',{e:Math.round(e),why:'pred'});Object.assign(s,{x:tx,y:ty,vx:srv.vx,vy:srv.vy})}else{const k=1-Math.exp(-2.5*h);s.x+=ex*k;s.y+=ey*k;s.vx+=(srv.vx-s.vx)*k*.5;s.vy+=(srv.vy-s.vy)*k*.5}
   if(Math.abs(wrap(srv.rot-s.rot))>1.2&&n.dirAbs==null&&!n.move)s.rot=srv.rot;
