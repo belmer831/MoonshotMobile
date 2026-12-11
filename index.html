@@ -65,7 +65,7 @@ button:focus-visible{outline:2px solid #ffcf4a;outline-offset:2px}
 #bMenu{position:fixed;z-index:6;top:max(6px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));min-height:32px;min-width:40px;padding:2px 10px;font-size:18px;line-height:1;opacity:.75;border-radius:6px;background:rgba(12,16,34,.75);border:2px solid #1a1420;box-shadow:inset 0 2px 0 rgba(255,255,255,.08)}
 #netCode{font:inherit;width:6.2em;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid rgba(160,180,255,.25);background:rgba(255,255,255,.07);color:var(--ink);text-transform:uppercase;letter-spacing:.15em;-webkit-user-select:text;user-select:text}
 #netName b{color:#ffcf4a}#netName button{min-height:32px;padding:2px 10px;margin-left:6px;font-size:13px}
-#logRow{margin:4px 0 0;text-align:right}#lobby #logRow #bArc,#bArc{background:#3a0f1c;border-color:#ff5a5a;color:#ffcf4a;font-weight:700;letter-spacing:1px;margin-right:8px;opacity:1!important}#logRow button,#bLog2{min-height:30px;padding:2px 10px;font-size:12px;opacity:.75}
+#logRow{margin:4px 0 0;text-align:right}#logRow button,#bLog2{min-height:30px;padding:2px 10px;font-size:12px;opacity:.75}
 #netS{margin:8px 0 0;font-size:14px;color:var(--ink)}#netS:empty{display:none}#netS .code{color:#ffcf4a;font-size:22px;letter-spacing:.12em}#netS .dim{color:var(--dim)}#netS button{margin-top:8px}
 body.netg #modeRow,body.netg #mainBtns,body.netg #setBtns,body.netg #bRe,body.netg #results .go,body.netg #bHost,body.netg #netCode,body.netg #bNetJoin,body.neth #netCode,body.neth #bNetJoin,body.neth #bHost{display:none}
 @media(pointer:coarse){.help{display:none}button kbd,.row kbd{display:none}.thelp{display:block}}
@@ -242,6 +242,14 @@ body.netg .joinf,body.netg #bStart,body.netg #bHost,body.neth .joinf{display:non
 #rplS .r{margin:0 0 7px;cursor:pointer}#rplS .r b{font-size:13px}#rplS .bar{display:flex;height:6px;border-radius:3px;overflow:hidden;margin:2px 0;background:#223}#rplS .bar i{display:block;height:100%}
 #rplS .big{font-size:18px;font-weight:700;margin:2px 0}#rplS small{opacity:.7}
 #bRpl{min-height:30px;padding:2px 10px;font-size:12px;background:#132c22;border-color:#6dff8a;color:#9dffb4}
+/* two start buttons (Brent, Dec 11): Arena = normal match, Arcade = scrolling shooter */
+#lobby .starts{display:flex;gap:10px;align-items:stretch;flex:0 1 460px;min-width:0}#lobby .starts #bStart,#lobby .starts #bArc{flex:1 1 0;min-width:0;width:auto;margin:0;min-height:54px}#lobby .starts #bArc{font-size:inherit}
+#lobby #bArc{background:#3a0f1c;border:2px solid #ff5a5a;color:#ffcf4a;box-shadow:0 4px 0 #8e1a3a;font-size:inherit;font-weight:800;letter-spacing:1px}#lobby #bArc:hover{background:#4a1424}
+#lobby .starts{font-size:26px}#lobby .starts>button{font-size:1em}
+@media (max-height:520px){#lobby .starts{font-size:22px}}
+@media (max-width:640px){#lobby .starts{flex:none;width:100%;font-size:22px}}
+@media (max-height:520px) and (min-width:641px){#lobby .starts{flex:0 1 380px}#lobby .starts #bStart,#lobby .starts #bArc{font-size:22px}}
+body.netg #lobby .starts{display:none}
 </style>
 </head>
 <body>
@@ -250,7 +258,7 @@ body.netg .joinf,body.netg #bStart,body.netg #bHost,body.neth .joinf{display:non
   <div class="ltop"><h1>MOONSHOT</h1><div class="room" id="roomBox"><div class="rc"><span class="lab">Your room</span><b id="roomCode"></b><span class="rhint">Play with friends online</span></div><button id="bHost">Invite friends</button><button id="bShare" class="hide">Share link</button></div><span id="netName"></span></div>
   <div class="slots" id="slots"></div><div id="pick" class="hide"></div>
   <p id="netS"></p>
-  <div class="lbot"><div class="joinf"><span class="lab">Join a friend</span><input id="netCode" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Room code"><button id="bNetJoin">Join</button></div><p id="logRow"><button id="bArc" class="hide">ARCADE</button><button id="bLog">Send match log</button><button id="bGear" aria-label="Settings" aria-expanded="false">⚙</button></p><button class="pri" id="bStart">Start</button></div>
+  <div class="lbot"><div class="joinf"><span class="lab">Join a friend</span><input id="netCode" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Room code"><button id="bNetJoin">Join</button></div><p id="logRow"><button id="bLog">Send match log</button><button id="bGear" aria-label="Settings" aria-expanded="false">⚙</button></p><div class="starts"><button class="pri" id="bStart">Arena</button><button id="bArc">Arcade</button></div></div>
   <div id="legacy" hidden><div class="row" id="modeRow"><span class="lab">Mode <kbd>M</kbd></span><button class="pill" id="mDM">Deathmatch, first to 10</button><button class="pill" id="mLMS">Last Man Standing, 3 lives</button><button class="pill" id="mSCR">Scrap (.io, mobile style)</button><button class="pill" id="mSRV">Survivor</button><button class="pill" id="mELM">Scrap Elimination, up to 8</button></div><div class="btns" id="mainBtns"><button class="hide" id="bQuick">Quick match</button><button class="hide" id="bJoin">Join with touch</button><button id="bBot">Add bot <kbd>B</kbd></button><button id="bUnbot">Remove bot <kbd>N</kbd></button></div><div class="btns sett" id="setBtns"><button id="bGuide">Aim guide <kbd>T</kbd>: <b id="guideS">off</b></button><button id="bLives">Survivor lives: <b id="livesS">3</b></button><button id="bSpeed">Game speed: <b id="speedS"></b></button><button id="bFull">Fullscreen</button></div><details class="how"><summary>How to play</summary>
   <p class="thelp">Touch: put your left thumb down anywhere on the left half and a stick appears under it. Push the way you want to go on a planet, or steer in flight. Right stick: drag to aim, hold to charge, release to fire. Boost launches you off the planet and thrusts while held. Shield works on the ground. In Scrap modes your shield (blue bar over your tank) soaks hits and recharges after a short pause; once it's empty, one hit kills. The stick steers your heading at a steady speed, Fire auto-targets the nearest tank, and holding Boost burns a fuel meter that refills. Grey scrap is worth 1, blue 5, gold 20. Survivor: 3 lives each by default (change it with the Survivor lives button), dying costs half your XP, last one standing wins. Tap Shield, Firepower or Maneuver on the left to choose where each new level goes. Landscape works best.</p>
   <div class="help">
@@ -1208,7 +1216,7 @@ const AR={n:0,score:0,ph:'',sy:0,len:2800,q:[],wt:0,gate:null,warpT:0,inT:-9,kil
 try{AR.best=+localStorage.getItem('moonshot-arcade-best')||0}catch(_){}
 // room planets: static copies of the normal planets (their own objects, so PX caches their textures); two of each so long rooms have enough
 const AR_PL=[...AR_B0.slice(0,3),...OUTER.slice(0,3),...AR_B0.slice(0,3),...OUTER.slice(0,3)].map((b,i)=>({...b,p:null,parent:null,parentB:null,orbit:0,phase:i,fx:0,fy:0,x:0,y:0,vx:0,vy:0}));
-function arcBtn(){const b=$('bArc');if(!b)return;let on=false;try{on=localStorage.getItem('moonshot-debug')==='1'}catch(_){}b.classList.toggle('hide',!on||!!NET.guest)}
+function arcBtn(){const b=$('bArc');if(b)b.classList.toggle('hide',!!NET.guest)}
 document.querySelectorAll('h1').forEach(h=>h.addEventListener('pointerdown',()=>setTimeout(arcBtn,0)));setTimeout(arcBtn,0);
 tap('bArc',arcStart);
 function arcStart(){if(NET.guest||state!=='lobby')return;closePick();AR.prevMode=mode;AR.prevSlots=slots.slice();const me=slots.find(isLocal);
@@ -1221,7 +1229,7 @@ function arcView(){const tz=Math.min(W,H)/2/(W<H?210:260);return{tz,hw:W/2/tz,hh
 function arcCam(){const v=arcView(),me=follow,mx=Math.max(0,AR_W/2+24-v.hw),x=me&&me.mode!=='dead'?clamp(me.x*1.15,-mx,mx):cam.x;return[x,AR.sy,v.tz]}
 const arcClamp=(x,y,m)=>{const v=arcView(),mx=AR_W/2-(m||40);return[clamp(x,-mx,mx),clamp(y,AR.sy-v.hh+(m||40),AR.sy+v.hh-(m||40))]};
 function arcRoom(n){AR.n=n;AR.ph='scroll';AR.wt=0;shots=[];scrap=[];ARENA=1e5;ZONE=1e5;BODIES.length=0;const boss=n%5===0;AR.len=boss?1500:2600;
-  const v=arcView();AR.sy=-v.hh;AR_W=clamp(Math.round(v.hw*2*1.15),480,1200);
+  const v=arcView();AR.sy=-v.hh;AR_W=clamp(Math.round(v.hw*2*(W<H?1.15:.7)),480,1200);// portrait: a bit wider than the screen (camera peeks); landscape: a channel ~70% of the screen with rails and dark sides (Brent)
   // planets: roughly one band every ~420 units, alternating sides, never at the very bottom or in the top fight zone
   const pool=[...AR_PL].sort(()=>Math.random()-.5);let side=Math.random()<.5?-1:1;
   for(let y=-380;y>-AR.len+520&&pool.length;y-=300+Math.random()*240){const b=pool.pop();side=-side;const x=side*(40+Math.random()*(AR_W/2-b.R-70));b.fx=x;b.fy=y;BODIES.push(b);if(AR_W>800&&pool.length&&Math.random()<.6){const c=pool.pop();c.fx=-side*(40+Math.random()*(AR_W/2-c.R-70));c.fy=y-80-Math.random()*120;BODIES.push(c)}}
@@ -1354,9 +1362,12 @@ function drawFoe(p){const c=arcSpr(p.foe),k=AR_K[p.foe]*VK,t=performance.now()/1
   X.restore();X.globalAlpha=1;
   if(p.foe!=='dart'&&p.foe!=='boss'&&p.hp<p.mhp){const w=p.hr*2,bx=p.x-w/2,by=p.y-p.hr-8;X.fillStyle='rgba(255,255,255,.15)';X.fillRect(bx,by,w,2.4);X.fillStyle='#ff6b7a';X.fillRect(bx,by,w*p.hp/p.mhp,2.4)}}
 function arcBul(s){const t=performance.now()/1000,r=(s.fb===2?5:3.6)*VK;X.globalAlpha=.35;X.fillStyle='#ff4a6a';circle(s.x,s.y,r*2*(1+.15*Math.sin(t*20+s.x)));X.fill();X.globalAlpha=1;X.fillStyle='#1a1420';circle(s.x,s.y,r+1);X.fill();X.fillStyle='#ff7a8a';circle(s.x,s.y,r);X.fill();X.fillStyle='#fff';circle(s.x-r*.25,s.y-r*.25,r*.45);X.fill()}
-function arcVoid(){const A=[.12,.25,.4,.58,.75,.9],y0=AR.sy-3000,hgt=6000,hw=AR_W/2;
-  for(let j=0;j<6;j++){X.fillStyle='rgba(2,2,8,'+A[j]+')';const x0=hw-50+j*14;X.fillRect(x0,y0,4000,hgt);X.fillRect(-x0-4000,y0,4000,hgt);const ty=-AR.len-30-j*14;X.fillRect(-4000,ty-4000,8000,4000)}
-  X.strokeStyle='rgba(160,180,255,.10)';X.lineWidth=1;X.setLineDash([4,8]);X.beginPath();X.moveTo(-hw,y0);X.lineTo(-hw,y0+hgt);X.moveTo(hw,y0);X.lineTo(hw,y0+hgt);X.stroke();X.setLineDash([])}
+function arcVoid(){const A=[.25,.5,.75,.92],y0=AR.sy-3000,hgt=6000,hw=AR_W/2;
+  // outside the channel fades to black, with a pixel rail on each side whose lights scroll past (sense of speed)
+  for(let j=0;j<4;j++){X.fillStyle='rgba(2,2,8,'+A[j]+')';const x0=hw+6+j*10;X.fillRect(x0,y0,4000,hgt);X.fillRect(-x0-4000,y0,4000,hgt)}
+  for(let j=0;j<6;j++){X.fillStyle='rgba(2,2,8,'+[.12,.25,.4,.58,.75,.9][j]+')';const ty=-AR.len-30-j*14;X.fillRect(-4000,ty-4000,8000,4000)}
+  const y1=Math.floor((AR.sy-1200)/40)*40;for(const sx of[-1,1]){const x=sx*hw;X.fillStyle='#1a1420';X.fillRect(x-4,y0,8,hgt);X.fillStyle='#2e3660';X.fillRect(x-2.5,y0,5,hgt);X.fillStyle='#4a5590';X.fillRect(x-(sx<0?-1.5:2.5),y0,1,hgt);
+    for(let y=y1;y<AR.sy+1200;y+=40){X.fillStyle=(Math.abs(y/40)%4===0)?'#7dffb0':'#3a4378';X.fillRect(x-1.5,y,3,6)}}}
 function arcDraw(){const g=AR.gate;if(!g||!g.open)return;const t=performance.now()/1000,op=g.open,hw=AR_W/2,y=g.y;X.save();
   if(op){const gr=X.createLinearGradient(0,y-60,0,y+70);gr.addColorStop(0,'rgba(80,255,160,0)');gr.addColorStop(.45,'rgba(140,255,200,.55)');gr.addColorStop(.6,'rgba(200,255,230,.75)');gr.addColorStop(1,'rgba(80,255,160,0)');X.fillStyle=gr;X.fillRect(-hw,y-60,AR_W,130);
     X.strokeStyle='#7dffb0';X.lineWidth=3;for(let k=0;k<3;k++){const cy=y+60-((t*90+k*40)%120);X.globalAlpha=.5+.5*Math.sin(t*5+k);for(let x=-hw+30;x<hw;x+=60){X.beginPath();X.moveTo(x-12,cy+8);X.lineTo(x,cy-4);X.lineTo(x+12,cy+8);X.stroke()}}X.globalAlpha=1}
