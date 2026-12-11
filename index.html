@@ -179,6 +179,25 @@ body.netg .joinf,body.netg #bStart,body.netg #bHost,body.neth .joinf{display:non
  #title p{margin:6px 0 14px}#title .parade{margin-bottom:16px}#title h1{font-size:clamp(44px,16vh,88px)}
 }
 #bMusic{position:fixed;z-index:60;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));min-height:36px;padding:4px 12px;font:600 13px system-ui,sans-serif;color:#cfd6f0;background:#14182cdd;border:1px solid #39406a;border-radius:18px;cursor:pointer}#bMusic[aria-pressed=false]{color:#7d86a8}body:not(.inlobby) #bMusic{display:none}
+/* pilot portraits (Brent's art, pilots/N.jpg) */
+.pp{display:block;object-fit:cover;object-position:30% 0;background:#0d1121}
+#pick .pk{width:min(880px,100%)}
+#pick .pkt{display:grid;grid-template-columns:50% minmax(0,1fr);grid-auto-rows:auto;align-content:center;align-items:center;justify-items:center;column-gap:4px;row-gap:2px;padding:6px 6px 8px 0;overflow:hidden;min-height:132px}
+#pick .pkt .pp{position:absolute;image-rendering:auto;left:0;top:0;width:auto;max-width:64%;aspect-ratio:156/196;height:100%;object-position:0 0;-webkit-mask-image:linear-gradient(90deg,#000 80%,transparent);mask-image:linear-gradient(90deg,#000 72%,transparent)}
+#pick .pkt>img.tk,#pick .pkt>b,#pick .pkt>i,#pick .pkt>.spec{grid-column:2}
+#pick .pkt .spec{position:static;margin-top:4px}
+#pick .pkt:disabled .pp{filter:grayscale(1)}
+@media (max-width:640px){
+ #pick .pkt{display:flex;flex-direction:column;padding:0 3px 6px;min-height:0}
+ #pick .pkt .pp{position:static;width:calc(100% + 6px);max-width:none;height:auto;aspect-ratio:1;margin:0 -3px 2px;-webkit-mask-image:none;mask-image:none;object-position:40% 0}
+ #pick .pkt>img.tk{width:44px;margin-top:-22px;position:relative}
+ #pick .pkt .spec{margin-top:3px}
+}
+@media (max-height:520px) and (min-width:641px){#pick .pkt{min-height:104px}}
+#pick .pkg{grid-auto-rows:1fr}
+#lobby .slot.on .pp{image-rendering:auto;width:100%;height:72px;border-radius:3px;border:2px solid #1a1420;object-position:40% 12%;margin-bottom:4px;box-sizing:border-box}
+#lobby .slot.on .tk{position:absolute;right:6px;top:64px;height:24px;margin:0}
+@media (max-height:520px),(max-width:640px) and (max-height:700px){#lobby .slot.on .pp{height:54px}#lobby .slot.on .tk{top:48px;height:20px}}
 </style>
 </head>
 <body>
@@ -423,6 +442,7 @@ let state='lobby',mode='surv',guide=false,T=0,players=[],shots=[],parts=[],slots
 const lobbyEl=document.getElementById('lobby'),resEl=document.getElementById('results');
 function slotFor(ctrl){return slots.find(s=>s.type===ctrl.type&&s.idx===ctrl.idx)}
 // ---------- tank pick: each slot owns a colour index c (0-7); humans choose, bots take what's left ----------
+const PILOT_IMG=c=>`<img class="pp" src="pilots/${c}.jpg" alt="" draggable="false">`;
 const TANK_N=['Standard','Scout','Bulwark','Lancer','Bubble','Howler','Mammoth','Ironclad'];
 function myTank(){let c=0;try{c=parseInt(localStorage.getItem('msTank')||'0',10)}catch(_){}return c>=0&&c<8?c:0}
 const isLocal=s=>s&&(s.type==='touch'||s.type==='kb'||s.type==='pad'||s.type==='me');
@@ -437,7 +457,7 @@ function pickTank(c){const nw=pickNew;pickNew=null;closePick();
 function closePick(){const e=$('pick');if(e)e.classList.add('hide')}
 let pickSl=null;function openPick(nw,tg){pickNew=nw||null;const e=$('pick'),mine=nw?null:tg||(NET.guest?slots.find(s=>s.type==='me'):slots.find(isLocal));pickSl=mine;const cur=mine&&mine.c!=null?mine.c:myTank();
   e.innerHTML='<div class="pk"><p class="pkh">'+(nw&&nw.type==='kb'&&nw.idx===1?'Player 2: choose a tank (arrows + right shift)':'Choose your tank')+'<button class="pkx" aria-label="Close">✕</button></p><div class="pkg">'+[...Array(8).keys()].map(c=>{const t=slots.find(s=>s!==mine&&s.c===c&&s.type!=='bot');
-    return`<button class="pkt${c===cur?' cur':''}" data-c="${c}" style="--c:${COLS[c]}"${t?' disabled':''}>${tankIcon(c)}<b style="color:${COLS[c]}">${TANK_N[c]}</b><i>${t?'taken':SPEC_N[c]}</i><span class="spec">${SPEC[c].map(k=>UPICON(k,UPS.find(u=>u[0]===k)[3])).join('')}</span></button>`}).join('')+'</div></div>';
+    return`<button class="pkt${c===cur?' cur':''}" data-c="${c}" style="--c:${COLS[c]}"${t?' disabled':''}>${PILOT_IMG(c)}${tankIcon(c)}<b style="color:${COLS[c]}">${TANK_N[c]}</b><i>${t?'taken':SPEC_N[c]}</i><span class="spec">${SPEC[c].map(k=>UPICON(k,UPS.find(u=>u[0]===k)[3])).join('')}</span></button>`}).join('')+'</div></div>';
   e.classList.remove('hide')}
 function join(ctrl){if(NET.guest)return;if(slotFor(ctrl))return;if(ctrl.c==null)ctrl.c=freeC(isLocal(ctrl)?myTank():ctrl.want,isLocal(ctrl));if(slots.length>=maxSlots()&&ctrl.type!=='bot'){const i=slots.map(s=>s.type).lastIndexOf('bot');if(i>=0)slots.splice(i,1)}if(slots.length>=maxSlots())return;slots.push(ctrl);SX.tap();renderLobby()}
 function onKey(c){if(NET.guest&&state==='lobby')return;
@@ -469,7 +489,7 @@ function renderLobby(){
   document.getElementById('slots').innerHTML=[...Array(nP).keys()].map(i=>{const s=slots[i];
     if(!s){const can=i===slots.length&&(NET.guest?false:!!nextLocal()||!slots.some(isLocal));return can?`<div class="slot open" data-join="1">${tankIcon(0)}<b>Tap to join</b><i>pick your tank</i></div>`:`<div class="slot open">${tankIcon(0)}<b>Open</b><i>bot fills</i></div>`}
     const c=s.c??i,nm_=s.nm||(NET.host?slotName(s):''),you=s.type==='me'||(s.type!=='net'&&s.type!=='bot'&&s.type!=='host'),who=s.type==='bot'?'Bot':nm_?esc(nm_):s.type==='net'?'Online player':s.type==='host'?'Host':s.type==='pad'?'Gamepad '+(s.idx+1):'You';
-    return`<div class="slot on${you?' mine':''}"${you?` data-pick="${i}"`:''} style="--c:${COLS[c]}">${tankIcon(c)}<b style="color:${COLS[c]}">${s.type==='kb'&&s.idx===1?'P2':you?'YOU':s.type==='bot'?'BOT':who.toUpperCase()}</b><i>${s.type==='kb'&&s.idx===1?'arrows · tap to change':you?'tap to change':s.type==='bot'?TANK_N[c]:TANK_N[c]+' · '+SPEC_N[c]}</i>${sp(c)}</div>`}).join('');
+    return`<div class="slot on${you?' mine':''}"${you?` data-pick="${i}"`:''} style="--c:${COLS[c]}">${PILOT_IMG(c)}${tankIcon(c)}<b style="color:${COLS[c]}">${s.type==='kb'&&s.idx===1?'P2':you?'YOU':s.type==='bot'?'BOT':who.toUpperCase()}</b><i>${s.type==='kb'&&s.idx===1?'arrows · tap to change':you?'tap to change':s.type==='bot'?TANK_N[c]:TANK_N[c]+' · '+SPEC_N[c]}</i>${sp(c)}</div>`}).join('');
   document.getElementById('mDM').className='pill'+(mode==='dm'?' sel':'');document.getElementById('mLMS').className='pill'+(mode==='lms'?' sel':'');$('mSCR').className='pill'+(mode==='scrap'?' sel':'');$('mELM').className='pill'+(mode==='elim'?' sel':'');$('mSRV').className='pill'+(mode==='surv'?' sel':'');$('mSRV').textContent='Survivor, '+survLives+(survLives>1?' lives':' life');$('livesS').textContent=survLives;
   document.getElementById('guideS').textContent=guide?'on':'off';$('speedS').textContent=SPEED_N[speedI];
   $('bJoin').disabled=!!slotFor({type:'touch',idx:0});$('bStart').disabled=false;
