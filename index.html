@@ -223,6 +223,11 @@ body.netg .joinf,body.netg #bStart,body.netg #bHost,body.neth .joinf{display:non
 #ppop b{display:block;margin-top:6px;text-align:center;font:700 11px "Chakra Petch",sans-serif;letter-spacing:.06em;line-height:1.15;color:var(--c);text-shadow:0 2px 0 #05060f,0 0 4px #05060f}
 #ppop b i{display:block;font-style:normal;color:#fff;font-size:10px}
 @media (max-height:420px){#ppop,#ppop img{width:76px}#ppop img{height:76px}}
+/* lobby cards: height from padding-bottom (% of width), not aspect-ratio: iOS Safari mis-sizes grid rows of aspect-ratio items after rotation */
+#lobby .slots>.slot,#lobby .slots>.slot.on{aspect-ratio:auto;height:0;min-height:0;padding:0 0 52.1%;display:block}
+#lobby .slots>.slot .si{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+@media (max-height:520px) and (min-width:641px){#lobby .slots>.slot,#lobby .slots>.slot.on{padding-bottom:38.5%}}
+@media (max-height:380px) and (min-width:641px){#lobby .slots>.slot,#lobby .slots>.slot.on{padding-bottom:32.3%}}
 </style>
 </head>
 <body>
@@ -512,7 +517,7 @@ function renderLobby(){
   const nP=Math.max(MATCH_N,Math.min(maxSlots(),slots.length));
   const sp=c=>`<span class="spec" title="${SPEC_N[c]}">${SPEC[c].map(k=>UPICON(k,UPS.find(u=>u[0]===k)[3])).join('')}</span>`;
   document.getElementById('slots').innerHTML=[...Array(nP).keys()].map(i=>{const s=slots[i];
-    if(!s){const can=i===slots.length&&(NET.guest?false:!!nextLocal()||!slots.some(isLocal));return can?`<div class="slot open" data-join="1">${tankIcon(0)}<b>Tap to join</b><i>pick your tank</i></div>`:`<div class="slot open">${tankIcon(0)}<b>Open</b><i>bot fills</i></div>`}
+    if(!s){const can=i===slots.length&&(NET.guest?false:!!nextLocal()||!slots.some(isLocal));return can?`<div class="slot open" data-join="1"><div class="si">${tankIcon(0)}<b>Tap to join</b><i>pick your tank</i></div></div>`:`<div class="slot open"><div class="si">${tankIcon(0)}<b>Open</b><i>bot fills</i></div></div>`}
     const c=s.c??i,nm_=s.nm||(NET.host?slotName(s):''),you=s.type==='me'||(s.type!=='net'&&s.type!=='bot'&&s.type!=='host'),who=s.type==='bot'?'Bot':nm_?esc(nm_):s.type==='net'?'Online player':s.type==='host'?'Host':s.type==='pad'?'Gamepad '+(s.idx+1):'You';
     return`<div class="slot on ban${you?' mine':''}"${you?` data-pick="${i}"`:''} style="--c:${COLS[c]}"><img class="bn" src="pilots/b${c}.jpg" alt="" draggable="false"><div class="bi">${tankIcon(c)}<b style="color:${COLS[c]}">${s.type==='kb'&&s.idx===1?'P2':you?'YOU':s.type==='bot'?'BOT':who.toUpperCase()}</b><i>${TANK_N[c]}</i><u>${s.type==='kb'&&s.idx===1?'arrows · tap to change':you?'tap to change':SPEC_N[c]}</u>${sp(c)}</div></div>`}).join('');
   document.getElementById('mDM').className='pill'+(mode==='dm'?' sel':'');document.getElementById('mLMS').className='pill'+(mode==='lms'?' sel':'');$('mSCR').className='pill'+(mode==='scrap'?' sel':'');$('mELM').className='pill'+(mode==='elim'?' sel':'');$('mSRV').className='pill'+(mode==='surv'?' sel':'');$('mSRV').textContent='Survivor, '+survLives+(survLives>1?' lives':' life');$('livesS').textContent=survLives;
