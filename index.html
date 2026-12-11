@@ -195,9 +195,26 @@ body.netg .joinf,body.netg #bStart,body.netg #bHost,body.neth .joinf{display:non
 }
 @media (max-height:520px) and (min-width:641px){#pick .pkt{min-height:104px}}
 #pick .pkg{grid-auto-rows:1fr}
-#lobby .slot.on .pp{image-rendering:auto;width:100%;height:72px;border-radius:3px;border:2px solid #1a1420;object-position:40% 12%;margin-bottom:4px;box-sizing:border-box}
-#lobby .slot.on .tk{position:absolute;right:6px;top:64px;height:24px;margin:0}
-@media (max-height:520px),(max-width:640px) and (max-height:700px){#lobby .slot.on .pp{height:54px}#lobby .slot.on .tk{top:48px;height:20px}}
+/* lobby banner cards (Brent's banner art, pilots/bN.jpg) */
+#lobby .slots{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#lobby .slot{aspect-ratio:572/298;padding:0;border-radius:8px;justify-content:center}
+#lobby .slot.ban{border:2px solid #2c3561;background:#0e1226;overflow:hidden;box-shadow:0 3px 0 #05060f}
+#lobby .slot.ban.mine{border-color:var(--c);box-shadow:0 0 0 2px #1a1420,0 0 14px color-mix(in srgb,var(--c) 45%,transparent),0 3px 0 #05060f}
+#lobby .slot .bn{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:0 22%;image-rendering:auto}
+#lobby .slot .bi{position:absolute;right:0;top:0;bottom:0;width:44%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0 4px 6px;text-shadow:0 2px 0 #05060f,0 0 6px #05060f}
+#lobby .slot.on .bi .tk{position:static;height:26px;margin:0 0 3px;opacity:1;filter:drop-shadow(0 2px 0 #05060f)}
+#lobby .slot .bi b{font-size:16px;letter-spacing:.06em;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#lobby .slot .bi i{font-style:normal;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#d6dcf2}
+#lobby .slot .bi u{text-decoration:none;font-size:10px;letter-spacing:.04em;color:#8d96bd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#lobby .slot.mine .bi u{color:var(--c)}
+#lobby .slot.ban .spec{position:static;margin-top:3px}
+#lobby .slot.open .tk{height:30px;margin-bottom:4px}
+#lobby .lbot #logRow{margin:0 0 0 auto;align-self:center}
+#lobby .lbot #logRow button{min-height:30px}
+@media (max-width:640px){#lobby .slots{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#lobby .slot .bi u{display:none}#lobby .slot .bi{width:46%;padding-bottom:2px}#lobby .slot.on .bi .tk{height:20px;margin-bottom:1px}#lobby .slot .bi b{font-size:15px}#lobby .slot .bi i{font-size:10px}#lobby .lbot #logRow{margin:0;text-align:right}}
+@media (max-height:520px) and (min-width:641px){#lobby .slot{aspect-ratio:2.6}#lobby .slot .bn{object-position:0 20%}#lobby .slot.on .bi .tk{height:20px;margin-bottom:1px}#lobby .slot .bi b{font-size:14px}#lobby .slot .bi i{font-size:10px}#lobby .slot.open .tk{height:24px}#lobby .slots{gap:8px}}
+@media (max-width:380px){#lobby .slot .bi b{font-size:13px}#lobby .slot .bi i{font-size:9px}#lobby .slot .bi u{font-size:9px}#lobby .slot.on .bi .tk{height:20px}}
+@media (max-height:380px) and (min-width:641px){#lobby .slot{aspect-ratio:3.1}#lobby .slot .bn{object-position:0 24%}#lobby .slot .bi i,#lobby .slot .bi u{display:none}#lobby .slot.ban .spec{margin-top:2px}#lobby .lbot{flex-wrap:nowrap}#lobby .lbot #logRow button{padding:2px 8px;font-size:11px}#lobby #bStart{min-width:0;flex:0 1 220px}}
 </style>
 </head>
 <body>
@@ -205,8 +222,8 @@ body.netg .joinf,body.netg #bStart,body.netg #bHost,body.neth .joinf{display:non
 <div class="ov" id="lobby"><div class="lob">
   <div class="ltop"><h1>MOONSHOT</h1><div class="room" id="roomBox"><div class="rc"><span class="lab">Your room</span><b id="roomCode"></b><span class="rhint">Play with friends online</span></div><button id="bHost">Invite friends</button><button id="bShare" class="hide">Share link</button></div><span id="netName"></span></div>
   <div class="slots" id="slots"></div><div id="pick" class="hide"></div>
-  <p id="netS"></p><p id="logRow"><button id="bLog">Send match log</button></p>
-  <div class="lbot"><div class="joinf"><span class="lab">Join a friend</span><input id="netCode" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Room code"><button id="bNetJoin">Join</button></div><button class="pri" id="bStart">Start</button></div>
+  <p id="netS"></p>
+  <div class="lbot"><div class="joinf"><span class="lab">Join a friend</span><input id="netCode" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Room code"><button id="bNetJoin">Join</button></div><p id="logRow"><button id="bLog">Send match log</button></p><button class="pri" id="bStart">Start</button></div>
   <div id="legacy" hidden><div class="row" id="modeRow"><span class="lab">Mode <kbd>M</kbd></span><button class="pill" id="mDM">Deathmatch, first to 10</button><button class="pill" id="mLMS">Last Man Standing, 3 lives</button><button class="pill" id="mSCR">Scrap (.io, mobile style)</button><button class="pill" id="mSRV">Survivor</button><button class="pill" id="mELM">Scrap Elimination, up to 8</button></div><div class="btns" id="mainBtns"><button class="hide" id="bQuick">Quick match</button><button class="hide" id="bJoin">Join with touch</button><button id="bBot">Add bot <kbd>B</kbd></button><button id="bUnbot">Remove bot <kbd>N</kbd></button></div><div class="btns sett" id="setBtns"><button id="bGuide">Aim guide <kbd>T</kbd>: <b id="guideS">off</b></button><button id="bLives">Survivor lives: <b id="livesS">3</b></button><button id="bSpeed">Game speed: <b id="speedS"></b></button><button id="bFull">Fullscreen</button></div><details class="how"><summary>How to play</summary>
   <p class="thelp">Touch: put your left thumb down anywhere on the left half and a stick appears under it. Push the way you want to go on a planet, or steer in flight. Right stick: drag to aim, hold to charge, release to fire. Boost launches you off the planet and thrusts while held. Shield works on the ground. In Scrap modes your shield (blue bar over your tank) soaks hits and recharges after a short pause; once it's empty, one hit kills. The stick steers your heading at a steady speed, Fire auto-targets the nearest tank, and holding Boost burns a fuel meter that refills. Grey scrap is worth 1, blue 5, gold 20. Survivor: 3 lives each by default (change it with the Survivor lives button), dying costs half your XP, last one standing wins. Tap Shield, Firepower or Maneuver on the left to choose where each new level goes. Landscape works best.</p>
   <div class="help">
@@ -489,7 +506,7 @@ function renderLobby(){
   document.getElementById('slots').innerHTML=[...Array(nP).keys()].map(i=>{const s=slots[i];
     if(!s){const can=i===slots.length&&(NET.guest?false:!!nextLocal()||!slots.some(isLocal));return can?`<div class="slot open" data-join="1">${tankIcon(0)}<b>Tap to join</b><i>pick your tank</i></div>`:`<div class="slot open">${tankIcon(0)}<b>Open</b><i>bot fills</i></div>`}
     const c=s.c??i,nm_=s.nm||(NET.host?slotName(s):''),you=s.type==='me'||(s.type!=='net'&&s.type!=='bot'&&s.type!=='host'),who=s.type==='bot'?'Bot':nm_?esc(nm_):s.type==='net'?'Online player':s.type==='host'?'Host':s.type==='pad'?'Gamepad '+(s.idx+1):'You';
-    return`<div class="slot on${you?' mine':''}"${you?` data-pick="${i}"`:''} style="--c:${COLS[c]}">${PILOT_IMG(c)}${tankIcon(c)}<b style="color:${COLS[c]}">${s.type==='kb'&&s.idx===1?'P2':you?'YOU':s.type==='bot'?'BOT':who.toUpperCase()}</b><i>${s.type==='kb'&&s.idx===1?'arrows · tap to change':you?'tap to change':s.type==='bot'?TANK_N[c]:TANK_N[c]+' · '+SPEC_N[c]}</i>${sp(c)}</div>`}).join('');
+    return`<div class="slot on ban${you?' mine':''}"${you?` data-pick="${i}"`:''} style="--c:${COLS[c]}"><img class="bn" src="pilots/b${c}.jpg" alt="" draggable="false"><div class="bi">${tankIcon(c)}<b style="color:${COLS[c]}">${s.type==='kb'&&s.idx===1?'P2':you?'YOU':s.type==='bot'?'BOT':who.toUpperCase()}</b><i>${TANK_N[c]}</i><u>${s.type==='kb'&&s.idx===1?'arrows · tap to change':you?'tap to change':SPEC_N[c]}</u>${sp(c)}</div></div>`}).join('');
   document.getElementById('mDM').className='pill'+(mode==='dm'?' sel':'');document.getElementById('mLMS').className='pill'+(mode==='lms'?' sel':'');$('mSCR').className='pill'+(mode==='scrap'?' sel':'');$('mELM').className='pill'+(mode==='elim'?' sel':'');$('mSRV').className='pill'+(mode==='surv'?' sel':'');$('mSRV').textContent='Survivor, '+survLives+(survLives>1?' lives':' life');$('livesS').textContent=survLives;
   document.getElementById('guideS').textContent=guide?'on':'off';$('speedS').textContent=SPEED_N[speedI];
   $('bJoin').disabled=!!slotFor({type:'touch',idx:0});$('bStart').disabled=false;
