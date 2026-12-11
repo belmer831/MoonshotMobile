@@ -220,8 +220,8 @@ body.netg .joinf,body.netg #bStart,body.netg #bHost,body.neth .joinf{display:non
 #ppop.on{opacity:1;transform:none}
 #ppop img{display:block;width:92px;height:92px;border-radius:6px;border:3px solid var(--k,#ffcf4a);box-shadow:0 0 0 2px #1a1420,0 4px 0 #05060f,0 0 14px var(--k,#ffcf4a);background:#0d1121}
 #ppop.ang{--k:#ff4a4a}#ppop.cel{--k:#ffd23f}
-#ppop b{display:block;margin-top:6px;text-align:center;font:700 11px "Chakra Petch",sans-serif;letter-spacing:.06em;line-height:1.15;color:var(--c);text-shadow:0 2px 0 #05060f,0 0 4px #05060f}
-#ppop b i{display:block;font-style:normal;color:#fff;font-size:10px}
+#ppop b{display:block;margin-top:6px;padding-left:2px;text-align:left;white-space:nowrap;font:700 11px "Chakra Petch",sans-serif;letter-spacing:.06em;line-height:1.15;color:var(--c);text-shadow:0 2px 0 #05060f,0 0 4px #05060f}
+#ppop b i{display:block;font-style:normal;color:#fff;font-size:10.5px;letter-spacing:.02em;margin-top:1px}
 @media (max-height:420px){#ppop,#ppop img{width:76px}#ppop img{height:76px}}
 /* lobby cards: height from padding-bottom (% of width), not aspect-ratio: iOS Safari mis-sizes grid rows of aspect-ratio items after rotation */
 #lobby .slots>.slot,#lobby .slots>.slot.on{aspect-ratio:auto;height:0;min-height:0;padding:0 0 52.1%;display:block}
@@ -555,11 +555,20 @@ function setGround(p){const b=p.planet,r=b.R+6*TS(p);p.x=b.x+Math.cos(p.ang)*r;p
 function credit(k,v,pts){if(k&&k!==v)k.score+=pts;else if(mode==='dm'&&pts>1)v.score=Math.max(0,v.score-1)}
 function hitTank(p,k){boom(p.x,p.y,p.col,1.3);SX.eject();const n=p.planet?[Math.cos(p.ang),Math.sin(p.ang)]:[Math.cos(p.rot),Math.sin(p.rot)];
   p.mode='pilot';p.planet=null;p.vx+=n[0]*230;p.vy+=n[1]*230;p.fuel=1;p.inv=.7;p.charge=0;p.charging=false;p.shielding=false;credit(k,p,1);checkWin()}
+const QUIPS=[ // per pilot (colour index): cel = they killed you, ang = you killed them
+ {cel:['By the book.','Clean shot.','Nothing personal.'],ang:['Lucky shot.','Not over yet.','Cheap shot!']},
+ {cel:['Too slow!','Catch me!','See ya!'],ang:['No fair!','Ugh, rematch!','Warming up!']},
+ {cel:['Hold the line.','Solid as rock.','Back in my day.'],ang:['Bah! Whippersnapper!','My back...','Fluke!']},
+ {cel:['Target down.','Right on cue.','Eyes on you.'],ang:['Signal lost.','Recalibrating...','Copy that...']},
+ {cel:['As calculated.','Peer reviewed!','Elementary.'],ang:['Data error!','Hypothesis failed.','Inconceivable!']},
+ {cel:['HA HA HA!','Feel the roar!','Boom, kiddo!'],ang:['Blast it!','Grrr, next time!','Bah, humbug!']},
+ {cel:['Stomped flat!','Stay down.','Too easy.'],ang:["You're dead!",'Big mistake.','Watch it!']},
+ {cel:['Inevitable.','Unbreakable.','As expected.'],ang:['Merely a dent.','Noted.','Impressive.']}];
 const PPF={ang:['aa','ab'],cel:['ca','cb']};
 function pilotPop(p,k){if(!p||!k||p===k||state==='lobby')return;let who,m;if(isLocal(k.ctrl))who=p,m='ang';else if(isLocal(p.ctrl))who=k,m='cel';else return;
   const e=$('ppop');if(!e)return;const c=Math.max(0,COLS.indexOf(who.col)),fr=PPF[m],im=e.querySelector('img');let i=0;
   clearInterval(e._t);clearTimeout(e._h);im.src=`pilots/f${c}${fr[0]}.jpg`;e._t=setInterval(()=>{i^=1;im.src=`pilots/f${c}${fr[i]}.jpg`},300);
-  e.className=m;e.style.setProperty('--c',who.col);const nm=TANK_N[c].toUpperCase();e.querySelector('b').innerHTML=m==='ang'?`${nm}<i>destroyed</i>`:`${nm}<i>got you</i>`;
+  e.className=m;e.style.setProperty('--c',who.col);const nm=TANK_N[c].toUpperCase();const ql=(QUIPS[c]||QUIPS[0])[m];e.querySelector('b').innerHTML=`${nm}<i>${ql[Math.random()*ql.length|0]}</i>`;
   const u=$('ups'),r=u&&!u.classList.contains('hide')?u.getBoundingClientRect():null;e.style.top=(r&&r.height?r.bottom+10:52)+'px';
   void e.offsetWidth;e.classList.add('on');e._h=setTimeout(()=>{e.classList.remove('on');setTimeout(()=>clearInterval(e._t),300)},2800)}
 function pilotPopHide(){const e=$('ppop');if(e){e.classList.remove('on');clearInterval(e._t);clearTimeout(e._h)}}
