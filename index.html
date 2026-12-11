@@ -618,7 +618,7 @@ function freeMove(p,dt,thrust,io){let[ax,ay]=grav(p.x,p.y,null,io?SUN_CAP/IO_G:0
 function upPlayer(p,dt){
   p.inv=Math.max(0,p.inv-dt);const inp=p.inp;
   if(p.mode==='dead'){if(p.out)return;p.respawn-=dt;if(p.respawn<=0)spawn(p);return}
-  if(IO()){p.bf=p.bf==null?1:p.bf;if(T-p.lastHit>shDelay(p))p.hp=Math.min(maxHP(p),p.hp+dt*shRate(p));upIo(p,inp,dt);return}
+  if(IO()){p.bf=p.bf==null?1:p.bf;if(T-p.lastHit>shDelay(p))p.hp=Math.min(maxHP(p),p.hp+dt*shRate(p));if(p.frzU>T&&p.mode==='fly'){p.thr=false;p.charging=false;p.vx=0;p.vy=0;return}upIo(p,inp,dt);return}
   if(p.mode==='ground'){const b=p.planet;
     p.shielding=!!inp.shield&&p.shieldE>.02;
     if(p.shielding)p.shieldE=Math.max(0,p.shieldE-dt*.45);else{p.shieldE=Math.min(1,p.shieldE+dt*.16);let mv=inp.move||0;if(inp.dirAbs!=null)mv=clamp((Math.cos(p.ang)*Math.sin(inp.dirAbs)-Math.sin(p.ang)*Math.cos(inp.dirAbs))*2.5,-1,1);p.ang+=mv*DRIVE/Math.max(b.R,24)*dt}
@@ -656,7 +656,7 @@ const PERKS={
     ['triple','Triple shot','3 shells in a tight fan','twin'],['siege','Siege shells','+100% damage and splash on impact','heavy'],['homing','Homing missiles','Hard tracking, speed up, find a new target','seek'],['scope','Scope','Camera zooms out 25%, lock on to foes up to 800 away off screen, distance damage up to +90%','lbar']],
   sh:[['fort','Fortress','+50% shield capacity'],['quick','Quick charge','Shield starts recharging twice as soon'],['refl','Reflector','30% of hits bounce back at the shooter'],['defl','Deflector field','Bends one enemy shell away from you, then recharges for 6 s'],['shock','Shockwave','Shield breaks: blast tanks back for 1 damage, wipe shells, refill 40% shield, 0.8 s invulnerable (8 s cooldown)'],['cap','Capacitor','Damage you take charges your next shot, up to +100% damage'],['scav','Scavenger','Scrap you collect restores shield'],['last','Berserker','Survive a killing hit with 35% shield, then rage 5 s: +50% damage & fire rate, 50% lifesteal. Kills extend rage and reset the 20 s cooldown'],['siph','Siphon','30% of the damage you deal flows back into your shield'],['pfall','Planetfall','Landing on a planet instantly refills your shield (every 8 s). While landed, shield starts recharging 60% sooner'],
     ['bast','Bastion','Shield x1.8 and 15% less damage','fort'],['over','Overcharge','Recharge starts 3x sooner and runs 2x faster','quick'],['mirror','Mirror shield','50% bounce back, homing at 1.5x damage','refl']],
-  mv:[['burn','Afterburner','Boost refills twice as fast'],['agile','Agile','Turn 60% faster'],['wind','Second wind','Shield breaks: refill boost, 3 s free boost at +30% speed, 1 s invulnerable, instant recharge'],['mag','Scrap magnet','Pull scrap from 60% farther away'],['comet','Comet trail','Boosting leaves flames for 2.2 s. Touching them: 0.5 damage and set on fire for 2 s (0.7/s, 1.4/s inside)'],['vac','Scrap vacuum','While boosting, pull scrap from 2x farther, harder'],['damp','Gravity dampers','Planets and sun pull on you half as much'],['res','Reserve tank','+50% boost fuel'],['anchor','Anchor','While landed: shield recharges 2x sooner and 60% faster, turret swings 80% faster and much wider'],
+  mv:[['burn','Afterburner','Boost refills twice as fast'],['agile','Agile','Turn 60% faster'],['wind','Second wind','Shield breaks: refill boost, 3 s free boost at +30% speed, 1 s invulnerable, instant recharge'],['mag','Scrap magnet','Pull scrap from 60% farther away'],['comet','Comet trail','Boosting leaves flames for 2.2 s. Touching them: 0.5 damage and set on fire for 2 s (0.7/s, 1.4/s inside)'],['ice','Ice trail','Boosting leaves ice for 2.2 s. Enemy tanks and shells that touch it freeze for 0.8 s, shake, then break free (tanks can\'t refreeze for 2.5 s)'],['vac','Scrap vacuum','While boosting, pull scrap from 2x farther, harder'],['damp','Gravity dampers','Planets and sun pull on you half as much'],['res','Reserve tank','+50% boost fuel'],['anchor','Anchor','While landed: shield recharges 2x sooner and 60% faster, turret swings 80% faster and much wider'],
     ['ram','Ramjet','Boost refills 3x, +25% boost speed, ramming deals damage by speed','burn'],['ace','Ace pilot','Turn 2.2x faster, smaller hitbox while boosting','agile'],['tractor','Tractor beam','Pull scrap from 2.4x farther, harder','mag']]};
 // p.choice = "tr|k1,k2,k3|tier" (a plain string so it rides in online snapshots); p.ms[tr] = perk offers already made (never decreases)
 // MYTHIC tier (~1% per card): one unique ability per track, never more than one offered at a time. Firepower mythic: not decided yet
@@ -673,7 +673,7 @@ function checkPerks(p){if(p.choice||!IO())return;p.ms=p.ms||{sh:0,fp:0,mv:0};
 // playtest: new perks are always offered to humans while being tried out (empty this list to go back to fully random)
 const NEW_PERKS=[];
 // perks that do nothing together are never offered once you own the other one (checked both ways)
-const EXCL={rail:['twin','triple','seek','homing','scat','flak','pierce','lbar','chain'],scat:['twin','triple','lbar','chain'],chain:['twin','triple','lbar','flak','siege']},blocked=(p,k)=>Object.keys(p.perks||{}).some(o=>(EXCL[o]||[]).includes(k)||(EXCL[k]||[]).includes(o));
+const EXCL={rail:['twin','triple','seek','homing','scat','flak','pierce','lbar','chain'],scat:['twin','triple','lbar','chain'],chain:['twin','triple','lbar','flak','siege'],comet:['ice']},blocked=(p,k)=>Object.keys(p.perks||{}).some(o=>(EXCL[o]||[]).includes(k)||(EXCL[k]||[]).includes(o));
 const has=(p,k)=>!!(p.perks&&p.perks[k]);
 // RARE PERKS (experiment; set RARE_PERKS=false to turn off): each offered card has RARE_CHANCE to be rare; a rare perk is stored as perks[k]=2
 // and its effect is RARE_MULT stronger (multipliers scale their bonus part: x1.5 -> x1.6, 0.8 -> 0.76; amounts scale directly)
@@ -786,7 +786,7 @@ function drawScrap(){const tm=performance.now()/1000;for(const s of scrap){const
 // ---------- shots ----------
 // Phase rounds: a shell that passes all the way through a planet exits supercharged (+60% dmg, +25% speed, max 2 charges)
 function phaseStep(s,b,inside){if(inside){if(!s.inB){s.inB=b;spark(s.x,s.y,'#c99bff',5)}return}if(s.inB!==b)return;s.inB=null;if((s.ph||0)>=2)return;s.ph=(s.ph||0)+1;s.dmg=(s.dmg||1)*(1+.6*rm(s.owner,'pierce'));s.vx*=1.25;s.vy*=1.25;s.life=(s.life||3.1)+.6;spark(s.x,s.y,'#c99bff',12);beep(700,1400,.08,'sine',.025)}
-function upShots(dt0){for(let i=shots.length-1;i>=0;i--){const s=shots[i];const dt=dt0*tdS(s,s.owner,dt0);if(s.tdP&&dt<dt0){const k=dt0-dt;s.x+=s.tdP.vx*k;s.y+=s.tdP.vy*k}if(s.orb){if(upOrb(s,dt))shots.splice(i,1);continue}const[gx,gy]=grav(s.x,s.y);s.vx+=gx*dt;s.vy+=gy*dt;if(s.homing&&(!s.seek||s.seek.mode==='dead')){let bd=500;s.seek=null;for(const q of players)if(q!==s.owner&&q.mode!=='dead'){const d=Math.hypot(q.x-s.x,q.y-s.y);if(d<bd){bd=d;s.seek=q}}}if(s.homing&&s.age<1.5){s.vx*=1+.3*dt;s.vy*=1+.3*dt}if(s.seek&&s.seek.mode!=='dead'&&s.age>.15){const q=s.seek,sp=Math.hypot(s.vx,s.vy),dx=q.x-s.x,dy=q.y-s.y,dd=Math.hypot(dx,dy)||1,tk=Math.min(1,(s.homing?4.6:2.6)*dt);s.vx+=(dx/dd*sp-s.vx)*tk;s.vy+=(dy/dd*sp-s.vy)*tk}s.x+=s.vx*dt;s.y+=s.vy*dt;s.age+=dt;
+function upShots(dt0){for(let i=shots.length-1;i>=0;i--){const s=shots[i];if(s.frzU>T)continue;const dt=dt0*tdS(s,s.owner,dt0);if(s.tdP&&dt<dt0){const k=dt0-dt;s.x+=s.tdP.vx*k;s.y+=s.tdP.vy*k}if(s.orb){if(upOrb(s,dt))shots.splice(i,1);continue}const[gx,gy]=grav(s.x,s.y);s.vx+=gx*dt;s.vy+=gy*dt;if(s.homing&&(!s.seek||s.seek.mode==='dead')){let bd=500;s.seek=null;for(const q of players)if(q!==s.owner&&q.mode!=='dead'){const d=Math.hypot(q.x-s.x,q.y-s.y);if(d<bd){bd=d;s.seek=q}}}if(s.homing&&s.age<1.5){s.vx*=1+.3*dt;s.vy*=1+.3*dt}if(s.seek&&s.seek.mode!=='dead'&&s.age>.15){const q=s.seek,sp=Math.hypot(s.vx,s.vy),dx=q.x-s.x,dy=q.y-s.y,dd=Math.hypot(dx,dy)||1,tk=Math.min(1,(s.homing?4.6:2.6)*dt);s.vx+=(dx/dd*sp-s.vx)*tk;s.vy+=(dy/dd*sp-s.vy)*tk}s.x+=s.vx*dt;s.y+=s.vy*dt;s.age+=dt;
   if((s.tk=(s.tk||0)+1)%3===0){s.tr.push(s.x,s.y);if(s.tr.length>(s.chn?8:40))s.tr.splice(0,2)}
   let dead=false;const ds=Math.hypot(s.x,s.y);
   if(ds<SUN.R){spark(s.x,s.y,'#ffd36b',8);dead=true}
@@ -910,6 +910,24 @@ function upComet(dt){for(const f of flames)f.a+=dt;flames=flames.filter(f=>f.a<C
   for(const q of players){if(q.mode==='dead'){q.fireU=0;continue}let by=null;if(flames.length){const r=26*TS(q);for(const f of flames)if(f.o!==q&&Math.abs(f.x-q.x)<r&&Math.abs(f.y-q.y)<r&&Math.hypot(f.x-q.x,f.y-q.y)<r){by=f.o;break}}
     if(by){if(!(q.fireU>T)){ioHit(q,.5*rm(by,'comet'),by,q.x,q.y);if(q.ctrl.type!=='bot'||by.ctrl.type!=='bot')beep(220,90,.25,'sawtooth',.05)}q.fireU=T+2;q.fireBy=by}
     if(q.fireU>T){q.burn=(q.burn||0)+dt*(by?1.4:.7)*rm(q.fireBy,'comet');if(q.burn>=.25){q.burn-=.25;ioHit(q,.25,q.fireBy,q.x,q.y)}}else q.burn=0}}
+// ice trail: boosting drops ice (2.2 s); enemy tanks / enemy shells touching it freeze for 0.8 s, shake, then break free with their old velocity
+const ICE_L=2.2,ICE_F=.8,ICE_IMM=2.5;let ices=[];
+function iceShatter(x,y,big){for(let i=0;i<(big?16:7);i++){const a=Math.random()*6.28,v=(big?70:40)+Math.random()*80;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.35+Math.random()*.25,max:.6,col:Math.random()<.5?'#dff6ff':'#8fdcff',r:big?2:1.4})}if(big)beep(1800,600,.12,'square',.03)}
+function upIce(dt){for(const f of ices)f.a+=dt;ices=ices.filter(f=>f.a<ICE_L);
+  for(const p of players)if(p.mode==='fly'&&p.thr&&has(p,'ice')){p.icT=(p.icT||0)-dt;if(p.icT<=0){p.icT=.05;ices.push({x:p.x-Math.cos(p.rot)*10*TS(p),y:p.y-Math.sin(p.rot)*10*TS(p),o:p,a:0,r:Math.random()*6.28})}}
+  if(NET.guest)return;
+  for(const q of players){if(q.mode==='dead'){q.frzU=0;continue}
+    if(q.frzU&&T>=q.frzU){q.frzU=0;if(q.frzV&&q.mode==='fly'){q.vx=q.frzV[0];q.vy=q.frzV[1]}iceShatter(q.x,q.y,1)}
+    if(q.mode!=='fly'||q.frzU>T||q.frzImm>T||!ices.length)continue;const r=22*TS(q);
+    for(const f of ices)if(f.o!==q&&f.o.mode!=='dead'&&Math.abs(f.x-q.x)<r&&Math.abs(f.y-q.y)<r&&Math.hypot(f.x-q.x,f.y-q.y)<r){q.frzU=T+ICE_F*rm(f.o,'ice');q.frzImm=q.frzU+ICE_IMM;q.frzV=[q.vx,q.vy];q.vx=q.vy=0;q.thr=false;spark(q.x,q.y,'#bfefff',14);beep(2200,900,.18,'triangle',.05);if(q.ctrl.type!=='bot')parts.push({fol:q,oy:-34,x:q.x,y:q.y,vx:0,vy:-22,life:1,max:1,col:'#8fdcff',big:1,txt:'FROZEN!'});break}}
+  for(const s of shots){if(s.frzU){if(T>=s.frzU){s.frzU=0;iceShatter(s.x,s.y,0)}continue}if(s.orb||s.iceD||!ices.length)continue;
+    for(const f of ices)if(f.o!==s.owner&&Math.abs(f.x-s.x)<14&&Math.abs(f.y-s.y)<14&&Math.hypot(f.x-s.x,f.y-s.y)<14){s.frzU=T+ICE_F*rm(f.o,'ice');s.iceD=1;spark(s.x,s.y,'#bfefff',5);break}}}
+function drawIce(){const now=performance.now()/1000;
+  for(const f of ices){const k=1-f.a/ICE_L,g=Math.min(1,f.a*5),r=(5+6*g)*(.5+.5*k)*VK;X.save();X.translate(f.x,f.y);X.rotate(f.r);X.globalAlpha=.9*k;X.fillStyle='#a8e6ff';X.strokeStyle='#eafaff';X.lineWidth=1;X.beginPath();X.moveTo(0,-r);X.lineTo(r*.6,0);X.lineTo(0,r);X.lineTo(-r*.6,0);X.closePath();X.fill();X.stroke();X.fillStyle='#eafaff';X.fillRect(-r*.15,-r*.6,r*.3,r*.7);X.restore()}
+  X.globalAlpha=1;
+  const block=(x,y,R_,left,full)=>{const sh=left<.3?Math.sin(now*70)*2.2*(1-left/.3)*VK:0;X.save();X.translate(x+sh,y);X.globalAlpha=.55;X.fillStyle='#9fe3ff';X.fillRect(-R_,-R_,R_*2,R_*2);X.globalAlpha=.9;X.strokeStyle='#eafaff';X.lineWidth=1.5;X.strokeRect(-R_,-R_,R_*2,R_*2);X.beginPath();X.moveTo(-R_*.6,-R_*.8);X.lineTo(-R_*.1,-R_*.2);X.moveTo(R_*.2,R_*.7);X.lineTo(R_*.7,R_*.1);X.stroke();X.restore();X.globalAlpha=1};
+  for(const q of players)if(q.frzU>T&&q.mode!=='dead')block(q.x,q.y,15*TS(q),q.frzU-T,1);
+  for(const s of shots)if(s.frzU>T||s.fz)block(s.x,s.y,5*VK,s.frzU>T?s.frzU-T:.5,0)}
 function drawComet(){if(!flames.length)return;X.save();X.globalCompositeOperation='lighter';for(const f of flames){const k=1-f.a/CM_L,r=(8+12*Math.sin(Math.min(1,f.a*4)*1.57))*(.4+.6*k)*VK;X.globalAlpha=.65*k;X.fillStyle=f.a<.3?'#fff0a0':f.a<.7?'#ff9a3a':'#ff4a2a';circle(f.x+Math.sin(f.a*20+f.x)*2,f.y+Math.cos(f.a*17+f.y)*2,r);X.fill()}X.restore();X.globalAlpha=1}
 function flakBurst(s){netFx([1,Math.round(s.x),Math.round(s.y),'#ffd36b',14]);boomS(.12);for(let i=0;i<16;i++){const a=i/16*6.28+Math.random()*.3,v=110+Math.random()*60;parts.push({x:s.x,y:s.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.22+Math.random()*.12,max:.34,col:Math.random()<.5?'#ffd36b':'#fff1c0',r:1.6})}
   parts.push({x:s.x,y:s.y,vx:0,vy:0,life:.18,max:.18,col:'#fff6d0',fl:0,r:22});
@@ -961,7 +979,7 @@ function botInput(p,dt){const ai=p.ai,inp={move:0,aim:0,fire:false,boost:false,s
 function step(dt){T+=dt;placeBodies(T);STEPDT=dt;hurry();if(IO()&&T>=xhNext){xhNext=T+.5;for(const p of players)if(!p.out)(p.xh||(p.xh=[])).push([T-xhT0,p.scrap])}
   for(const p of players){if(p.foe&&p.foe!=='ace'){arcFoe(p,dt*tdS(p,p,dt));continue}if(p.mode==='ground')p.lastPlanet=p.planet;if(p.mode!=='ground'&&p.ctrl.type==='bot'&&p.ai.hop>0)p.ai.hop=0;
     if(p.ctrl.type==='bot'){p.inp=IO()?botIo(p,dt):botInput(p,dt);if(p.foe)arcAce(p,p.inp)}upPlayer(p,IO()?dt*tdS(p,p,dt):dt);p.inp.boostP=false}
-  collide();upShots(dt);if(IO()){upScrap(dt);upComet(dt)}if(ARC())arcStep(dt);
+  collide();upShots(dt);if(IO()){upScrap(dt);upComet(dt);upIce(dt)}if(ARC())arcStep(dt);
   for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.life-=dt;if(q.fol){q.oy+=q.vy*dt;q.x=q.fol.x;q.y=q.fol.y+q.oy*TS(q.fol)}else{q.x+=q.vx*dt;q.y+=q.vy*dt}q.vx*=.99;q.vy*=.99;if(q.life<=0)parts.splice(i,1)}}
 
 // ---------- pixel-art sprites (Tactics Pixel direction) ----------
@@ -1123,7 +1141,7 @@ function arcTurPos(p){const b=p.b;p.x=b.x+Math.cos(p.a)*(b.R+7);p.y=b.y+Math.sin
 const arcDmg=()=>.6*(1+.05*(AR.n-1)),arcBS=()=>Math.min(190,128+3*AR.n);
 function arcShot(p,a,sp,dmg,big){const o=p.hr*.9;shots.push({x:p.x+Math.cos(a)*o,y:p.y+Math.sin(a)*o,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,owner:p,age:0,tr:[],dmg:dmg||arcDmg(),life:4.5,fb:big?2:1})}
 function arcRing(p,n,sp,off){for(let i=0;i<n;i++)arcShot(p,(off||0)+i/n*6.2832,sp)}
-function arcFoe(p,dt){if(p.mode==='dead')return;const me=upsOwner(),tg=me&&me.mode!=='dead'?me:null;p.inv=Math.max(0,p.inv-dt);p.cd-=dt;
+function arcFoe(p,dt){if(p.mode==='dead'||p.frzU>T)return;const me=upsOwner(),tg=me&&me.mode!=='dead'?me:null;p.inv=Math.max(0,p.inv-dt);p.cd-=dt;
   const dx=tg?tg.x-p.x:0,dy=tg?tg.y-p.y:1,d=Math.hypot(dx,dy)||1,aT=Math.atan2(dy,dx),ai=p.ai;
   const steer=(tx,ty,sp,tr)=>{const w=Math.atan2(ty-p.y,tx-p.x);p.rot+=clamp(wrap(w-p.rot),-tr*dt,tr*dt);p.vx=Math.cos(p.rot)*sp;p.vy=Math.sin(p.rot)*sp;return Math.hypot(tx-p.x,ty-p.y)};
   if(p.foe==='dart'){const sp=ai.ph==='in'?270:ai.ph==='dive'?195+4*Math.min(15,AR.n):235;const left=steer(ai.tx,ai.ty,sp,ai.ph==='in'?4:3);
@@ -1253,7 +1271,7 @@ function render(){X.setTransform(DPR,0,0,DPR,0,0);X.fillStyle='#050816';X.fillRe
   X.strokeStyle='rgba(160,180,255,.07)';X.lineWidth=1;X.setLineDash([4,8]);for(const b of BODIES){const c=b.p||{x:0,y:0};circle(c.x,c.y,b.orbit);X.stroke()}X.setLineDash([]);
   if(IO()){const A=[.12,.25,.4,.58,.75,.9];for(let j=0;j<6;j++){X.fillStyle='rgba(2,2,8,'+A[j]+')';const r0=ARENA-200+j*45;X.beginPath();X.arc(0,0,ARENA+4000,0,Math.PI*2);X.moveTo(r0,0);X.arc(0,0,r0,0,Math.PI*2);X.fill('evenodd')}}else{X.strokeStyle='rgba(255,90,90,.08)';X.lineWidth=2;circle(0,0,ARENA);X.stroke();}
   if(!ARC())drawSun();for(const b of BODIES)drawBody(b);if(ARC())arcDraw();if(IO()&&!ARC()&&state==='play'&&mtime()>=RING_T){const pul=.5+.5*Math.sin(performance.now()/200);if(ZONE<ARENA-5){X.fillStyle='rgba(255,50,40,'+(.07+.04*pul)+')';X.beginPath();X.arc(0,0,ARENA,0,Math.PI*2);X.moveTo(ZONE-50,0);X.arc(0,0,ZONE-50,0,Math.PI*2);X.fill('evenodd')}X.strokeStyle='rgba(255,90,90,'+(.35+.35*pul)+')';X.lineWidth=2.5;X.setLineDash([10,8]);X.lineDashOffset=performance.now()/40;circle(0,0,ZONE-50);X.stroke();X.setLineDash([]);X.lineDashOffset=0}
-  if(state!=='lobby'){if(IO()){drawScrap();drawComet()}
+  if(state!=='lobby'){if(IO()){drawScrap();drawComet();drawIce()}
     for(const s of shots){if(s.fb){arcBul(s);continue}const c=s.owner.col;X.strokeStyle=c+'77';X.lineWidth=s.chn?2:3;X.beginPath();for(let i=0;i<s.tr.length;i+=2)i?X.lineTo(s.tr[i],s.tr[i+1]):X.moveTo(s.tr[i],s.tr[i+1]);X.lineTo(s.x,s.y);X.stroke();if(s.cap){X.globalAlpha=.45;X.fillStyle='#ffe14a';circle(s.x,s.y,6*VK);X.fill();X.globalAlpha=1}if(s.ph){X.globalAlpha=.5;X.fillStyle='#c99bff';circle(s.x,s.y,(5+3*s.ph)*VK);X.fill();X.globalAlpha=1}if(s.lb){const g=Math.min(1,s.age/1.5);X.globalAlpha=.25+.5*g;X.fillStyle=g>=1?'#ffffff':'#bfe8ff';circle(s.x,s.y,(2+5*g)*VK);X.fill();X.globalAlpha=1}X.save();X.translate(s.x,s.y);X.rotate(Math.atan2(s.vy,s.vx));if(s.chn){X.fillStyle='#1a1420';circle(0,0,3.4*VK);X.fill();X.fillStyle=c;circle(0,0,2.4*VK);X.fill();X.fillStyle='#fff';circle(-.5*VK,-.5*VK,1*VK);X.fill()}else{const sc=PX.shot(c,s.heavy||s.cap);PX.blit(sc,sc.pw-3,sc.ph/2,VK*1.6)}X.restore()}
     for(const p of players)if(p.mode!=='dead'){if(guide&&(p.mode==='ground'||p.mode==='fly')&&p.ctrl.type!=='bot')drawGuide(p);p.foe&&p.foe!=='ace'?drawFoe(p):drawTank(p)}
     drawManAim();drawRail();
@@ -1417,8 +1435,8 @@ function netStart(){NET.sentScrap=new Set();NET.full=0;NET.fx=[];NET.acc=1;for(c
   for(const c of NET.conns){const me=players.findIndex(p=>p.ctrl.type==='net'&&p.ctrl.idx===c.peer);try{c.send({k:'start',names:players.map(p=>p.name),mode,survLives,speedI,me,types:players.map(p=>p.ctrl.type==='net'?'net':p.ctrl.type==='bot'?'bot':'host'),cols:players.map(p=>COLS.indexOf(p.col))})}catch(_){}}}
 function netFx(a){if(NET.host&&NET.conns.length&&NET.fx.length<200)NET.fx.push(a)}
 function snap(){const pi=p=>p?players.indexOf(p):-1;NET.full-=1;const full=NET.full<=0;if(full)NET.full=60;
-  const P=players.map(p=>[R1(p.x),R1(p.y),R1(p.vx),R1(p.vy),R3(p.rot),R3(p.aim),R3(p.ang),p.mode,p.planet?BODIES.indexOf(p.planet):-1,R3(p.hp),R3(p.bf==null?1:p.bf),p.scrap,p.pts,p.kills,p.lives,p.out?1:0,p.place,R3(p.inv),p.thr?1:0,[p.up.sh,p.up.fp,p.up.mv],Object.keys(p.perks||{}).map(k=>p.perks[k]===3?k+'!':p.perks[k]===2?k+'*':k).join(','),p.choice,p.focus,pi(p.tgt),p.score,p.charging?1:0,R3(p.charge),p.shielding?1:0,pi(p.killedBy),R3(p.fuel),R3(p.shieldE),p.aimA==null?null:R3(p.aimA),p.aimS==null?null:R1(p.aimS),pi(p.aimQ),R3(p.rgC||0),R3(p.capE||0),p.dflT>T-.4?1:0,R3(Math.max(0,(p.dflR||0)-T)),R3(Math.max(0,(p.fireU||0)-T)),p.weak?1:0,R3(Math.max(0,(p.bzE||0)-T)),p.hk?[R1(p.hk.x),R1(p.hk.y),p.hk.st]:0,R3(Math.max(0,(p.hkCd||0)-T)),R1(p.tdR||0)]);
-  const S=shots.map(s=>[s.id||(s.id=++NET.sid),R1(s.x),R1(s.y),R1(s.vx),R1(s.vy),pi(s.owner),s.heavy?1:0,s.cap?1:0,s.ph||0,s.chn?1:0]);
+  const P=players.map(p=>[R1(p.x),R1(p.y),R1(p.vx),R1(p.vy),R3(p.rot),R3(p.aim),R3(p.ang),p.mode,p.planet?BODIES.indexOf(p.planet):-1,R3(p.hp),R3(p.bf==null?1:p.bf),p.scrap,p.pts,p.kills,p.lives,p.out?1:0,p.place,R3(p.inv),p.thr?1:0,[p.up.sh,p.up.fp,p.up.mv],Object.keys(p.perks||{}).map(k=>p.perks[k]===3?k+'!':p.perks[k]===2?k+'*':k).join(','),p.choice,p.focus,pi(p.tgt),p.score,p.charging?1:0,R3(p.charge),p.shielding?1:0,pi(p.killedBy),R3(p.fuel),R3(p.shieldE),p.aimA==null?null:R3(p.aimA),p.aimS==null?null:R1(p.aimS),pi(p.aimQ),R3(p.rgC||0),R3(p.capE||0),p.dflT>T-.4?1:0,R3(Math.max(0,(p.dflR||0)-T)),R3(Math.max(0,(p.fireU||0)-T)),p.weak?1:0,R3(Math.max(0,(p.bzE||0)-T)),p.hk?[R1(p.hk.x),R1(p.hk.y),p.hk.st]:0,R3(Math.max(0,(p.hkCd||0)-T)),R1(p.tdR||0),R3(Math.max(0,(p.frzU||0)-T))]);
+  const S=shots.map(s=>[s.id||(s.id=++NET.sid),R1(s.x),R1(s.y),R1(s.vx),R1(s.vy),pi(s.owner),s.heavy?1:0,s.cap?1:0,s.ph||0,s.chn?1:0,s.frzU>T?1:0]);
   const sc={a:[],m:[],r:[],full:full?1:0},cur=new Set();
   for(const s of scrap){if(!s.id)s.id=++NET.sid;cur.add(s.id);if(full||!NET.sentScrap.has(s.id))sc.a.push([s.id,s.t,s.nut?1:0,R1(s.x),R1(s.y),R1(s.vx),R1(s.vy),R1(s.rot),R1(s.spin)]);else if(Math.abs(s.vx)+Math.abs(s.vy)>3)sc.m.push([s.id,R1(s.x),R1(s.y),R1(s.vx),R1(s.vy)])}
   if(!full)for(const id of NET.sentScrap)if(!cur.has(id))sc.r.push(id);NET.sentScrap=cur;
@@ -1515,10 +1533,10 @@ function netGuestData(d){if(!d||!NET.guest)return;NET.lastRx=performance.now();i
 function applySnap(d){T=Math.abs(d.T-T)>1?d.T:T+(d.T-T)*.25;const old=players.map(p=>[p.x,p.y,p.mode]);if(d.t0!=null)xhT0=d.t0;placeBodies(T);const me=players[NET.me],sig=p=>p?JSON.stringify([p.up,p.choice,p.out,p.perks]):'',before=sig(me),sc0=me?me.scrap:0;
   d.P.forEach((a,i)=>{const p=players[i];if(!p)return;
     [p.x,p.y,p.vx,p.vy,p.rot,p.aim,p.ang,p.mode]=a;p.planet=a[8]>=0?BODIES[a[8]]:null;[p.hp,p.bf,p.scrap,p.pts,p.kills,p.lives]=a.slice(9,15);p.out=!!a[15];p.place=a[16];p.inv=a[17];p.thr=!!a[18];
-    p.up={sh:a[19][0],fp:a[19][1],mv:a[19][2]};p.perks={};if(a[20])for(const k of a[20].split(','))p.perks[keyBase(k)]=keyTier(k)>1?keyTier(k):true;p.choice=a[21]||null;if(p!==me||!me.manFocus)p.focus=a[22];p.tgt=players[a[23]]||null;p.score=a[24];p.charging=!!a[25];p.charge=a[26];p.shielding=!!a[27];p.killedBy=players[a[28]]||null;p.fuel=a[29];p.shieldE=a[30];p.aimA=a[31];p.aimS=a[32];p.aimQ=players[a[33]]||null;p.rgC=a[34]||0;p.capE=a[35]||0;if(a[36])p.dflT=T;p.dflR=T+(a[37]||0);p.fireU=T+(a[38]||0);p.weak=!!a[39];p.bzE=T+(a[40]||0);p.hk=a[41]?{x:a[41][0],y:a[41][1],st:a[41][2]}:null;p.hkCd=T+(a[42]||0);{const o=p.tdR||0;p.tdR=a[43]||0;if(o>0&&!p.tdR)wormhole(p,o*TS(p))}
+    p.up={sh:a[19][0],fp:a[19][1],mv:a[19][2]};p.perks={};if(a[20])for(const k of a[20].split(','))p.perks[keyBase(k)]=keyTier(k)>1?keyTier(k):true;p.choice=a[21]||null;if(p!==me||!me.manFocus)p.focus=a[22];p.tgt=players[a[23]]||null;p.score=a[24];p.charging=!!a[25];p.charge=a[26];p.shielding=!!a[27];p.killedBy=players[a[28]]||null;p.fuel=a[29];p.shieldE=a[30];p.aimA=a[31];p.aimS=a[32];p.aimQ=players[a[33]]||null;p.rgC=a[34]||0;p.capE=a[35]||0;if(a[36])p.dflT=T;p.dflR=T+(a[37]||0);p.fireU=T+(a[38]||0);p.weak=!!a[39];p.bzE=T+(a[40]||0);p.hk=a[41]?{x:a[41][0],y:a[41][1],st:a[41][2]}:null;p.hkCd=T+(a[42]||0);{const o=p.tdR||0;p.tdR=a[43]||0;if(o>0&&!p.tdR)wormhole(p,o*TS(p))}{const fz=p.frzU>T;p.frzU=a[44]?T+a[44]:0;if(fz&&!p.frzU)iceShatter(p.x,p.y,1)}
     if(p.mode==='ground'&&p.planet)setGround(p);p.sx=p.x;p.sy=p.y;const o=old[i],ex=o[0]-p.x,ey=o[1]-p.y;
     if(o[2]===p.mode&&p.mode!=='dead'&&ex*ex+ey*ey<160*160){p.ex=ex;p.ey=ey;p.x+=ex;p.y+=ey}else p.ex=p.ey=0});
-  const nm=new Map();shots=d.S.map(([id,x,y,vx,vy,o,h,cp,ph,ch])=>{let s=NET.smap.get(id);if(s)Object.assign(s,{x,y,vx,vy,ph});else{s={id,x,y,vx,vy,owner:players[o]||players[0],age:0,tr:[],heavy:!!h,cap:!!cp,ph,chn:!!ch};if(s.owner===me)SX.fire()}nm.set(id,s);return s});NET.smap=nm;
+  const nm=new Map();shots=d.S.map(([id,x,y,vx,vy,o,h,cp,ph,ch,fz])=>{let s=NET.smap.get(id);if(s){if(s.fz&&!fz)iceShatter(x,y,0);Object.assign(s,{x,y,vx,vy,ph,fz})}else{s={id,x,y,vx,vy,owner:players[o]||players[0],age:0,tr:[],heavy:!!h,cap:!!cp,ph,chn:!!ch,fz};if(s.owner===me)SX.fire()}nm.set(id,s);return s});NET.smap=nm;
   const mk=a=>({id:a[0],t:a[1],v:TIERS[a[1]].v,nut:!!a[2],x:a[3],y:a[4],vx:a[5],vy:a[6],rot:a[7],spin:a[8],age:0});
   if(d.sc.full){NET.scm=new Map();scrap=d.sc.a.map(a=>{const s=mk(a);NET.scm.set(s.id,s);return s})}
   else{for(const a of d.sc.a){const s=mk(a);NET.scm.set(s.id,s);scrap.push(s)}for(const[id,x,y,vx,vy]of d.sc.m){const s=NET.scm.get(id);if(s)Object.assign(s,{x,y,vx,vy})}
@@ -1536,7 +1554,7 @@ function netFlush(n){const sq=NET.sq||[];n=n==null?sq.length:n;while(n-->0&&sq.l
 function netPlay(){const sq=NET.sq;if(!sq||!sq.length||NET.off==null)return;NET.delay=Math.max(.04,Math.min(.45,2.2*NET.jit+.02));const tr=simNow()-NET.off-NET.delay;
   while(sq.length&&sq[0].T<=tr)applySnap(sq.shift())}
 // own tank in flight: steer and fly locally every frame (no round trip), gently pulled toward the host's state
-function predictMe(me,n,h){const srv=NET.srv;if(!(me.mode==='fly'&&!(me.hk&&me.hk.st)&&srv&&srv.mode==='fly'&&!me.out)){NET.pr=null;return}
+function predictMe(me,n,h){const srv=NET.srv;if(!(!(me.frzU>T)&&me.mode==='fly'&&!(me.hk&&me.hk.st)&&srv&&srv.mode==='fly'&&!me.out)){NET.pr=null;return}
   let s=NET.pr;if(!s||s.base!==me){s=NET.pr=Object.create(me);Object.assign(s,{base:me,x:srv.x,y:srv.y,vx:srv.vx,vy:srv.vy,rot:srv.rot,mode:'fly',tdK:0,slingT:0})}
   const st=Math.max(1,Math.ceil(h*60)),dt=h/st;for(let i=0;i<st;i++){const hs=dt*tdS(s,me,dt);steerAbs(s,n,hs);freeMove(s,hs,0,n.boost&&me.bf>.02?2:1)}
   const age=Math.max(0,Math.min(.5,T-srv.T)),tx=srv.x+srv.vx*age,ty=srv.y+srv.vy*age,ex=tx-s.x,ey=ty-s.y,e=Math.hypot(ex,ey);
@@ -1552,8 +1570,8 @@ function netGuestFrame(dt){stFrame(dt);netPlay();const me=players[NET.me];let li
     if(IO()&&p.mode==='fly'&&p.weak)sputter(p,h);if(IO()&&p.mode==='fly'&&Math.random()<(p.thr?.9:.35)){const c=Math.cos(p.rot),s=Math.sin(p.rot),bo=p.thr;parts.push({x:p.x-c*9,y:p.y-s*9,vx:p.vx-c*(bo?200:60)+(Math.random()-.5)*(bo?60:0),vy:p.vy-s*(bo?200:60)+(Math.random()-.5)*(bo?60:0),life:bo?.35:.25,max:.35,col:bo?'#ffcf6b':'#ffb347',r:bo?2.4:1.5})}}
   if(IO()&&me&&lin)predictMe(me,lin,h);
   if(me&&me.mode===mm0&&me.mode==='fly'){const j=Math.hypot(me.x-mx0,me.y-my0)-Math.hypot(me.vx,me.vy)*h;if(j>ST.jmax)ST.jmax=j}
-  if(IO())upComet(h);
-  for(const s of shots){const hs=h*tdS(s,s.owner,h),_c=s.tdP&&hs<h?(s.x+=s.tdP.vx*(h-hs),s.y+=s.tdP.vy*(h-hs)):0,[gx,gy]=grav(s.x,s.y);s.vx+=gx*hs;s.vy+=gy*hs;s.x+=s.vx*hs;s.y+=s.vy*hs;s.age+=hs;if((s.tk=(s.tk||0)+1)%2===0){s.tr.push(s.x,s.y);if(s.tr.length>(s.chn?8:40))s.tr.splice(0,2)}}
+  if(IO()){upComet(h);upIce(h)}
+  for(const s of shots){if(s.fz)continue;const hs=h*tdS(s,s.owner,h),_c=s.tdP&&hs<h?(s.x+=s.tdP.vx*(h-hs),s.y+=s.tdP.vy*(h-hs)):0,[gx,gy]=grav(s.x,s.y);s.vx+=gx*hs;s.vy+=gy*hs;s.x+=s.vx*hs;s.y+=s.vy*hs;s.age+=hs;if((s.tk=(s.tk||0)+1)%2===0){s.tr.push(s.x,s.y);if(s.tr.length>(s.chn?8:40))s.tr.splice(0,2)}}
   const damp=Math.exp(-.8*h);for(const s of scrap){s.vx*=damp;s.vy*=damp;s.x+=s.vx*h;s.y+=s.vy*h;s.rot+=s.spin*h}
   for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.life-=h;if(q.fol){q.oy+=q.vy*h;q.x=q.fol.x;q.y=q.fol.y+q.oy*TS(q.fol)}else{q.x+=q.vx*h;q.y+=q.vy*h}q.vx*=.98;q.vy*=.98;if(q.life<=0)parts.splice(i,1)}}
 setInterval(()=>{const now=performance.now();
