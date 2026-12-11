@@ -1150,12 +1150,23 @@ function hud(){const sm=W<700,pw=sm?66:90,gap=(W-pw*4)/5,ml=players.some(p=>p.ct
     X.fillText(p.name+' '+(IO()?'Lv'+lvl(p):mode==='dm'?p.score:'♥'.repeat(Math.max(0,p.lives))),x,y+12);
     const bx=al==='left'?x:x-pw;if(IO()){if(p.out){X.globalAlpha=1;return}bar(bx,y+17,pw,p.mode==='dead'?0:shF(p),'#7dff8a',3);bar(bx,y+22,pw,p.bf==null?1:p.bf,'#ffb347',3);const li=lvlInfo(p.scrap);bar(bx,y+27,pw,li.max?1:li.cur/li.need,'#c9a7ff',3)}
     else{bar(bx,y+17,pw,p.fuel,'#ffb347',3);bar(bx,y+22,pw,p.shieldE,'#7fd4ff',3)}X.globalAlpha=1});
-  if(IO()&&meH){X.textAlign='center';X.font='700 '+(sm?15:17)+'px "Chakra Petch",sans-serif';X.fillStyle='#e9eefc';{const rk=1+players.filter(q=>q!==meH&&q.scrap>meH.scrap).length,ord=rk+(rk%100>10&&rk%100<14?'th':['th','st','nd','rd'][rk%10]||'th'),t1='Lv'+lvl(meH)+' · '+Math.floor(meH.scrap)+' XP',t2='   '+ord+' / '+players.length,w1=X.measureText(t1).width,w2=X.measureText(t2).width,x0=W/2-(w1+w2)/2;
-      X.textAlign='left';X.fillText(t1,x0,20);X.fillStyle=rk===1?'#ffcf4a':'#b9c3e6';X.fillText(t2,x0+w1,20);X.textAlign='center'}
-    X.font='12px "Chakra Petch",sans-serif';X.fillStyle='#8d97b8';const alive=players.filter(q=>!q.out).length;
-    let sub=LIVES_IO()?(mode==='surv'?(meH.lives>5?'♥×'+meH.lives:'♥'.repeat(Math.max(0,meH.lives)))+'   ':'')+alive+' players left':meH.kills+' kills';if(meH.out)sub='Eliminated #'+meH.place+(cam.spec?' · watching '+cam.spec.name:'');X.fillText(sub,W/2,36);
-    if(state==='play'){const left=Math.max(0,END_T-mtime()),mm=Math.floor(Math.ceil(left)/60),ss=String(Math.ceil(left)%60).padStart(2,'0'),urgent=left<=60,pul=.5+.5*Math.sin(performance.now()/(left<=10?90:200));
-      X.font='700 '+(urgent?(sm?15:17):12)+'px "Chakra Petch",sans-serif';X.fillStyle=left<=10?'rgb(255,'+Math.round(80+80*pul)+',80)':urgent?'#ffb347':left<=END_T-RING_T?'#ff9a9a':'#8d97b8';X.fillText((left<=END_T-RING_T&&!urgent?'Ring closing · ':'')+mm+':'+ss,W/2,urgent?56:52);
+  if(IO()&&meH){// status strip (Brent, Dec 11): only lives left, your standing and the match clock
+    const rk=meH.out?meH.place:1+players.filter(q=>q!==meH&&q.scrap>meH.scrap).length,ord=rk+(rk%100>10&&rk%100<14?'th':['th','st','nd','rd'][rk%10]||'th'),
+      u=sm?2:3,psc=sm?1.25:1.6,pk=Math.max(1,Math.round(psc*10/18*DPR)),pw2=t=>{X.font='700 18px "Chakra Petch",sans-serif';return(Math.ceil(X.measureText(t).width)+8)*pk/DPR},cy=20,
+      lv=LIVES_IO()?(mode==='surv'?survLives:1):0,hl=Math.max(0,meH.lives),many=lv>5,hn=many?1:lv,hw=hn?hn*8*u-u:0,
+      left=Math.max(0,END_T-mtime()),cs=Math.ceil(left),clk=Math.floor(cs/60)+':'+String(cs%60).padStart(2,'0'),urgent=left<=60,ring=left<=END_T-RING_T,
+      ccol=left<=10?'#ff5a5a':urgent?'#ffb347':ring?'#ff9a9a':'#d6dcf0',scol=rk===1&&!meH.out?'#ffcf4a':'#e9eefc',
+      ltxt=many?'x'+hl:'',lw=hn?hw+(many?4+pw2(ltxt)*.8:0):0,ow=pw2(ord),cw=pw2(clk),gap=sm?14:20,tot=(lw?lw+gap:0)+ow+gap+cw,x0=Math.round(Math.max(W/2-tot/2,46+Math.min(96,W*.24)+18)),ph=sm?26:32;
+    X.fillStyle='rgba(10,12,28,.6)';X.fillRect(x0-10,cy-ph/2,tot+20,ph);X.fillStyle='#1a1420';X.fillRect(x0-10,cy+ph/2,tot+20,2);
+    let x=x0;
+    if(hn){const HP=['.##.##.','#######','#######','.#####.','..###..','...#...'],hy=cy-3*u;
+      for(let h=0;h<hn;h++){const full=many||h<hl,hx=x+h*8*u;
+        X.fillStyle='#1a1420';HP.forEach((r,j)=>{for(let i=0;i<7;i++)if(r[i]==='#')X.fillRect(hx+(i-1)*u,hy+(j-1)*u,u*3,u*3)});
+        HP.forEach((r,j)=>{for(let i=0;i<7;i++)if(r[i]==='#'){X.fillStyle=!full?'#3a3550':j===1&&(i===1||i===2)?'#ffb0b0':'#ff4d5e';X.fillRect(hx+i*u,hy+j*u,u,u)}})}
+      if(many)pixText(ltxt,'#ff8a96',x+hw+4+pw2(ltxt)*.4,cy,psc*.8);
+      x+=lw+gap}
+    pixText(ord,scol,x+ow/2,cy,psc);x+=ow+gap;
+    if(state==='play'){if(left<=10)X.globalAlpha=.55+.45*(.5+.5*Math.sin(performance.now()/90));pixText(clk,ccol,x+cw/2,cy,psc);X.globalAlpha=1;
       if(left<=10&&left>0)pixText(String(Math.ceil(left)),left<=3?"#ff5a5a":"#ffcf4a",W/2,H*.42,Math.round((sm?5:7)*(1+.25*(1-(left%1))))) }}
   if(IO()&&meH&&meH.out&&state==='play'){const pul=.5+.5*Math.sin(performance.now()/500),g=X.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);g.addColorStop(0,'rgba(120,0,20,0)');g.addColorStop(1,'rgba(150,10,30,'+(.45+.1*pul)+')');X.fillStyle=g;X.fillRect(0,0,W,H);
     X.fillStyle='rgba(5,8,22,.55)';X.fillRect(0,H-(W<700?58:66),W,W<700?58:66);pixText('ELIMINATED','#ff5a5a',W/2,H-(W<700?40:46),W<700?2.6:3.2);
