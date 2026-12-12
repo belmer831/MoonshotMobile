@@ -1381,10 +1381,10 @@ function arcShot(p,a,sp,dmg,big){const o=p.hr*.9;shots.push({x:p.x+Math.cos(a)*o
 function arcLob(p,b,an,dur){AR.lobs.push({sx:p.x,sy:p.y+p.hr*.5,b,an,tx:b.x+Math.cos(an)*b.R,ty:b.y+Math.sin(an)*b.R,t:0,d:dur,o:p})}
 const LOB_H=90,LOB_W=20;// surface blast: a column LOB_H tall, LOB_W half-width, straight out from the surface
 function arcHaz(dt){const hum=arcAlive();
-  for(const l of AR.lobs){l.t+=dt;if(l.b){l.tx=l.b.x+Math.cos(l.an)*l.b.R;l.ty=l.b.y+Math.sin(l.an)*l.b.R}if(l.t>=l.d){l.gone=1;const ux=Math.cos(l.an),uy=Math.sin(l.an);boom(l.tx+ux*10,l.ty+uy*10,'#ff7a5a',1,'foe');
+  for(const l of AR.lobs){l.t+=dt;if(l.b){l.tx=l.b.x+Math.cos(l.an)*l.b.R;l.ty=l.b.y+Math.sin(l.an)*l.b.R}if(l.t>=l.d+.3)l.gone=1;if(l.t>=l.d&&!l.hit){l.hit=1;const ux=Math.cos(l.an),uy=Math.sin(l.an);boom(l.tx+ux*10,l.ty+uy*10,'#ff7a5a',1,'foe');
     for(let i=0;i<14;i++){const sp=120+Math.random()*260,a=l.an+(Math.random()-.5)*.35;parts.push({x:l.tx,y:l.ty,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:.45,max:.45,col:i%2?'#ffcf6b':'#ff7a5a'})}
     for(const h of hum)if(segD(h.x,h.y,l.tx,l.ty,l.tx+ux*LOB_H,l.ty+uy*LOB_H)<LOB_W+8*TS(h))ioHit(h,1.2,l.o,h.x,h.y)}}
-  AR.lobs=AR.lobs.filter(l=>!l.gone);
+  AR.lobs=AR.lobs.filter(l=>!l.gone);AR.lobN=AR.lobs.filter(l=>!l.hit).length;
   for(const c of AR.crw){c.t+=dt;if(!BODIES.includes(c.b)){c.gone=1;continue}const b=c.b,r=b.R+9;if(c.t<0)continue;if(c.t-dt<0){spark(b.x+Math.cos(c.a)*r,b.y+Math.sin(c.a)*r,'#ff7a3a',10);boom(b.x+Math.cos(c.a)*r,b.y+Math.sin(c.a)*r,'#ff7a3a',.6,'foe')}
     c.a+=c.dir*1.7*dt;const x=b.x+Math.cos(c.a)*r,y=b.y+Math.sin(c.a)*r;c.x=x;c.y=y;if(c.t>c.life)c.gone=1;
     for(const h of hum){if(Math.hypot(h.x-x,h.y-y)>15+9*TS(h)||T-(c.hit.get(h)||-9)<.6)continue;c.hit.set(h,T);ioHit(h,.8,players.find(q=>q.foe==='mb'||q.foe==='boss')||h,x,y);
@@ -1392,10 +1392,31 @@ function arcHaz(dt){const hum=arcAlive();
       const ha=Math.atan2(h.y-b.y,h.x-b.x);if(h.mode==='ground'&&h.planet===b){h.mode='fly';h.planet=null;h.x=b.x+Math.cos(ha)*(b.R+12*TS(h));h.y=b.y+Math.sin(ha)*(b.R+12*TS(h))}
       if(h.mode==='fly'){h.vx=Math.cos(ha)*IO_LAUNCH*.8+Math.cos(ha+c.dir*1.57)*120;h.vy=Math.sin(ha)*IO_LAUNCH*.8+Math.sin(ha+c.dir*1.57)*120}}}
   AR.crw=AR.crw.filter(c=>!c.gone)}
+// lob warning column, Tactics Pixel style (Brent asked for a styling pass): dark outlined frame, hazard stripes,
+// stepped fill climbing in bands, rising chevrons, a surface plate that blinks faster as impact nears; then a white-hot blast column
+function arcLobCol(l,f,t){const q=3,Hh=LOB_H,Wd=LOB_W,bands=8;X.save();X.translate(l.tx,l.ty);X.rotate(l.an);
+  if(l.t>=l.d){const e=clamp((l.t-l.d)/.3,0,1),w=Wd*(1-e*.6);X.globalAlpha=1-e;X.fillStyle='#ff7a3a';X.fillRect(0,-w-q,Hh*(1+e*.3),(w+q)*2);X.fillStyle='#ffe0a0';X.fillRect(0,-w*.6,Hh*(1+e*.3),w*1.2);X.fillStyle='#fff';X.fillRect(0,-w*.25,Hh*(1+e*.3),w*.5);X.restore();return}
+  // frame
+  X.globalAlpha=.85;X.fillStyle='#1a1420';X.fillRect(0,-Wd-q*2,Hh+q,q);X.fillRect(0,Wd+q,Hh+q,q);X.fillRect(Hh,-Wd-q*2,q,(Wd+q*2)*2);
+  X.globalAlpha=.28;X.fillStyle='#2a0812';X.fillRect(0,-Wd,Hh,Wd*2);
+  // hazard stripes, scrolling outward
+  X.save();X.beginPath();X.rect(0,-Wd,Hh,Wd*2);X.clip();X.globalAlpha=.16;X.fillStyle='#ff5a6a';const sp=q*6,o=(t*40)%(sp*2);for(let x=-Wd*2-sp*2+o;x<Hh+Wd*2;x+=sp*2){X.beginPath();X.moveTo(x,-Wd);X.lineTo(x+sp,-Wd);X.lineTo(x+sp+Wd*2,Wd);X.lineTo(x+Wd*2,Wd);X.fill()}X.restore();
+  // stepped fill
+  const nb=Math.floor(f*bands),bh=Hh/bands;for(let i=0;i<nb;i++){X.globalAlpha=i===nb-1?.75:.45;X.fillStyle=i===nb-1?'#ffb0a0':'#ff5a6a';X.fillRect(i*bh+1,-Wd+q,bh-2,Wd*2-q*2)}
+  // side rails
+  X.globalAlpha=.95;X.fillStyle='#ff5a6a';X.fillRect(0,-Wd-q,Hh,q);X.fillRect(0,Wd,Hh,q);X.fillStyle='#ffb0a0';X.fillRect(0,-Wd-q,Hh*f,q/2+.5);X.fillRect(0,Wd,Hh*f,q/2+.5);
+  // rising chevrons
+  for(let k=0;k<3;k++){const ph=((t*1.6+k/3)%1),cx=ph*(Hh-q*4)+q*2;X.globalAlpha=.6*Math.sin(ph*Math.PI);X.fillStyle='#ffe0d0';for(let j=0;j<3;j++){X.fillRect(cx-j*q,-j*q-q,q,q);X.fillRect(cx-j*q,j*q,q,q)}}
+  // surface plate: blinks faster as impact nears
+  const bl=((t*(4+14*f))|0)%2;X.globalAlpha=1;X.fillStyle='#1a1420';X.fillRect(-q*2,-Wd-q*3,q*3,(Wd+q*3)*2);X.fillStyle=bl?'#fff0e0':'#ff5a6a';X.fillRect(-q,-Wd-q*2,q,(Wd+q*2)*2);
+  X.restore()}
 function arcHazDraw(){const t=performance.now()/1000;X.save();
   for(const l of AR.lobs||[]){const f=clamp(l.t/l.d,0,1),x=l.sx+(l.tx-l.sx)*f,y=l.sy+(l.ty-l.sy)*f,h=Math.sin(Math.PI*f);
-    X.save();X.translate(l.tx,l.ty);X.rotate(l.an);X.globalAlpha=.2+.2*Math.sin(t*20);X.fillStyle='#ff3a5a';X.fillRect(0,-LOB_W,LOB_H,LOB_W*2);X.globalAlpha=.55;X.fillStyle='#ff8a9a';X.fillRect(0,-LOB_W,LOB_H*f,LOB_W*2);X.globalAlpha=.9;X.strokeStyle='#ff5a6a';X.lineWidth=2;X.strokeRect(0,-LOB_W,LOB_H,LOB_W*2);X.fillStyle='#ff5a6a';X.fillRect(-3,-LOB_W-4,6,LOB_W*2+8);X.restore();
-    X.globalAlpha=.35;X.fillStyle='#000';circle(x,y,5);X.fill();X.globalAlpha=1;const s=5+7*h;X.fillStyle='#1a1420';circle(x,y-h*60,s+2);X.fill();X.fillStyle='#ff9a5a';circle(x,y-h*60,s);X.fill();X.fillStyle='#ffe0a0';circle(x-s*.3,y-h*60-s*.3,s*.35);X.fill()}
+    arcLobCol(l,f,t);if(l.t>=l.d)continue;
+    // shell: pixel shell with a dark outline, shadow on the ground track, short smoke trail
+    X.globalAlpha=.35;X.fillStyle='#000';X.fillRect(Math.round(x)-4,Math.round(y)-2,8,4);X.globalAlpha=1;const s=Math.round(4+5*h),sy=Math.round(y-h*60),sx=Math.round(x);
+    for(let k=1;k<4;k++){const fk=clamp(f-k*.04,0,1),hk=Math.sin(Math.PI*fk);X.globalAlpha=.25*(4-k)/3;X.fillStyle='#c8c0d0';X.fillRect(Math.round(l.sx+(l.tx-l.sx)*fk)-2,Math.round(l.sy+(l.ty-l.sy)*fk-hk*60)-2,4,4)}X.globalAlpha=1;
+    X.fillStyle='#1a1420';X.fillRect(sx-s-2,sy-s-2,s*2+4,s*2+4);X.fillStyle='#c0503a';X.fillRect(sx-s,sy-s,s*2,s*2);X.fillStyle='#ff9a5a';X.fillRect(sx-s,sy-s,s*2-2,s*2-2);X.fillStyle='#ffe0a0';X.fillRect(sx-s+2,sy-s+2,Math.max(2,s*.7),Math.max(2,s*.7))}
   for(const c of AR.crw||[]){if(c.t<0){const f=clamp(1+c.t/.8,0,1),b=c.b,r=b.R+9,ex=b.x+Math.cos(c.a)*r,ey=b.y+Math.sin(c.a)*r;X.globalAlpha=.4;X.strokeStyle='#ff7a3a';X.setLineDash([4,6]);X.lineWidth=2;X.beginPath();X.moveTo(c.sx,c.sy);X.lineTo(ex,ey);X.stroke();X.setLineDash([]);X.globalAlpha=1;X.fillStyle='#ffb070';circle(c.sx+(ex-c.sx)*f,c.sy+(ey-c.sy)*f,5);X.fill();continue}
     if(c.x==null)continue;const b=c.b,r=b.R+9;X.globalAlpha=.5;X.strokeStyle='#ff7a3a';X.lineWidth=4;X.beginPath();X.arc(b.x,b.y,r,c.dir>0?c.a-.5:c.a,c.dir>0?c.a:c.a+.5);X.stroke();
     X.globalAlpha=.35+.2*Math.sin(t*30);X.fillStyle='#ff5a2a';circle(c.x,c.y,15);X.fill();X.globalAlpha=1;X.fillStyle='#1a1420';circle(c.x,c.y,8);X.fill();X.fillStyle='#ffb050';circle(c.x,c.y,6);X.fill();X.fillStyle='#fff3c0';circle(c.x,c.y,2.5+Math.sin(t*40));X.fill();
@@ -1497,7 +1518,7 @@ function arcBoss(p,dt,tg,aT,v){const ai=p.ai,hy=AR.sy-v.hh*(W<H?.55:.42);p.rot=M
   // enraged overlay: aimed triple shot every ~1 s on top of whatever pattern is running
   if(st===3&&tg&&(!mb||top3===3)){ai.ovl-=dt;if(ai.ovl<=0){ai.ovl=1;for(const o of[-.12,0,.12])arcBShot(p,aT+o,170*sp,1);beep(500,300,.08,'square',.03)}}
   // Brent: the dangerous moves (lobs, crawlers) run alone; no bullet patterns until they are over
-  if(!ai.cur){if(AR.lobs.length||AR.crw.some(c=>c.o===p))return;ai.wait-=dt;if(ai.wait>0)return;const L=PP[st];let k=L[ai.i++%L.length];if(k==='tur'&&!BODIES.some(b=>!players.some(q=>q.b===b&&q.mode!=='dead')&&b.y>AR.sy-v.hh&&b.y<AR.sy+v.hh))k='fan';ai.cur={k,e:0,n:0,a0:Math.random()*6.28,dir:Math.random()<.5?1:-1};}
+  if(!ai.cur){if(AR.lobs.some(l=>!l.hit)||AR.crw.some(c=>c.o===p))return;ai.wait-=dt;if(ai.wait>0)return;const L=PP[st];let k=L[ai.i++%L.length];if(k==='tur'&&!BODIES.some(b=>!players.some(q=>q.b===b&&q.mode!=='dead')&&b.y>AR.sy-v.hh&&b.y<AR.sy+v.hh))k='fan';ai.cur={k,e:0,n:0,a0:Math.random()*6.28,dir:Math.random()<.5?1:-1};}
   const c=ai.cur;if(c.e===0&&(c.k==='lob'||c.k==='crawl'))c.e=-1.4;// let the screen clear first so the move stands alone
   c.e+=dt;if(c.e<0)return;let done=false;
   if(c.k==='ring'){// rotating rings, each with a 4-bullet safe gap that points somewhere new
