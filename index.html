@@ -806,6 +806,7 @@ function tdSuck(p){let n=0;for(const s of scrap)if(s.tdC===p){s.tdC=null;s.suck=
 function upScrap(dt){let nat=scrap.filter(s=>!s.drop).length;while(scrap.length<scrapN()){scrap.push(natScrap())}
   for(let i=scrap.length-1;i>=0;i--){const s=scrap[i];const held=tdScrap(s,dt);if(!held){const damp=Math.exp(-.8*dt);s.vx*=damp;s.vy*=damp;s.x+=s.vx*dt;s.y+=s.vy*dt}
     if(!held)for(const b of BODIES){const dx=s.x-b.x,dy=s.y-b.y,dd=Math.hypot(dx,dy),rr=b.R+5;if(dd<rr){const nx=dx/dd,ny=dy/dd;s.x=b.x+nx*rr;s.y=b.y+ny*rr;const vn=(b.vx-s.vx)*nx+(b.vy-s.vy)*ny;if(vn>0){s.vx+=nx*vn*1.3;s.vy+=ny*vn*1.3;s.spin+=(Math.random()-.5)*3}}}s.rot+=s.spin*dt;s.age+=dt;
+    if(ARC()){const mx=AR_W/2-10;if(s.x>mx){s.x=mx;if(s.vx>0)s.vx*=-.5}if(s.x<-mx){s.x=-mx;if(s.vx<0)s.vx*=-.5}}// scrap stays in the channel (Brent)
     const d=Math.hypot(s.x,s.y);let gone=d<SUN.R+4||d>ARENA+60;
     if(!held)for(const p of players){if(p.mode==='dead'||p.foe)continue;const mx=p.x-s.x,my=p.y-s.y,md=Math.hypot(mx,my),vac=p.thr&&has(p,'vac'),mm=has(p,'tractor')?rv(p,'tractor',2.4):has(p,'mag')?rv(p,'mag',1.6):1,MG=75*TS(p)*(vac?Math.max(2*rm(p,'vac'),mm*1.25):mm);if(md<MG&&md>1){const a=((1-md/MG)*1100+250)*(has(p,'tractor')?rv(p,'tractor',1.5):1)*(vac?1.6:1);s.vx+=mx/md*a*dt;s.vy+=my/md*a*dt;break}}
     if(!gone)for(const p of players){if(p.mode==='dead'||p.foe)continue;if(Math.hypot(p.x-s.x,p.y-s.y)<14*TS(p)+7){const L=lvl(p);p.scrap+=s.v;p.pts+=s.v;gone=true;if(RP.on&&s.t)RP.e('pick',p,null,s.v);if(has(p,'scav'))p.hp=Math.min(maxHP(p),p.hp+.1*rm(p,'scav')*s.v);p.combo=T-(p.comboT||-9)<.8?Math.min(14,(p.combo||0)+1):0;p.comboT=T;p.xpFlash=1;
@@ -1240,13 +1241,14 @@ function arcGuestBegin(){AR.sun=AR.sun||{GM:SUN.GM,R:SUN.R};SUN.GM=0;SUN.R=-999;
 function arcExit(){if(ARC()){mode=AR.prevMode||'surv';slots=(AR.prevSlots||[]).filter(s=>s.type!=='net'||NET.conns.some(c=>c.peer===s.idx))}if(AR.sun)Object.assign(SUN,AR.sun);AR.sun=null;BODIES.length=0;BODIES.push(...AR_B0);ARENA=575;ZONE=1000;AR.gate=null;players=[];shots=[];scrap=[];placeBodies(T)}
 // view: portrait shows ~80% of the room width (so the camera can peek), landscape shows the whole width with void at the sides
 // portrait keeps ~420 units across; landscape zooms out a little (520 tall) so you see more ahead. Room width is set per room from the view (15% wider than the screen, so the camera can peek)
-function arcView(){const tz=Math.min(W,H)/2/(W<H?210:260);return{tz,hw:W/2/tz,hh:H/2/tz}}
+function arcView(){const tz=Math.min(W,H)/2/(W<H?186:230);// ~13% closer (Brent)
+  return{tz,hw:W/2/tz,hh:H/2/tz}}
 const arcV=()=>({hh:AR.hh||arcView().hh});
 // camera: peeks sideways with you; if this screen is shorter than the shared play window (online, different phones) it also follows you up and down inside it
 function arcCam(){const v=arcView(),me=follow,mx=Math.max(0,AR_W/2+24-v.hw),al=me&&me.mode!=='dead',x=al?clamp(me.x*1.15,-mx,mx):cam.x,dy=Math.max(0,(AR.hh||v.hh)-v.hh);return[x,al&&dy>0?clamp(me.y,AR.sy-dy,AR.sy+dy):AR.sy,v.tz]}
 const arcClamp=(x,y,m)=>{const v=arcV(),mx=AR_W/2-(m||40);return[clamp(x,-mx,mx),clamp(y,AR.sy-v.hh+(m||40),AR.sy+v.hh-(m||40))]};
 function arcRoom(n){AR.n=n;AR.sq=[];AR.ph='scroll';AR.wt=0;shots=[];scrap=[];ARENA=1e5;ZONE=1e5;BODIES.length=0;const boss=n%5===0;AR.len=1e5;
-  const v=arcView();AR.hh=v.hh;AR.sy=-v.hh;AR_W=clamp(Math.round(v.hw*2*(W<H?1.15:.7)),480,1200);// portrait: a bit wider than the screen (camera peeks); landscape: a channel ~70% of the screen with rails and dark sides (Brent)
+  const v=arcView();AR.hh=v.hh;AR.sy=-v.hh;AR_W=clamp(Math.round(v.hw*2*(W<H?1.15:.7)),400,1200);// portrait: a bit wider than the screen (camera peeks); landscape: a channel ~70% of the screen with rails and dark sides (Brent)
   // rooms run on keystones (Brent): endless scroll, filler waves on a timer, keystone units one at a time; after the last one, a warning, cover planets, the boss
   AR.kt=boss?2:n<=2?3:4;AR.kd=0;AR.kOn=false;AR.kNext=null;AR.ks=arcKeyPlan(n,AR.kt);AR.ft=1.5;AR.npy=-380;AR.side=Math.random()<.5?-1:1;AR.stopAt=null;arcPlanets(v);
   arcDecoGen(n);
@@ -1256,7 +1258,8 @@ function arcRoom(n){AR.n=n;AR.sq=[];AR.ph='scroll';AR.wt=0;shots=[];scrap=[];ARE
 const AR_CARD=2.7;function arcCard(n){AR.card={t0:performance.now(),n}}
 // keystone plan: no two in a row the same; turret nests from room 2, aces from room 3
 function arcKeyPlan(n,k){const pool=['hvy','lncP','gunP'];if(n>=2)pool.push('turN');if(n>=3)pool.push('ace');const out=[];let last='';
-  for(let i=0;i<k;i++){const c=pool.filter(x=>x!==last);last=c[Math.random()*c.length|0];out.push(last)}if(n===1)out[0]='gunP';return out}
+  if(n===1)return['gunP','lncP','hvy'];// Brent's room 1: squad, lancers, heavy, then the Frigate
+  let bag=[];for(let i=0;i<k;i++){if(!bag.length)bag=pool.filter(x=>x!==last).sort(()=>Math.random()-.5);last=bag.pop();out.push(last)}return out}
 // filler waves between keystones
 const AR_BREATH=3,AR_FLEET=11;
 // fleets between keystones: mostly drone formations flying down at you, the odd gunship/mines/turret later on
@@ -1308,10 +1311,11 @@ function arcSqFoe(p,dt,tg0,aT,v){const s=p.sq,ai=p.ai,tg=s.tg||tg0,m=s.mem,k=m.i
     if(ai.st==='rec'){p.vx*=1-Math.min(1,4*dt);p.vy*=1-Math.min(1,4*dt);ai.t-=dt;if(ai.t<=0){ai.st='pos';ai.goT=null;ai.done=true}return true}
     return false}
   if(p.foe==='gun'){let tx,ty;const t=s.t,hw=AR_W/2;
-    if(s.mode==='line'){const sp=Math.min(110,(AR_W-160)/Math.max(1,n));tx=Math.sin(t*.55)*Math.max(0,hw-80-sp*(n-1)/2)+(k-(n-1)/2)*sp;ty=AR.sy-v.hh*.5+Math.sin(t*1.3+k)*14}
-    else if(s.mode==='pincer'){const side=k%2?1:-1,row=k>>1;tx=side*(hw-70)+side*Math.sin(t*.8)*-40;ty=AR.sy-v.hh*(.55-.22*row)+Math.sin(t*1.1+k)*50}
-    else{const a=t*1.05+k*6.2832/n,cx=clamp(tg.x*.5,-hw+180,hw-180),cy=AR.sy-v.hh*.42;tx=cx+Math.cos(a)*120;ty=cy+Math.sin(a)*80}
-    [tx,ty]=arcClamp(tx,ty,45);p.vx+=((tx-p.x)*2.6-p.vx)*Math.min(1,3*dt);p.vy+=((ty-p.y)*2.6-p.vy)*Math.min(1,3*dt);p.rot+=clamp(wrap(aT-p.rot),-3*dt,3*dt);return true}
+    // Brent: squads moved too fast and drifted to the rim; slower sweeps, kept to the inner ~60% of the channel
+    if(s.mode==='line'){const sp=Math.min(80,(AR_W*.6)/Math.max(1,n));tx=Math.sin(t*.35)*Math.max(0,hw*.35-sp*(n-1)/2)+(k-(n-1)/2)*sp;ty=AR.sy-v.hh*.5+Math.sin(t*.9+k)*10}
+    else if(s.mode==='pincer'){const side=k%2?1:-1,row=k>>1;tx=side*hw*.42+side*Math.sin(t*.5)*-25;ty=AR.sy-v.hh*(.55-.2*row)+Math.sin(t*.7+k)*35}
+    else{const a=t*.6+k*6.2832/n,cx=clamp(tg.x*.4,-hw*.3,hw*.3),cy=AR.sy-v.hh*.42;tx=cx+Math.cos(a)*95;ty=cy+Math.sin(a)*65}
+    [tx,ty]=arcClamp(tx,ty,70);const ax=clamp((tx-p.x)*1.4,-110,110),ay=clamp((ty-p.y)*1.4,-110,110);p.vx+=(ax-p.vx)*Math.min(1,2*dt);p.vy+=(ay-p.vy)*Math.min(1,2*dt);p.rot+=clamp(wrap(aT-p.rot),-3*dt,3*dt);return true}
   return false}
 function arcFinal(n){return n%5===0?[{k:'boss'}]:[{k:'mb'},...(n>=7?[{k:'hvy'}]:[]),...arcSpec('V',n)]}
 // warning before the boss: cover planets come in from above while the screen scrolls them down into the lower half, then the fight starts
@@ -1393,12 +1397,18 @@ function arcFoe(p,dt){if(p.mode==='dead'||p.frzU>T)return;
     const[tx,ty]=arcClamp(ai.ox,AR.sy+ai.oy,60),ex=tx-p.x,ey=ty-p.y,ed=Math.hypot(ex,ey)||1,sp=Math.min(ed*1,p.y<AR.sy-v.hh?140:50),k=Math.min(1,1.5*dt);p.vx+=(ex/ed*sp-p.vx)*k;p.vy+=(ey/ed*sp-p.vy)*k;p.rot=Math.PI/2;
     if(ai.chg){ai.chg-=dt;const[cx,cy]=arcClamp(p.x,AR.sy-v.hh*.05,60);p.vy+=((cy-p.y)*1.5-p.vy)*Math.min(1,2*dt);if(ai.chg<=0)ai.chg=0}
     const myTurn=!p.sq||p.sq.turn===p.sq.mem.indexOf(p);
-    if(tg&&p.cd<=0&&p.y>AR.sy-v.hh+20&&myTurn){const seq=['fan','sweep','mines','broad','flak','fan','sweep','broad'],pat=seq[(p.pat++ +(p.po||0))%seq.length];p.cd=Math.max(1.7,2.5-.04*AR.n);if(p.sq){p.sq.turn=(p.sq.turn+1)%p.sq.mem.length;for(const q of p.sq.mem)if(q!==p)q.cd=Math.max(q.cd,.9)}
+    if(tg&&p.cd<=0&&p.y>AR.sy-v.hh+20&&myTurn){const seq=['fan','beam','sweep','mines','flak','beam','broad'],pat=seq[(p.pat++ +(p.po||0))%seq.length];p.cd=Math.max(1.7,2.5-.04*AR.n);if(p.sq){p.sq.turn=(p.sq.turn+1)%p.sq.mem.length;for(const q of p.sq.mem)if(q!==p)q.cd=Math.max(q.cd,.9)}
       if(pat==='fan'){for(let i=-2;i<=2;i++)arcShot(p,aT+i*.2,arcBS()*.95,arcDmg(),1);beep(380,180,.2,'square',.05)}
       else if(pat==='sweep'){p.sw=9;p.swt=0;p.swd=Math.random()<.5?1:-1}
       else if(pat==='mines'){for(const o of[-1,0,1]){const q=arcFoe0('mine',p.x+o*30,p.y+20);q.ai.ph=Math.random()*6;q.vy=60;q.vx=o*70;q.sv=1;q.val=20}beep(220,110,.25,'triangle',.05)}
       else if(pat==='broad'){ai.chg=2.2;p.bs=3;p.bst=.5;p.cd+=1}
+      else if(pat==='beam'){p.bm={t:0,a:aT,ph:0,L:900};p.cd+=1.8;beep(900,1400,.9,'sine',.05)}
       else if(pat==='flak'){for(const o of[-.35,0,.35]){arcShot(p,aT+o,arcBS()*.8,arcDmg(),1);shots[shots.length-1].flk=.75+Math.random()*.3}beep(300,150,.25,'square',.05)}}
+    // charged laser (Brent wanted a clearly different secondary): 0.9 s red aim line that tracks you, then a 0.8 s beam that turns slowly; planets block it
+    if(p.bm){const b=p.bm;b.t+=dt;p.vx*=.9;p.vy*=.9;b.a+=clamp(wrap(aT-b.a),-(b.t<.9?1.3:.32)*dt,(b.t<.9?1.3:.32)*dt);const ux=Math.cos(b.a),uy=Math.sin(b.a);let L=900;
+      for(const q of BODIES){const ox=q.x-p.x,oy=q.y-p.y,tc=ox*ux+oy*uy;if(tc<0)continue;const dd=Math.hypot(ox-ux*tc,oy-uy*tc);if(dd<q.R)L=Math.min(L,tc-Math.sqrt(q.R*q.R-dd*dd))}b.L=L;
+      if(b.t>=.9){if(!b.ph){b.ph=1;beep(120,80,.8,'sawtooth',.07);flash=Math.max(flash,.12)}const hl=b.hit||(b.hit=[]);for(const h of arcAlive())if(!hl.includes(h)&&segD(h.x,h.y,p.x,p.y,p.x+ux*L,p.y+uy*L)<10+11*TS(h)){hl.push(h);ioHit(h,1.6*arcDmg()/.6,p,h.x,h.y)}}
+      if(b.t>1.7)p.bm=null}
     if(p.bs>0){p.bst-=dt;if(p.bst<=0){p.bst=.35;p.bs--;for(const sd of[0,Math.PI])for(let j=-2;j<=2;j++)arcBShot(p,sd,150,0,p.x,p.y+j*10);beep(500,250,.08,'square',.03)}}
     if(p.sw>0){p.swt-=dt;if(p.swt<=0){p.swt=.12;const i=9-p.sw;p.sw--;arcShot(p,Math.PI/2+p.swd*(i-4)*.17,arcBS()*.85);beep(800,500,.04,'square',.015)}}}
   else if(p.foe==='tur'){if(!BODIES.includes(p.b)){arcKill(p,null);return}arcTurPos(p);const rel=clamp(wrap(aT-p.a),-1.25,1.25);p.aim=p.a+rel;
@@ -1520,12 +1530,12 @@ function arcOverShow(st){state='results';const nb=st.score>AR.best;AR.best=Math.
 
 // ---- arcade online co-op: host adds room, scroll and enemy identities to each snapshot; guests rebuild planets and enemies from them ----
 function arcNetOut(m){m.ar={n:AR.n,ph:AR.ph,kd:AR.kd,kt:AR.kt,io:AR.intro?1:0,sy:R1(AR.sy),hh:R1(AR.hh||0),len:AR.len,w:AR_W,sc:AR.score,ki:AR.kills,go:AR.gate&&AR.gate.open?1:0,gy:AR.gate?R1(AR.gate.y):0,b:BODIES.map(b=>[AR_PL.indexOf(b),R1(b.fx),R1(b.fy)])};
-  m.FK=players.map(p=>p.foe?[p.nid||(p.nid=++NET.sid),p.foe,p.hr||0,R3(p.mhp||0),p.foe==='ace'?COLS.indexOf(p.col):0,p.b?BODIES.indexOf(p.b):-1,p.tel?1:0,p.tg==null?null:p.tg]:0)}
+  m.FK=players.map(p=>p.foe?[p.nid||(p.nid=++NET.sid),p.foe,p.hr||0,R3(p.mhp||0),p.foe==='ace'?COLS.indexOf(p.col):0,p.b?BODIES.indexOf(p.b):-1,p.tel?1:0,p.tg==null?null:p.tg,p.bm?[R3(p.bm.a),p.bm.ph,R1(p.bm.L)]:0]:0)}
 function arcNetIn(d){const a=d.ar,sig=a.b.map(x=>x.join(',')).join(';');if(a.n!==AR.n){if(AR.n)AR.inT=performance.now(),flash=.3;arcCard(a.n);NET.fmap=new Map();AR.bsig=null}
   if(sig!==AR.bsig){AR.bsig=sig;BODIES.length=0;for(const[i,x,y]of a.b){const b=AR_PL[i];if(!b)continue;b.fx=x;b.fy=y;BODIES.push(b)}placeBodies(T)}AR.kd=a.kd||0;AR.kt=a.kt||0;
   const nn=a.n!==AR.n;AR.n=a.n;AR.ph=a.ph;AR.intro=!!a.io;AR.sy=a.sy;AR.hh=a.hh;AR.len=a.len;AR_W=a.w;if(nn)arcDecoGen(a.n);AR.score=a.sc;AR.kills=a.ki;AR.gate={y:a.gy,open:!!a.go};ARENA=ZONE=1e5;
   if(!d.FK)return;const hn=Math.max(0,d.FK.findIndex(f=>f)),k=hn===0&&!d.FK[0]?d.FK.length:hn,hum=players.filter(p=>!p.foe).slice(0,k),om=NET.fmap||new Map(),nm=new Map(),fo=[];
-  for(let i=k;i<d.FK.length;i++){const f=d.FK[i];if(!f)continue;let p=om.get(f[0]);if(!p)p=arcStub(f);p.tel=f[6];p.tg=f[7];nm.set(f[0],p);fo.push(p)}NET.fmap=nm;players=hum.concat(fo)}
+  for(let i=k;i<d.FK.length;i++){const f=d.FK[i];if(!f)continue;let p=om.get(f[0]);if(!p)p=arcStub(f);p.tel=f[6];p.tg=f[7];p.bm=f[8]?{a:f[8][0],ph:f[8][1],L:f[8][2]}:null;nm.set(f[0],p);fo.push(p)}NET.fmap=nm;players=hum.concat(fo)}
 function arcStub(f){const[id,k,hr,mhp,c,bi]=f,ace=k==='ace';const p={nid:id,foe:k,i:id,ctrl:{type:'bot',idx:-1},col:ace?COLS[c]:AR_FOE,name:ace?NAMES[c]+' Ace':'Enemy',mode:'fly',x:-1e4,y:-1e4,vx:0,vy:0,rot:Math.PI/2,aim:0,ang:0,planet:null,hp:mhp||1,
   up:{sh:0,fp:0,mv:0},base:{sh:0,fp:0,mv:0},perks:{},scrap:0,kills:0,pts:0,lives:1,out:false,inv:0,lastHit:-9,prev:{},inp:{},ai:{},score:0,place:0,tgt:null,bf:1};if(!ace){p.mhp=mhp;p.hr=hr}if(bi>=0)p.b=BODIES[bi];return p}
 // ---- arcade drawing: enemy sprites (Tactics Pixel style, own crimson ramp), gate, bullets, HUD ----
@@ -1549,6 +1559,8 @@ const ARS={};function arcSpr(k){if(ARS[k])return ARS[k];const P={o:'#1a1420',h:'
   const W=Math.max(...rows.map(r=>r.length));return ARS[k]=PX.toCanvas(PX.grid(rows,P,W))}
 const AR_K={mb:3,dart:2.5,lnc:2.4,hvy:3.1,gun:2.8,mine:2.2,tur:2.4,boss:3.2};
 function drawFoe(p){const c=arcSpr(p.foe),k=AR_K[p.foe]*VK,t=performance.now()/1000;
+  if(p.bm){const b=p.bm,ux=Math.cos(b.a),uy=Math.sin(b.a),L=b.L||900;X.save();if(!b.ph){X.globalAlpha=.5+.4*Math.sin(t*30);X.strokeStyle='#ff4a6a';X.lineWidth=2;X.setLineDash([6,5]);X.beginPath();X.moveTo(p.x,p.y);X.lineTo(p.x+ux*L,p.y+uy*L);X.stroke();X.setLineDash([]);X.globalAlpha=.6;X.fillStyle='#ff9ab0';circle(p.x+ux*20,p.y+uy*20,4+3*Math.sin(t*20));X.fill()}
+    else{const w=12+3*Math.sin(t*40);X.lineCap='round';X.globalAlpha=.35;X.strokeStyle='#ff3a5a';X.lineWidth=w*2.2;X.beginPath();X.moveTo(p.x,p.y);X.lineTo(p.x+ux*L,p.y+uy*L);X.stroke();X.globalAlpha=.9;X.strokeStyle='#ff6a80';X.lineWidth=w;X.stroke();X.strokeStyle='#ffffff';X.lineWidth=w*.35;X.stroke();X.globalAlpha=.8;X.fillStyle='#fff';circle(p.x+ux*L,p.y+uy*L,w*.8);X.fill()}X.restore()}
   if((p.foe==='boss'||p.foe==='mb')&&p.tg!=null){// curtain warning: red bands everywhere except the safe lane
     const hw=AR_W/2,y0=p.y+30,y1=AR.sy+arcV().hh,lane=(p.hp/p.mhp>.33?85:70)/2;X.save();X.globalAlpha=.12+.1*Math.sin(t*25);X.fillStyle='#ff3a5a';X.fillRect(-hw,y0,p.tg-lane+hw,y1-y0);X.fillRect(p.tg+lane,y0,hw-p.tg-lane,y1-y0);
     X.globalAlpha=.7;X.fillStyle='#7dffb0';for(let y=y0;y<y1;y+=24){X.fillRect(p.tg-lane,y,3,12);X.fillRect(p.tg+lane-3,y,3,12)}X.restore()}
@@ -1648,6 +1660,9 @@ function drawBody(b){X.save();circle(b.x,b.y,b.R+4);X.fillStyle=b.atm+'1a';X.fil
 function drawSun(){const pu=1+Math.sin(performance.now()/300)*.03;
   const g=X.createRadialGradient(0,0,SUN.R*.6,0,0,SUN.R*4);g.addColorStop(0,'rgba(255,190,80,.55)');g.addColorStop(.4,'rgba(255,120,40,.12)');g.addColorStop(1,'rgba(255,90,20,0)');X.fillStyle=g;circle(0,0,SUN.R*4);X.fill();
   const c=PX.sun();X.save();X.scale(pu,pu);PX.blit(c,c.pw/2,c.ph/2,SUN.R/((c.pw/2-10)*PX.U));X.restore()}
+// hit feedback (Brent): any tank that loses shield flashes with a red ring and sparks; your own also kicks the camera and reddens the screen edge
+function hitFx(p){const now=performance.now();if(p._lhp!=null&&p.hp<p._lhp-.01&&p.mode!=='dead'){p._hfx=now;for(let i=0;i<8;i++){const a=Math.random()*6.28,v=60+Math.random()*90;parts.push({x:p.x,y:p.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.35,max:.35,col:i%2?'#ff4a5a':'#ffd0d0',r:1.6})}if(p===follow){cam.x+=(Math.random()-.5)*12;cam.y+=(Math.random()-.5)*12}}p._lhp=p.hp;
+  const e=(now-(p._hfx||-1e4))/1000;if(e<.3){const k=TS(p),a=1-e/.3;X.save();X.globalAlpha=.55*a;X.fillStyle='#ff2a3a';circle(p.x,p.y,15*k);X.fill();X.globalAlpha=a;X.strokeStyle='#ff6070';X.lineWidth=2.5;circle(p.x,p.y,(14+e*70)*k);X.stroke();X.restore()}}
 function drawTank(p){X.save();X.translate(p.x,p.y);X.rotate(p.rot+Math.PI/2);{const k=TS(p);X.scale(k,k)}if(p._rk>0){const r=p._rk*p._rk*2.6;X.translate(-Math.sin(p.aim||0)*r,Math.cos(p.aim||0)*r);p._rk=Math.max(0,p._rk-.09)}
   if(p.inv>0&&(performance.now()/90|0)%2)X.globalAlpha=.45;
   if(p.mode==='pilot'){X.fillStyle='#eef3ff';circle(0,0,5.5);X.fill();X.fillStyle=p.col;X.fillRect(-3.5,-3,7,3.2);X.fillStyle='#b9c3dd';X.fillRect(-3,4.5,6,4);X.restore();return}
@@ -1681,7 +1696,7 @@ function render(){X.setTransform(DPR,0,0,DPR,0,0);X.fillStyle='#050816';X.fillRe
   if(!ARC())drawSun();for(const b of BODIES)drawBody(b);if(ARC())arcDraw();if(IO()&&!ARC()&&state==='play'&&mtime()>=RING_T){const pul=.5+.5*Math.sin(performance.now()/200);if(ZONE<ARENA-5){X.fillStyle='rgba(255,50,40,'+(.07+.04*pul)+')';X.beginPath();X.arc(0,0,ARENA,0,Math.PI*2);X.moveTo(ZONE-50,0);X.arc(0,0,ZONE-50,0,Math.PI*2);X.fill('evenodd')}X.strokeStyle='rgba(255,90,90,'+(.35+.35*pul)+')';X.lineWidth=2.5;X.setLineDash([10,8]);X.lineDashOffset=performance.now()/40;circle(0,0,ZONE-50);X.stroke();X.setLineDash([]);X.lineDashOffset=0}
   if(state!=='lobby'){if(IO()){drawScrap();drawComet();drawIce()}
     for(const s of shots){if(s.fb){arcBul(s);continue}const c=s.owner.col;X.strokeStyle=c+'77';X.lineWidth=s.chn?2:3;X.beginPath();for(let i=0;i<s.tr.length;i+=2)i?X.lineTo(s.tr[i],s.tr[i+1]):X.moveTo(s.tr[i],s.tr[i+1]);X.lineTo(s.x,s.y);X.stroke();if(s.cap){X.globalAlpha=.45;X.fillStyle='#ffe14a';circle(s.x,s.y,6*VK);X.fill();X.globalAlpha=1}if(s.ph){X.globalAlpha=.5;X.fillStyle='#c99bff';circle(s.x,s.y,(5+3*s.ph)*VK);X.fill();X.globalAlpha=1}if(s.lb){const g=Math.min(1,s.age/1.5);X.globalAlpha=.25+.5*g;X.fillStyle=g>=1?'#ffffff':'#bfe8ff';circle(s.x,s.y,(2+5*g)*VK);X.fill();X.globalAlpha=1}X.save();X.translate(s.x,s.y);X.rotate(Math.atan2(s.vy,s.vx));if(s.chn){X.fillStyle='#1a1420';circle(0,0,3.4*VK);X.fill();X.fillStyle=c;circle(0,0,2.4*VK);X.fill();X.fillStyle='#fff';circle(-.5*VK,-.5*VK,1*VK);X.fill()}else{const sc=PX.shot(c,s.heavy||s.cap);PX.blit(sc,sc.pw-3,sc.ph/2,VK*1.6)}X.restore()}
-    for(const p of players)if(p.mode!=='dead'){if(guide&&(p.mode==='ground'||p.mode==='fly')&&p.ctrl.type!=='bot')drawGuide(p);p.foe&&p.foe!=='ace'?drawFoe(p):drawTank(p)}
+    for(const p of players)if(p.mode!=='dead'){if(guide&&(p.mode==='ground'||p.mode==='fly')&&p.ctrl.type!=='bot')drawGuide(p);p.foe&&p.foe!=='ace'?drawFoe(p):(drawTank(p),hitFx(p))}
     drawManAim();drawRail();
     for(const p of players)if(IO()&&p.tgt&&p.mode!=='dead'&&p.ctrl.type!=='bot'&&p.tgt.mode!=='dead'){const t=p.tgt,tm=performance.now()/1000,r=(18+1*Math.sin(tm*3))*TS(t),L=7*TS(t);
       const ta=p.rot+p.aim,tx=p.x+Math.cos(ta)*19*TS(p),ty=p.y+Math.sin(ta)*19*TS(p),dd=Math.hypot(t.x-tx,t.y-ty);
@@ -1767,6 +1782,7 @@ function hud(){const sm=W<700,pw=sm?66:90,gap=(W-pw*4)/5,ml=players.some(p=>p.ct
   if(IO()&&!ARC()&&meH&&meH.out&&state==='play'){const pul=.5+.5*Math.sin(performance.now()/500),g=X.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);g.addColorStop(0,'rgba(120,0,20,0)');g.addColorStop(1,'rgba(150,10,30,'+(.45+.1*pul)+')');X.fillStyle=g;X.fillRect(0,0,W,H);
     X.fillStyle='rgba(5,8,22,.55)';X.fillRect(0,H-(W<700?58:66),W,W<700?58:66);pixText('ELIMINATED','#ff5a5a',W/2,H-(W<700?40:46),W<700?2.6:3.2);
     X.font='700 13px "Chakra Petch",sans-serif';X.textAlign='center';X.fillStyle='#e9eefc';X.fillText('You placed #'+meH.place+(cam.spec?'  ·  spectating '+cam.spec.name+'  ·  swipe to switch':''),W/2,H-(W<700?14:16))}
+  if(follow&&state==='play'){const e=(performance.now()-(follow._hfx||-1e4))/1000;if(e<.45){const a=(1-e/.45)*.5,g=X.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);g.addColorStop(0,'rgba(255,30,50,0)');g.addColorStop(1,'rgba(255,30,50,'+a+')');X.fillStyle=g;X.fillRect(0,0,W,H)}}
   if(banner&&state==='play'){const e=performance.now()/1000-banner.t;if(e>banner.dur)banner=null;else{const a=Math.min(1,e*6,(banner.dur-e)*3),sc=(W<700?3:4)+(e<.15?(.15-e)*20:0);X.globalAlpha=a;pixText(banner.txt,banner.col,W/2,H*.22,Math.round(sc));if(banner.sub){X.font='700 13px "Chakra Petch",sans-serif';X.textAlign='center';X.fillStyle='#e9eefc';X.fillText(banner.sub,W/2,H*.22+(W<700?30:38))}X.globalAlpha=1}}
   if(IO()&&!(meH&&meH.out)){const me=follow||players.find(p=>p.ctrl.type!=='bot');if(me){const li=lvlInfo(me.scrap),f=li.max?1:li.cur/li.need,bx=46,by=21,bw=Math.min(96,W*.24);
     me.xpFlash=Math.max(0,(me.xpFlash||0)-.05);X.fillStyle='#1a1420';X.fillRect(bx-2,by-2,bw+4,10);X.fillStyle='#141a33';X.fillRect(bx,by,bw,6);
