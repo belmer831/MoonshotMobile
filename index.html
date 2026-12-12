@@ -1258,7 +1258,9 @@ const AR_CARD=2.7;function arcCard(n){AR.card={t0:performance.now(),n}}
 function arcKeyPlan(n,k){const pool=['hvy','lncP','gunP'];if(n>=2)pool.push('turN');if(n>=3)pool.push('ace');const out=[];let last='';
   for(let i=0;i<k;i++){const c=pool.filter(x=>x!==last);last=c[Math.random()*c.length|0];out.push(last)}if(n===1)out[0]='gunP';return out}
 // filler waves between keystones
-function arcFill(n){const o=['V','V','line','pin','gun'];if(n>=2)o.push('mine','tur');if(n>=3)o.push('lnc');return o[Math.random()*o.length|0]}
+const AR_BREATH=3,AR_FLEET=11;
+// fleets between keystones: mostly drone formations flying down at you, the odd gunship/mines/turret later on
+function arcFill(n){const o=['V','V','line','pin','row','VV'];if(n>=1)o.push('gun');if(n>=2)o.push('mine','tur');if(n>=4)o.push('lnc');return o[Math.random()*o.length|0]}
 // procedural planets: recycle the ones far below, place new ones just above the screen, alternating sides
 function arcPlanets(v){for(let i=BODIES.length-1;i>=0;i--){const b=BODIES[i];if(b.fy>AR.sy+v.hh+b.R+260&&!players.some(q=>(q.b===b||q.planet===b)&&q.mode!=='dead'))BODIES.splice(i,1)}
   while(AR.npy>AR.sy-v.hh-380){const pool=AR_PL.filter(b=>!BODIES.includes(b));if(!pool.length){AR.npy-=200;break}const b=pool[Math.random()*pool.length|0];AR.side=-AR.side;
@@ -1298,6 +1300,8 @@ function arcSpec(t,n){const w=[];
   else if(t==='pin'){for(let j=0;j<4;j++)w.push({k:'dart',x:-j*22,y:-j*30,side:-1},{k:'dart',x:j*22,y:-j*30,side:1})}
   else if(t==='lnc'){const m=2+(n>=4?1:0)+(n>=9?1:0);for(let j=0;j<m;j++)w.push({k:'lnc',x:(j-(m-1)/2)*110,y:-Math.abs(j-(m-1)/2)*30})}
   else if(t==='hvy'){w.push({k:'hvy'},{k:'dart',x:-120,y:-20},{k:'dart',x:120,y:-20})}
+  else if(t==='row'){const m=6+Math.min(3,n/3|0);for(let j=0;j<m;j++)w.push({k:'dart',x:(j-(m-1)/2)*48,y:0})}
+  else if(t==='VV'){for(const o of[-110,110]){const m=4+Math.min(3,n/4|0);for(let j=0;j<m;j++){const s=j-(m-1)/2;w.push({k:'dart',x:o+s*30,y:-Math.abs(s)*24-(o>0?60:0)})}}}
   else if(t==='line'){const m=6+Math.min(4,n/3|0);for(let j=0;j<m;j++)w.push({k:'dart',x:0,y:-j*34,wig:1})}
   return w}
 const AR_D={dart:[1,11,5,100],lnc:[2.4,12,6,200],hvy:[13,24,25,800],gun:[4.5,18,12,300],tur:[3,12,10,250],mine:[1.6,12,3,50],boss:[70,48,150,5000],mb:[30,34,70,2500]},AR_XP={mb:35,dart:3,lnc:5,hvy:14,gun:8,tur:6,mine:2,ace:20,boss:60};
@@ -1429,10 +1433,12 @@ function arcStep(dt){players=players.filter(p=>!p.gone);AR.hh=arcView().hh;const
   if((AR.ph==='scroll'||AR.ph==='warn')&&T>=(AR.holdT||0)){
     const anch=players.some(p=>p.anch&&p.mode!=='dead'&&p.b&&p.b.y>=AR.sy-v.hh*.3);if(!anch)AR.sy-=AR_SCR*(AR.ph==='warn'?3:1)*dt;
     if(AR.ph==='scroll'){arcPlanets(v);const ksA=players.some(p=>p.ks&&p.mode!=='dead'),nf=players.filter(p=>p.foe&&!p.ks&&p.mode!=='dead').length;
-      // filler waves on a timer (sooner when the screen is empty, sparser while a keystone is up)
-      AR.ft-=dt;if(!nf&&AR.ft>.6)AR.ft=.6;if(AR.ft<=0){AR.ft=Math.max(2.4,4.2-.15*AR.n)*(ksA?1.6:1)*(.85+Math.random()*.3);if(nf<14)arcWave(arcSpec(arcFill(AR.n),AR.n))}
-      if(AR.kOn&&!ksA){AR.kOn=false;AR.kd++;AR.kNext=T+2.2;if(AR.kd<AR.kt)arcBanner('TARGET DOWN','#7dffb0',AR.kd+' / '+AR.kt,1.4)}
-      if(!ksA&&!AR.kOn){if(AR.kNext==null)AR.kNext=T+(AR.kd?2.2:5);if(T>=AR.kNext){AR.kNext=null;if(AR.kd>=AR.kt){AR.ph='warn';arcWarn(v)}else arcKey(AR.ks[AR.kd])}}}
+      // room rhythm (Brent): keystone fight (no filler) -> 3 s breather (nothing new) -> ~11 s of incoming fleets -> next keystone
+      if(AR.kOn&&!ksA){AR.kOn=false;AR.kd++;AR.breathU=T+AR_BREATH;AR.kNext=T+AR_BREATH+(AR.kd>=AR.kt?0:AR_FLEET);AR.ft=0;if(AR.kd<AR.kt)arcBanner('TARGET DOWN','#7dffb0',AR.kd+' / '+AR.kt,1.6)}
+      if(!ksA&&!AR.kOn&&AR.kNext==null){AR.kNext=T+AR_FLEET-2;AR.breathU=0;AR.ft=.3}
+      const fleet=!ksA&&!AR.kOn&&T>=(AR.breathU||0)&&AR.kNext!=null&&T<AR.kNext-1.2&&AR.kd<AR.kt;
+      if(fleet){AR.ft-=dt;if(!nf&&AR.ft>.5)AR.ft=.5;if(AR.ft<=0){AR.ft=Math.max(1.9,2.8-.06*AR.n)*(.85+Math.random()*.3);if(nf<16)arcWave(arcSpec(arcFill(AR.n),AR.n))}}
+      if(!ksA&&!AR.kOn){if(T>=AR.kNext){AR.kNext=null;if(AR.kd>=AR.kt){AR.ph='warn';arcWarn(v)}else arcKey(AR.ks[AR.kd])}}}
     else if(AR.sy<=AR.stopAt){AR.sy=AR.stopAt;AR.ph='final';AR.wt=0;arcWave(arcFinal(AR.n))}}
   const alive=players.filter(p=>p.foe&&p.mode!=='dead');
   // enemies that scroll off the bottom are gone (no score); scrap too
