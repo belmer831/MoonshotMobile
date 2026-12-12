@@ -601,7 +601,7 @@ const QUIPS=[ // per pilot (colour index): cel = they killed you, ang = you kill
  {cel:['Stomped flat!','Stay down.','Too easy.'],ang:["You're dead!",'Big mistake.','Watch it!']},
  {cel:['Inevitable.','Unbreakable.','As expected.'],ang:['Merely a dent.','Noted.','Impressive.']}];
 const PPF={ang:['aa','ab'],cel:['ca','cb']};
-function pilotPop(p,k){if(!p||!k||p===k||state==='lobby'||(k.foe&&k.foe!=='ace'))return;let who,m;if(isLocal(k.ctrl))who=p,m='ang';else if(isLocal(p.ctrl))who=k,m='cel';else return;
+function pilotPop(p,k){if(!p||!k||p===k||state==='lobby'||(k.foe&&k.foe!=='ace')||ally(p,k))return;let who,m;if(isLocal(k.ctrl))who=p,m='ang';else if(isLocal(p.ctrl))who=k,m='cel';else return;
   const e=$('ppop');if(!e)return;const c=Math.max(0,COLS.indexOf(who.col)),fr=PPF[m],im=e.querySelector('img');let i=0;
   clearInterval(e._t);clearTimeout(e._h);im.src=`pilots/f${c}${fr[0]}.jpg`;e._t=setInterval(()=>{i^=1;im.src=`pilots/f${c}${fr[i]}.jpg`},300);
   e.className=m;e.style.setProperty('--c',who.col);const nm=TANK_N[c].toUpperCase();const ql=(QUIPS[c]||QUIPS[0])[m];e.querySelector('b').innerHTML=`${nm}<i>${ql[Math.random()*ql.length|0]}</i>`;
@@ -687,7 +687,9 @@ function upIo(p,inp,dt){upHook(p,inp,dt);tdUp(p,dt);
   if(hit==='sun'){scrapDeath(p,null);return}
   if(hit){p.planet=hit;p.ang=Math.atan2(p.y-hit.y,p.x-hit.x);p.aim=clamp(wrap(p.rot+p.aim-p.ang),-GLIM,GLIM);p.mode='ground';setGround(p);planetfall(p);return}
   autoFire(p,inp,dt)}
-function nearestFoe(p){let best=null,bd=1e9;for(const q of players){if(q===p||q.mode==='dead'||(p.foe&&q.foe))continue;const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<bd){bd=d;best=q}}return best}
+// allies never target or hurt each other: enemies with enemies, and (arcade co-op, Brent) humans with humans
+const ally=(a,b)=>!!(a&&b&&a!==b&&(a.foe&&b.foe||ARC()&&!a.foe&&!b.foe));
+function nearestFoe(p){let best=null,bd=1e9;for(const q of players){if(q===p||q.mode==='dead'||ally(p,q))continue;const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<bd){bd=d;best=q}}return best}
 const PERKS={
   fp:[['twin','Twin shot','Fire 2 shells at once'],['heavy','Heavy shells','+60% damage per shell'],['seek','Seeker rounds','Shells curve toward the target'],['scat','Scattergun','5 pellets at 32% damage each, short range'],['rail','Railgun','Charge 0.4 s, then a beam that ignores gravity and pierces every tank. 2.4x damage, slow reload'],['dug','Dug in','Fire 80% faster while landed on a planet'],['chain','Chain gun','Hold fire for a rapid stream: 5x fire rate at 24% damage per round, medium range, lighter recoil'],['flak','Flak burst','Near misses burst beside the tank for 50% splash damage'],['pierce','Phase rounds','Shells phase through planets and come out supercharged: +60% damage and faster. +30% damage to landed tanks, punch through tanks'],['exec','Executioner','Your hits kill any tank under 30% shield'],['lbar','Long barrel','Shells fly 35% faster and 30% longer, gain up to +60% damage over 1.5 s of flight. Fire 40% slower'],
     ['triple','Triple shot','3 shells in a tight fan','twin'],['siege','Siege shells','+100% damage and splash on impact','heavy'],['homing','Homing missiles','Hard tracking, speed up, find a new target','seek'],['scope','Scope','Camera zooms out 25%, lock on to foes up to 800 away off screen, distance damage up to +90%','lbar']],
@@ -726,7 +728,7 @@ function simAim(p,a,sp,q){let x=p.x+Math.cos(a)*17*TS(p),y=p.y+Math.sin(a)*17*TS
 // Humans: aim only at enemies on their screen when any are; otherwise the nearest ones off screen
 function onScreen(p,q){if(p===follow&&cam.z){return Math.abs(q.x-cam.x)<W/2/cam.z-8&&Math.abs(q.y-cam.y)<H/2/cam.z-8}const z=has(p,'scope')?1.25:1;return Math.abs(q.x-p.x)<430*z&&Math.abs(q.y-p.y)<205*z}
 const SCOPE_R=800,seen=(p,q)=>onScreen(p,q)||has(p,'scope')&&Math.hypot(q.x-p.x,q.y-p.y)<SCOPE_R*rm(p,'scope');
-function foesFor(p){let f=players.filter(q=>q!==p&&q.mode!=='dead'&&!(p.foe&&q.foe));if(p.ctrl.type!=='bot'){const v=f.filter(q=>seen(p,q));if(v.length)f=v}return f.sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))}
+function foesFor(p){let f=players.filter(q=>q!==p&&q.mode!=='dead'&&!ally(p,q));if(p.ctrl.type!=='bot'){const v=f.filter(q=>seen(p,q));if(v.length)f=v}return f.sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))}
 function pickShot(p,sp,lim){const foes=foesFor(p).slice(0,3);let best=null;
   if(has(p,'rail')){for(const q of foes.filter(RAIL_LOCK(p))){const a0=Math.atan2(q.y-p.y,q.x-p.x),a=p.rot+clamp(wrap(a0-p.rot),-lim,lim),dist=Math.hypot(q.x-p.x,q.y-p.y),md=Math.abs(wrap(a-a0))*dist;if((!best||md+dist*.05<best.score))best={a,md,q,sp,score:md+dist*.05}}return best}
   for(const q of foes){const base=Math.atan2(q.y-p.y,q.x-p.x),dist=Math.hypot(q.x-p.x,q.y-p.y);let qb=null;
@@ -752,14 +754,14 @@ function muzzleFx(p,a){const k=TS(p),c=Math.cos(a),s=Math.sin(a),mx=p.x+c*19*k,m
   for(let i=0;i<5;i++){const sp=(Math.random()-.5)*.6,v=90+Math.random()*90;parts.push({x:mx,y:my,vx:p.vx+Math.cos(a+sp)*v,vy:p.vy+Math.sin(a+sp)*v,life:.12+Math.random()*.12,max:.24,col:Math.random()<.5?'#ffd36b':'#fff1c0',r:1.4})}
   if(p===upsOwner()){cam.x-=c*5;cam.y-=s*5}}
 // Battering ram (Brent, Dec 11): boosting into an enemy deals ram damage (more vs arcade enemies), knocks it back, rammer is unhurt
-const BRAM_D=1.6,BRAM_AR=3;function bram(r,t,nx,ny,dm){r.bramT=T;ioHit(t,dm,r,(r.x+t.x)/2,(r.y+t.y)/2);const kb=t.foe&&t.foe!=='ace'?(t.foe==='boss'||t.foe==='hvy'?0:260):320;if(t.mode==='fly'||t.foe){t.vx+=nx*kb;t.vy+=ny*kb}
+const BRAM_D=1.6,BRAM_AR=3;function bram(r,t,nx,ny,dm){r.bramT=T;ioHit(t,dm,r,(r.x+t.x)/2,(r.y+t.y)/2);const kb=t.foe&&t.foe!=='ace'?(t.foe==='boss'||t.foe==='mb'||t.foe==='hvy'?0:260):320;if(t.mode==='fly'||t.foe){t.vx+=nx*kb;t.vy+=ny*kb}
   spark((r.x+t.x)/2,(r.y+t.y)/2,'#ffb050',14);ringFx((r.x+t.x)/2,(r.y+t.y)/2,34,'#ffb050');parts.push({x:t.x,y:t.y-18,vx:0,vy:-30,life:.9,max:.9,col:'#ffb050',txt:'RAM!'});if(r.ctrl.type!=='bot'){beep(140,40,.25,'sawtooth',.07);if(r===upsOwner()){cam.x+=nx*6;cam.y+=ny*6}}}
 function collide(){for(let i=0;i<players.length;i++)for(let j=i+1;j<players.length;j++){const a=players[i],b=players[j];if(a.mode==='dead'||b.mode==='dead'||(a.foe&&a.foe!=='ace')||(b.foe&&b.foe!=='ace'))continue;
   const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.01,rr=(a.mode==='pilot'?6:11)*TS(a)+(b.mode==='pilot'?6:11)*TS(b);if(d>=rr)continue;const nx=dx/d,ny=dy/d,ov=rr-d;
   const ag=a.mode==='ground',bg=b.mode==='ground';
   if(ag&&bg){if(a.planet===b.planet){const R_=a.planet.R+6,da=wrap(b.ang-a.ang)>=0?1:-1;a.ang-=da*ov/2/R_;b.ang+=da*ov/2/R_;setGround(a);setGround(b)}continue}
   const ma=ag?0:1,mb=bg?0:1,tot=ma+mb;a.x-=nx*ov*ma/tot;a.y-=ny*ov*ma/tot;b.x+=nx*ov*mb/tot;b.y+=ny*ov*mb/tot;
-  const vr=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(IO())for(const[r,t,sg]of[[a,b,1],[b,a,-1]])if(r.thr&&r.mode==='fly'&&has(r,'bram')&&T-(r.bramT||-9)>.5&&t.mode!=='dead')bram(r,t,nx*sg,ny*sg,BRAM_D*rm(r,'bram'));if(vr<0){if(IO())for(const[r,t]of[[a,b],[b,a]])if(has(r,'ram')&&T-(r.ramT||-9)>.5){const dm=Math.max(0,(-vr-110)/80);if(dm>0){r.ramT=T;ioHit(t,dm,r);if(r.ctrl.type!=='bot')beep(120,50,.2,'sawtooth',.06)}}const jmp=-(1.8)*vr/tot;a.vx-=nx*jmp*ma;a.vy-=ny*jmp*ma;b.vx+=nx*jmp*mb;b.vy+=ny*jmp*mb;if(-vr>40){spark(a.x+nx*d/2,a.y+ny*d/2,'#ffffff',6);beep(160,60,.08,'square',.04)}}}}
+  const vr=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(IO()&&!ally(a,b))for(const[r,t,sg]of[[a,b,1],[b,a,-1]])if(r.thr&&r.mode==='fly'&&has(r,'bram')&&T-(r.bramT||-9)>.5&&t.mode!=='dead')bram(r,t,nx*sg,ny*sg,BRAM_D*rm(r,'bram'));if(vr<0){if(IO()&&!ally(a,b))for(const[r,t]of[[a,b],[b,a]])if(has(r,'ram')&&T-(r.ramT||-9)>.5){const dm=Math.max(0,(-vr-110)/80);if(dm>0){r.ramT=T;ioHit(t,dm,r);if(r.ctrl.type!=='bot')beep(120,50,.2,'sawtooth',.06)}}const jmp=-(1.8)*vr/tot;a.vx-=nx*jmp*ma;a.vy-=ny*jmp*ma;b.vx+=nx*jmp*mb;b.vy+=ny*jmp*mb;if(-vr>40){spark(a.x+nx*d/2,a.y+ny*d/2,'#ffffff',6);beep(160,60,.08,'square',.04)}}}}
 function choosePerk(p,k){const ch=chOf(p);if(!ch||!ch.keys.includes(k))return;if(NET.guest){NET.perk=k;NET.perkN++;p.choice=null;renderPerk();return}const tk=keyTier(k),rk=tk>1;k=keyBase(k);p.perks=p.perks||{};p.perks[k]=tk>1?tk:true;p.choice=null;const m0=maxHP(p);if(isMyth(k)&&p.ctrl.type!=='bot')mythFx(p,k);else if(p.ctrl.type!=='bot'){const n=perkOf(k);parts.push({x:p.x,y:p.y-24,vx:0,vy:-25,life:1.6,max:1.6,col:tk===3?'#d58bff':rk?'#ffe14a':'#ffcf4a',big:rk?1:0,txt:(tk===3?'EPIC ':rk?'RARE ':'')+n[1]+'!'});if(rk)spark(p.x,p.y,tk===3?'#d58bff':'#ffe14a',tk===3?40:24);SX.perk(rk)}p.hp=Math.max(0,p.hp+maxHP(p)-m0);renderPerk();checkPerks(p)}
 function renderPerk(){const me=upsOwner(),el=$('perk'),bd=$('perkBadge');if(!me||!me.choice||me.out||state!=='play'){el.classList.add('hide');bd.classList.add('hide');if(me&&!me.choice)me.perkNoneT=performance.now();return}
   if(me.perkOpen&&performance.now()-(me.perkNoneT||0)>1500&&me.perkNoneT)me.perkOpen=false;me.perkNoneT=0;
@@ -912,14 +914,14 @@ function drawScrap(){const tm=performance.now()/1000;for(const s of scrap){const
 // ---------- shots ----------
 // Phase rounds: a shell that passes all the way through a planet exits supercharged (+60% dmg, +25% speed, max 2 charges)
 function phaseStep(s,b,inside){if(inside){if(!s.inB){s.inB=b;spark(s.x,s.y,'#c99bff',5)}return}if(s.inB!==b)return;s.inB=null;if((s.ph||0)>=2)return;s.ph=(s.ph||0)+1;s.dmg=(s.dmg||1)*(1+.6*rm(s.owner,'pierce'));s.vx*=1.25;s.vy*=1.25;s.life=(s.life||3.1)+.6;spark(s.x,s.y,'#c99bff',12);beep(700,1400,.08,'sine',.025)}
-function upShots(dt0){for(let i=shots.length-1;i>=0;i--){const s=shots[i];if(s.frzU>T)continue;const dt=dt0*tdS(s,s.owner,dt0);if(s.tdP&&dt<dt0){const k=dt0-dt;s.x+=s.tdP.vx*k;s.y+=s.tdP.vy*k}if(s.orb){if(upOrb(s,dt))shots.splice(i,1);continue}const[gx,gy]=s.fb?[0,0]:grav(s.x,s.y);s.vx+=gx*dt;s.vy+=gy*dt;if(s.homing&&(!s.seek||s.seek.mode==='dead')){let bd=500;s.seek=null;for(const q of players)if(q!==s.owner&&q.mode!=='dead'){const d=Math.hypot(q.x-s.x,q.y-s.y);if(d<bd){bd=d;s.seek=q}}}if(s.homing&&s.age<1.5){s.vx*=1+.3*dt;s.vy*=1+.3*dt}if(s.seek&&s.seek.mode!=='dead'&&s.age>.15){const q=s.seek,sp=Math.hypot(s.vx,s.vy),dx=q.x-s.x,dy=q.y-s.y,dd=Math.hypot(dx,dy)||1,tk=Math.min(1,(s.homing?4.6:2.6)*dt);s.vx+=(dx/dd*sp-s.vx)*tk;s.vy+=(dy/dd*sp-s.vy)*tk}s.x+=s.vx*dt;s.y+=s.vy*dt;s.age+=dt;
+function upShots(dt0){for(let i=shots.length-1;i>=0;i--){const s=shots[i];if(s.frzU>T)continue;const dt=dt0*tdS(s,s.owner,dt0);if(s.tdP&&dt<dt0){const k=dt0-dt;s.x+=s.tdP.vx*k;s.y+=s.tdP.vy*k}if(s.orb){if(upOrb(s,dt))shots.splice(i,1);continue}const[gx,gy]=s.fb?[0,0]:grav(s.x,s.y);s.vx+=gx*dt;s.vy+=gy*dt;if(s.homing&&(!s.seek||s.seek.mode==='dead')){let bd=500;s.seek=null;for(const q of players)if(q!==s.owner&&q.mode!=='dead'&&!ally(s.owner,q)){const d=Math.hypot(q.x-s.x,q.y-s.y);if(d<bd){bd=d;s.seek=q}}}if(s.homing&&s.age<1.5){s.vx*=1+.3*dt;s.vy*=1+.3*dt}if(s.seek&&s.seek.mode!=='dead'&&s.age>.15){const q=s.seek,sp=Math.hypot(s.vx,s.vy),dx=q.x-s.x,dy=q.y-s.y,dd=Math.hypot(dx,dy)||1,tk=Math.min(1,(s.homing?4.6:2.6)*dt);s.vx+=(dx/dd*sp-s.vx)*tk;s.vy+=(dy/dd*sp-s.vy)*tk}s.x+=s.vx*dt;s.y+=s.vy*dt;s.age+=dt;
   if((s.tk=(s.tk||0)+1)%3===0){s.tr.push(s.x,s.y);if(s.tr.length>(s.chn?8:40))s.tr.splice(0,2)}
   let dead=false;const ds=Math.hypot(s.x,s.y);
   if(ds<SUN.R){spark(s.x,s.y,'#ffd36b',8);dead=true}
   else if(ds>ARENA*1.8||s.age>12)dead=true;else if(s.life&&s.age>s.life){dead=true;spark(s.x,s.y,'#c9cdd8',3)}
   else if(s.pierce&&IO()){for(const b of BODIES)phaseStep(s,b,Math.hypot(s.x-b.x,s.y-b.y)<b.R)}
   else if(!s.pierce)for(const b of BODIES){if(Math.hypot(s.x-b.x,s.y-b.y)<b.R){boom(s.x,s.y,'#ffb070',.6);if(s.siege&&IO())splash(s,null);dead=true;break}}
-  if(!dead)for(const p of players){if(p.mode==='dead'||(s.owner&&s.owner.foe&&p.foe))continue;const dx=s.x-p.x,dy=s.y-p.y,d=Math.hypot(dx,dy);
+  if(!dead)for(const p of players){if(p.mode==='dead'||ally(s.owner,p))continue;const dx=s.x-p.x,dy=s.y-p.y,d=Math.hypot(dx,dy);
     if(p.shielding&&s.owner!==p&&d<SHIELD_R*VK){const nx=dx/d,ny=dy/d,vn=(s.vx-p.vx)*nx+(s.vy-p.vy)*ny;if(vn<0){s.vx-=2*vn*nx;s.vy-=2*vn*ny;s.owner=p;s.age=0;spark(s.x,s.y,'#bfe9ff',8);SX.absorb()}continue}
     if(s.owner!==p&&IO()&&has(p,'gwell')&&d<GW_R*TS(p)&&shots.filter(o=>o.orb===p).length<GW_MAX){s.orb=p;s.oa=Math.atan2(dy,dx);s.or=d;s.seek=null;s.homing=false;s.tr=[];spark(s.x,s.y,'#c07aff',5);beep(500,250,.1,'sine',.03);break}
     if(p.inv>0||(s.owner===p&&s.age<.35)||s.hit===p)continue;
@@ -930,7 +932,7 @@ function upShots(dt0){for(let i=shots.length-1;i>=0;i--){const s=shots[i];if(s.f
   if(dead)shots.splice(i,1)}}
 
 // shared IO damage: shield first; at/below the kill threshold the next hit kills (Executioner raises it, Last stand blocks once per life)
-function ioHit(p,dmg,by,x,y){if(p.mode==='dead'||p.inv>0)return;p.lastHit=T;if(RP.on&&by&&by!==p)RP.e('hit',by,p,null,p.x,p.y);dmg*=dmgIn(p);if(p.foe){arcHit(p,dmg,by,x,y);return}const th=(by&&has(by,'exec')?.3*rm(by,'exec'):.1)*maxHP(p)+.001;
+function ioHit(p,dmg,by,x,y){if(p.mode==='dead'||p.inv>0||ally(by,p))return;p.lastHit=T;if(RP.on&&by&&by!==p)RP.e('hit',by,p,null,p.x,p.y);dmg*=dmgIn(p);if(p.foe){arcHit(p,dmg,by,x,y);return}const th=(by&&has(by,'exec')?.3*rm(by,'exec'):.1)*maxHP(p)+.001;
   if(p.hp<=th){if(has(p,'last')&&!(T<(p.lsCd||0))){p.lsCd=T+BZ_CD;p.hp=Math.min(maxHP(p),.35*rm(p,'last')*maxHP(p));p.inv=1;p.bzE=T+5;spark(p.x,p.y,'#ff4a3a',24);beep(300,900,.3,'triangle',.06);beep(120,60,.4,'sawtooth',.05);parts.push({fol:p,oy:-34,x:p.x,y:p.y,vx:0,vy:-22,life:1.4,max:1.4,col:'#ff4a3a',big:1,txt:'BERSERK!'});return}scrapDeath(p,by);return}
   const hp0=p.hp;p.hp=Math.max(0,p.hp-dmg);if(by&&by!==p&&by.mode!=='dead'&&has(by,'siph')&&by.hp<maxHP(by)){by.hp=Math.min(maxHP(by),by.hp+.3*rm(by,'siph')*(hp0-p.hp));spark(by.x,by.y,'#7dffb0',6)}if(by&&by!==p&&by.mode!=='dead'&&bzOn(by)&&by.hp<maxHP(by)){by.hp=Math.min(maxHP(by),by.hp+.5*rm(by,'last')*(hp0-p.hp));spark(by.x,by.y,'#ff4a3a',6)}if(has(p,'cap'))p.capE=Math.min(1.5,(p.capE||0)+(hp0-p.hp));if(p.hp<=.1*maxHP(p)&&hp0>.1*maxHP(p)&&has(p,'shock')&&!(T<(p.shCd||0))){p.shCd=T+8;shockwave(p)}if(p.hp<=.1*maxHP(p)&&hp0>.1*maxHP(p)&&has(p,'gwell'))gwRelease(p);spark(x==null?p.x:x,y==null?p.y:y,'#8fe3ff',10);if(p.hp<=.1*maxHP(p)&&hp0>.1*maxHP(p)&&has(p,'wind')&&!(T<(p.swCd||0))){p.swCd=T+12;p.swE=T+3*rm(p,'wind');p.bf=1;p.inv=Math.max(p.inv,1);p.lastHit=-99;beep(400,1200,.35,'triangle',.06);spark(p.x,p.y,'#9effa0',22);parts.push({fol:p,oy:-34,x:p.x,y:p.y,vx:0,vy:-22,life:1.4,max:1.4,col:'#9effa0',big:1,txt:'SECOND WIND'})}if(p.hp<=.1*maxHP(p)){if(hp0>.1*maxHP(p))SX.shbreak();spark(p.x,p.y,'#8fe3ff',20)}else SX.absorb()}
 // leader / rank / time-limit winner all use current XP (p.scrap), which halves when you die
@@ -1012,7 +1014,7 @@ function drawMyth(now){drawWorm(now);for(const p of players){if(p.mode==='dead')
   const h=p.hk;if(h){X.strokeStyle='#f0dc96';X.lineWidth=1.6;X.globalAlpha=.9;X.beginPath();X.moveTo(p.x,p.y);X.lineTo(h.x,h.y);X.stroke();X.globalAlpha=1;X.fillStyle=h.st?'#ffffff':'#f0dc96';X.fillRect(h.x-2.5,h.y-2.5,5,5)}}}
 function shockwave(p){const R_=130*TS(p);p.hp=Math.max(p.hp,.4*rm(p,'shock')*maxHP(p));p.inv=Math.max(p.inv,.8);parts.push({fol:p,oy:-34,x:p.x,y:p.y,vx:0,vy:-22,life:1.2,max:1.2,col:'#8fe3ff',big:1,txt:'SHOCKWAVE'});ringFx(p.x,p.y,R_,'#8fe3ff');beep(160,40,.4,'sawtooth',.07);boomS(.2);
   for(const s of shots)if(s.owner!==p&&Math.hypot(s.x-p.x,s.y-p.y)<R_){s.life=1e-6;s.age=Math.max(s.age,.001)}
-  for(const q of players){if(q===p||q.mode==='dead')continue;const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy)||1;if(d>R_)continue;if(q.mode==='fly'){q.vx+=dx/d*360;q.vy+=dy/d*360}ioHit(q,rm(p,'shock'),p,q.x,q.y)}}
+  for(const q of players){if(q===p||q.mode==='dead'||ally(p,q))continue;const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy)||1;if(d>R_)continue;if(q.mode==='fly'){q.vx+=dx/d*360;q.vy+=dy/d*360}ioHit(q,rm(p,'shock'),p,q.x,q.y)}}
 function ringFx(x,y,R_,col){netFx([5,Math.round(x),Math.round(y),Math.round(R_),col]);rings.push({x,y,R:R_,col,t:performance.now()/1000})}
 function drawShieldFx(){const now=performance.now()/1000;drawMyth(now);rings=rings.filter(r=>now-r.t<.45);
   for(const r of rings){const a=(now-r.t)/.45,rr=r.R*(.2+.8*Math.sqrt(a));X.globalAlpha=1-a;X.strokeStyle=r.col;X.lineWidth=6*(1-a)+1;circle(r.x,r.y,rr);X.stroke();X.globalAlpha=.3*(1-a);X.lineWidth=14*(1-a);circle(r.x,r.y,rr*.92);X.stroke()}
@@ -1034,7 +1036,7 @@ function upComet(dt){for(const f of flames)f.a+=dt;flames=flames.filter(f=>f.a<C
   if(NET.guest)return;
   // touching the flames ignites you (0.5 instantly), then you burn 0.7/s for 2 s after your last touch (1.4/s while still inside)
   for(const q of players){if(q.mode==='dead'){q.fireU=0;continue}let by=null;if(flames.length){const r=26*TS(q);for(const f of flames)if(f.o!==q&&Math.abs(f.x-q.x)<r&&Math.abs(f.y-q.y)<r&&Math.hypot(f.x-q.x,f.y-q.y)<r){by=f.o;break}}
-    if(by){if(!(q.fireU>T)){ioHit(q,.5*rm(by,'comet'),by,q.x,q.y);if(q.ctrl.type!=='bot'||by.ctrl.type!=='bot')beep(220,90,.25,'sawtooth',.05)}q.fireU=T+2;q.fireBy=by}
+    if(by&&ally(by,q))by=null;if(by){if(!(q.fireU>T)){ioHit(q,.5*rm(by,'comet'),by,q.x,q.y);if(q.ctrl.type!=='bot'||by.ctrl.type!=='bot')beep(220,90,.25,'sawtooth',.05)}q.fireU=T+2;q.fireBy=by}
     if(q.fireU>T){q.burn=(q.burn||0)+dt*(by?1.4:.7)*rm(q.fireBy,'comet');if(q.burn>=.25){q.burn-=.25;ioHit(q,.25,q.fireBy,q.x,q.y)}}else q.burn=0}}
 // ice trail: boosting drops ice (2.2 s); enemy tanks / enemy shells touching it freeze for 0.8 s, shake, then break free with their old velocity
 const ICE_L=2.2,ICE_F=.8,ICE_IMM=2.5;let ices=[];
@@ -1045,9 +1047,9 @@ function upIce(dt){for(const f of ices)f.a+=dt;ices=ices.filter(f=>f.a<ICE_L);
   for(const q of players){if(q.mode==='dead'){q.frzU=0;continue}
     if(q.frzU&&T>=q.frzU){q.frzU=0;if(q.frzV&&q.mode==='fly'){q.vx=q.frzV[0];q.vy=q.frzV[1]}iceShatter(q.x,q.y,1)}
     if(q.mode!=='fly'||q.frzU>T||q.frzImm>T||!ices.length)continue;const r=22*TS(q);
-    for(const f of ices)if(f.o!==q&&f.o.mode!=='dead'&&Math.abs(f.x-q.x)<r&&Math.abs(f.y-q.y)<r&&Math.hypot(f.x-q.x,f.y-q.y)<r){q.frzU=T+ICE_F*rm(f.o,'ice');q.frzImm=q.frzU+ICE_IMM;q.frzV=[q.vx,q.vy];q.vx=q.vy=0;q.thr=false;spark(q.x,q.y,'#bfefff',14);beep(2200,900,.18,'triangle',.05);if(q.ctrl.type!=='bot')parts.push({fol:q,oy:-34,x:q.x,y:q.y,vx:0,vy:-22,life:1,max:1,col:'#8fdcff',big:1,txt:'FROZEN!'});break}}
+    for(const f of ices)if(f.o!==q&&f.o.mode!=='dead'&&!ally(f.o,q)&&Math.abs(f.x-q.x)<r&&Math.abs(f.y-q.y)<r&&Math.hypot(f.x-q.x,f.y-q.y)<r){q.frzU=T+ICE_F*rm(f.o,'ice');q.frzImm=q.frzU+ICE_IMM;q.frzV=[q.vx,q.vy];q.vx=q.vy=0;q.thr=false;spark(q.x,q.y,'#bfefff',14);beep(2200,900,.18,'triangle',.05);if(q.ctrl.type!=='bot')parts.push({fol:q,oy:-34,x:q.x,y:q.y,vx:0,vy:-22,life:1,max:1,col:'#8fdcff',big:1,txt:'FROZEN!'});break}}
   for(const s of shots){if(s.frzU){if(T>=s.frzU){s.frzU=0;iceShatter(s.x,s.y,0)}continue}if(s.orb||s.iceD||!ices.length)continue;
-    for(const f of ices)if(f.o!==s.owner&&Math.abs(f.x-s.x)<14&&Math.abs(f.y-s.y)<14&&Math.hypot(f.x-s.x,f.y-s.y)<14){s.frzU=T+ICE_F*rm(f.o,'ice');s.iceD=1;spark(s.x,s.y,'#bfefff',5);break}}}
+    for(const f of ices)if(f.o!==s.owner&&!ally(f.o,s.owner)&&Math.abs(f.x-s.x)<14&&Math.abs(f.y-s.y)<14&&Math.hypot(f.x-s.x,f.y-s.y)<14){s.frzU=T+ICE_F*rm(f.o,'ice');s.iceD=1;spark(s.x,s.y,'#bfefff',5);break}}}
 function drawIce(){const now=performance.now()/1000;
   for(const f of ices){const k=1-f.a/ICE_L,g=Math.min(1,f.a*5),r=(5+6*g)*(.5+.5*k)*VK;X.save();X.translate(f.x,f.y);X.rotate(f.r);X.globalAlpha=.9*k;X.fillStyle='#a8e6ff';X.strokeStyle='#eafaff';X.lineWidth=1;X.beginPath();X.moveTo(0,-r);X.lineTo(r*.6,0);X.lineTo(0,r);X.lineTo(-r*.6,0);X.closePath();X.fill();X.stroke();X.fillStyle='#eafaff';X.fillRect(-r*.15,-r*.6,r*.3,r*.7);X.restore()}
   X.globalAlpha=1;
@@ -1057,11 +1059,11 @@ function drawIce(){const now=performance.now()/1000;
 function drawComet(){if(!flames.length)return;X.save();X.globalCompositeOperation='lighter';for(const f of flames){const k=1-f.a/CM_L,r=(8+12*Math.sin(Math.min(1,f.a*4)*1.57))*(.4+.6*k)*VK;X.globalAlpha=.65*k;X.fillStyle=f.a<.3?'#fff0a0':f.a<.7?'#ff9a3a':'#ff4a2a';circle(f.x+Math.sin(f.a*20+f.x)*2,f.y+Math.cos(f.a*17+f.y)*2,r);X.fill()}X.restore();X.globalAlpha=1}
 function flakBurst(s){netFx([1,Math.round(s.x),Math.round(s.y),'#ffd36b',14]);boomS(.12);for(let i=0;i<16;i++){const a=i/16*6.28+Math.random()*.3,v=110+Math.random()*60;parts.push({x:s.x,y:s.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.22+Math.random()*.12,max:.34,col:Math.random()<.5?'#ffd36b':'#fff1c0',r:1.6})}
   parts.push({x:s.x,y:s.y,vx:0,vy:0,life:.18,max:.18,col:'#fff6d0',fl:0,r:22});
-  for(const q of players)if(q!==s.owner&&q.mode!=='dead'&&Math.hypot(q.x-s.x,q.y-s.y)<42*TS(q))ioHit(q,(s.dmg||1)*.5*rm(s.owner,'flak'),s.owner,q.x,q.y)}
+  for(const q of players)if(q!==s.owner&&q.mode!=='dead'&&!ally(s.owner,q)&&Math.hypot(q.x-s.x,q.y-s.y)<42*TS(q))ioHit(q,(s.dmg||1)*.5*rm(s.owner,'flak'),s.owner,q.x,q.y)}
 // railgun: march the ray from the muzzle until the sun, a planet or max range; every tank near the line is hit once
 function railRay(p,a){const c=Math.cos(a),s=Math.sin(a),k=TS(p),x0=p.x+c*17*k,y0=p.y+s*17*k;let L=0;for(;L<RAIL_L;L+=4){const x=x0+c*L,y=y0+s*L;if(Math.hypot(x,y)<SUN.R||BODIES.some(b=>Math.hypot(x-b.x,y-b.y)<b.R))break}return[x0,y0,x0+c*L,y0+s*L]}
 function fireRail(p){const a=p.rot+p.aim,[x0,y0,x1,y1]=railRay(p,a),dx=x1-x0,dy=y1-y0,L2=dx*dx+dy*dy||1,dmg=shotD(p)*2.4*rm(p,'rail')*(has(p,'siege')?rv(p,'siege',1.4):has(p,'heavy')?rv(p,'heavy',1.2):1)*capM(p);p.capE=0;
-  for(const q of players){if(q===p||q.mode==='dead')continue;const t=clamp(((q.x-x0)*dx+(q.y-y0)*dy)/L2,0,1),hx=x0+dx*t,hy=y0+dy*t;if(Math.hypot(q.x-hx,q.y-hy)<(q.hr||13*TS(q))){ioHit(q,dmg,p,hx,hy);spark(hx,hy,'#ff8a8a',14)}}
+  for(const q of players){if(q===p||q.mode==='dead'||ally(p,q))continue;const t=clamp(((q.x-x0)*dx+(q.y-y0)*dy)/L2,0,1),hx=x0+dx*t,hy=y0+dy*t;if(Math.hypot(q.x-hx,q.y-hy)<(q.hr||13*TS(q))){ioHit(q,dmg,p,hx,hy);spark(hx,hy,'#ff8a8a',14)}}
   railFx(p.col,x0,y0,x1,y1);spark(x1,y1,'#ffd0d0',8);beep(1600,60,.25,'sawtooth',.06);boomS(.1);flash=Math.max(flash,.06);
   {const c=Math.cos(a),s=Math.sin(a);if(p.mode==='fly'){p.vx-=c*60;p.vy-=s*60}}p.lastShotT=T;muzzleFx(p,a)}
 function railFx(col,x0,y0,x1,y1){netFx([4,Math.round(x0),Math.round(y0),Math.round(x1),Math.round(y1),col]);beams.push({x0,y0,x1,y1,col,t:performance.now()/1000})}
@@ -1070,7 +1072,7 @@ function drawRail(){const now=performance.now()/1000;beams=beams.filter(b=>now-b
   for(const p of players)if(p.rgC>0&&p.mode!=='dead'){const[x0,y0,x1,y1]=railRay(p,p.rot+p.aim),f=1-p.rgC/.4;X.globalAlpha=(.25+.55*f)*(.75+.25*Math.sin(now*60));X.strokeStyle='#ff4a4a';X.lineWidth=.8+1.4*f;X.beginPath();X.moveTo(x0,y0);X.lineTo(x1,y1);X.stroke();
     X.globalAlpha=.5+.5*f;X.fillStyle='#ffd0d0';circle(x0,y0,(2+3*f)*TS(p));X.fill()}
   X.restore();X.globalAlpha=1}
-function splash(s,skip){boom(s.x,s.y,'#ffb070',.7);for(const q of players)if(q!==skip&&q!==s.owner&&q.mode!=='dead'&&Math.hypot(q.x-s.x,q.y-s.y)<32*TS(q))ioHit(q,(s.dmg||1)*.4,s.owner)}
+function splash(s,skip){boom(s.x,s.y,'#ffb070',.7);for(const q of players)if(q!==skip&&q!==s.owner&&q.mode!=='dead'&&!ally(s.owner,q)&&Math.hypot(q.x-s.x,q.y-s.y)<32*TS(q))ioHit(q,(s.dmg||1)*.4,s.owner)}
 
 // ---------- bots ----------
 function predictPos(q,t){if(q.mode==='ground'){const b=bpos(q.planet,t),r=q.planet.R+6*VK;return{x:b.x+Math.cos(q.ang)*r,y:b.y+Math.sin(q.ang)*r}}const dt=t-T;return{x:q.x+q.vx*dt,y:q.y+q.vy*dt}}
@@ -1259,9 +1261,9 @@ function arcRoom(n){AR.n=n;AR.ph='scroll';AR.wt=0;shots=[];scrap=[];ARENA=1e5;ZO
 const AR_CARD=2.7;function arcCard(n){AR.card={t0:performance.now(),n}}
 // waves are placed along the room and fly in when the top of the screen reaches them
 function arcWaves(n){const L=AR.len,boss=n%5===0,W=[],nw=boss?4:Math.min(11,7+(n/2|0)),opts=['V','gun','lnc','line','pin'];if(n>=2)opts.push('mine','hvy','tur','tur');
-  const pick=i=>i===0?'V':i===1?'lnc':opts[Math.random()*opts.length|0],y0=-380,y1=-L+620;
+  const pick=i=>i===0?'V':i===1?'lnc':opts[Math.random()*opts.length|0],y0=-380,y1=-L+300;
   for(let i=0;i<nw;i++)W.push({y:y0+(y1-y0)*i/Math.max(1,nw-1),s:arcSpec(pick(i),n)});
-  const fin=boss?[{k:'boss'}]:[{k:'hvy'},...(n>=7?[{k:'hvy',two:1}]:[]),...arcSpec(n===1?'lnc':opts[Math.random()*opts.length|0],n),...arcSpec('V',n)];if(!boss&&n>=3&&(n%5>=3||Math.random()<.4))fin.push({k:'ace'});
+  const fin=boss?[{k:'boss'}]:[{k:'mb'},...(n>=7?[{k:'hvy'}]:[]),...arcSpec(n===1?'lnc':opts[Math.random()*opts.length|0],n),...arcSpec('V',n)];if(!boss&&n>=3&&(n%5>=3||Math.random()<.4))fin.push({k:'ace'});
   W.push({y:-L,s:fin,fin:1});return W}
 function arcSpec(t,n){const w=[];
   if(t==='V'){const m=5+Math.min(4,n/3|0);for(let j=0;j<m;j++){const s=j-(m-1)/2;w.push({k:'dart',x:s*34,y:-Math.abs(s)*26})}}
@@ -1273,7 +1275,7 @@ function arcSpec(t,n){const w=[];
   else if(t==='hvy'){w.push({k:'hvy'},{k:'dart',x:-120,y:-20},{k:'dart',x:120,y:-20})}
   else if(t==='line'){const m=6+Math.min(4,n/3|0);for(let j=0;j<m;j++)w.push({k:'dart',x:0,y:-j*34,wig:1})}
   return w}
-const AR_D={dart:[1,11,5,100],lnc:[2.4,12,6,200],hvy:[13,24,25,800],gun:[4.5,18,12,300],tur:[3,12,10,250],mine:[1.6,12,3,50],boss:[70,48,150,5000]},AR_XP={dart:3,lnc:5,hvy:14,gun:8,tur:6,mine:2,ace:20,boss:60};
+const AR_D={dart:[1,11,5,100],lnc:[2.4,12,6,200],hvy:[13,24,25,800],gun:[4.5,18,12,300],tur:[3,12,10,250],mine:[1.6,12,3,50],boss:[70,48,150,5000],mb:[30,34,70,2500]},AR_XP={mb:35,dart:3,lnc:5,hvy:14,gun:8,tur:6,mine:2,ace:20,boss:60};
 // XP straight to the killer (on top of the scrap the wreck drops), same level-up handling as picking up scrap
 function arcXP(p,v){const L=lvl(p);p.scrap+=v;p.pts+=v;p.xpFlash=1;if(lvl(p)>L){const got={};for(let k=L;k<lvl(p);k++){const f=applyUp(p);if(f)got[f]=(got[f]||0)+1}SX.level();parts=parts.filter(q=>q.fol!==p);let o=-34;for(const f in got){const u=UPS.find(u=>u[0]===f);parts.push({fol:p,oy:o,x:p.x,y:p.y+o,vx:0,vy:-22,life:1.8,max:1.8,col:u[3],big:1,txt:'+'+(got[f]>1?got[f]+' ':'')+u[2]});o-=16}renderUps()}}
 function arcFoe0(k,x,y){const D=AR_D[k],sc=1+.12*(AR.n-1);const p={i:players.length,foe:k,ctrl:{type:'bot',idx:-1},col:AR_FOE,name:'Enemy',mode:'fly',x,y,vx:0,vy:0,rot:Math.PI/2,aim:0,ang:0,planet:null,
@@ -1282,8 +1284,9 @@ function arcFoe0(k,x,y){const D=AR_D[k],sc=1+.12*(AR.n-1);const p={i:players.len
 function arcWave(w){const al=arcAlive(),me=al[Math.random()*al.length|0],v=arcV(),top=AR.sy-v.hh,bx=clamp((me?me.x*.4:0)+(Math.random()-.5)*(AR_W-300),-(AR_W/2-140),AR_W/2-140);let turs=BODIES.filter(b=>b.y>top-260&&b.y<AR.sy+v.hh*.2&&!players.some(q=>q.b===b&&q.mode!=='dead'));
   for(const s of w){if(s.k==='ace'){arcAce0(bx,top-30);continue}
     if(s.k==='mine'){const p=arcFoe0('mine',(Math.random()-.5)*(AR_W-60),top-20-Math.random()*60);p.ai.ph=Math.random()*6;continue}
-    if(s.k==='tur'){const b=turs.shift();if(!b){const d=arcFoe0('dart',bx+(Math.random()-.5)*120,top-30);d.vy=125;d.ai.t=0;d.rot=Math.PI/2;continue}
+    if(s.k==='tur'){const b=turs.shift();if(!b){const g=arcFoe0('gun',bx+(Math.random()-.5)*160,top-30);g.ai.t=0;g.vy=90;continue}
       const a=me?Math.atan2(me.y-b.y,me.x-b.x)+(Math.random()-.5)*1.2:Math.PI/2,p=arcFoe0('tur',b.x,b.y);p.b=b;p.a=a;p.aim=a;p.inv=.8;arcTurPos(p);ringFx(p.x,p.y,40,'#ff7a5a');p.cd=1.5+Math.random();continue}
+    if(s.k==='mb'){const c=arcMB(),p=arcFoe0('mb',0,top-80);p.hp=p.mhp=c.hp*(1+.12*(AR.n-1));p.ai.ph='in';arcBanner(c.name,'#ff5a5a',c.sub,2.2);beep(130,80,.8,'sawtooth',.07);continue}
     if(s.k==='boss'){const p=arcFoe0('boss',0,top-90);p.ai.ph='in';p.cd=2.5;p.pat=0;arcBanner('CARRIER','#ff5a5a','Big ship, big target',2.6);beep(110,70,1,'sawtooth',.07);continue}
     const sx=s.x||0,sy=s.y||0,p=arcFoe0(s.k,s.side?s.side*(AR_W/2+20)+sx:bx+sx,s.side?top+40+sy:top-30+sy);
     if(s.k==='dart'){const sp=115+3*Math.min(15,AR.n);if(s.side){p.vx=-s.side*sp*1.1;p.vy=sp*.55}else{p.vx=0;p.vy=sp}p.ai.wig=s.wig?1:0;p.ai.x0=p.x;p.ai.t=0;p.rot=Math.atan2(p.vy,p.vx);p.cd=.4+Math.random()*1.2}
@@ -1326,8 +1329,8 @@ function arcFoe(p,dt){if(p.mode==='dead'||p.frzU>T)return;const tg=arcNear(p);p.
     if(tg&&p.cd<=0&&d<480&&Math.cos(aT-p.a)>-.05&&p.y>AR.sy-v.hh){p.cd=Math.max(1.8,3.2-.06*AR.n);for(const o of[-.2,0,.2])arcShot(p,p.aim+o,arcBS()*.95);beep(600,300,.08,'square',.025)}}
   else if(p.foe==='mine'){ai.ph=(ai.ph||0)+dt*3;const sp=42+2*Math.min(20,AR.n),a=aT+Math.sin(ai.ph)*.5;p.vx+=(Math.cos(a)*sp-p.vx)*Math.min(1,dt);p.vy+=(Math.sin(a)*sp-p.vy)*Math.min(1,dt);p.rot+=dt*1.5;
     if(tg&&d<p.hr+11*TS(tg)&&!(tg.inv>0)&&!(tg.thr&&has(tg,'bram'))){ioHit(tg,1.2*arcDmg()/.6,p,p.x,p.y);arcKill(p,null);return}}
-  else if(p.foe==='boss')arcBoss(p,dt,tg,aT,v);
-  if(p.foe!=='tur'){p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.foe!=='boss'&&p.foe!=='dart')for(const b of BODIES){const ox=p.x-b.x,oy=p.y-b.y,od=Math.hypot(ox,oy)||1,rr=b.R+p.hr;if(od<rr){p.x=b.x+ox/od*rr;p.y=b.y+oy/od*rr}}}
+  else if(p.foe==='boss'||p.foe==='mb')arcBoss(p,dt,tg,aT,v);
+  if(p.foe!=='tur'){p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.foe!=='boss'&&p.foe!=='mb'&&p.foe!=='dart')for(const b of BODIES){const ox=p.x-b.x,oy=p.y-b.y,od=Math.hypot(ox,oy)||1,rr=b.R+p.hr;if(od<rr){p.x=b.x+ox/od*rr;p.y=b.y+oy/od*rr}}}
   // Battering ram: any boosting human with the perk who touches this enemy rams it (no hull damage back)
   for(const h of arcAlive())if(h.thr&&h.mode==='fly'&&has(h,'bram')&&p.mode!=='dead'&&!p.gone){const hx=p.x-h.x,hy=p.y-h.y,hd=Math.hypot(hx,hy)||1;if(hd<p.hr+11*TS(h)&&T-(p.bramT||-9)>.4){p.bramT=T;p.ctT=T+.8;bram(h,p,hx/hd,hy/hd,BRAM_AR*rm(h,'bram'));h.bramT=-9;if(p.mode==='dead'||p.gone)return}}
   // enemy hulls are solid (Brent passed through Heavy gunships): push tanks out and kill their inward speed
@@ -1337,18 +1340,25 @@ function arcFoe(p,dt){if(p.mode==='dead'||p.frzU>T)return;const tg=arcNear(p);p.
 // ---- Carrier boss (Brent: real bullet hell, more pressure): 3 HP phases, patterned volleys with readable gaps, no downtime ----
 // patterns: gap ring (rotating, safe gap), aimed fan bursts, 2-3 arm spiral, telegraphed bullet curtain with one safe lane,
 // drone launch, turret deploy onto the cover planets. Phase 3 (enraged) overlays aimed triple shots on every pattern.
+// mini-bosses for rooms 1-4 of each block of 5 (Brent: every final fight needs a formidable opponent); same pattern engine, fewer phases
+const AR_MB=[{name:'FRIGATE',sub:'Weave through the rings',hp:24,th:[.5],P:{1:['fan','ring','fan','ring'],2:['ring','spiral','fan','darts']}},
+  {name:'DESTROYER',sub:'Watch for the safe lane',hp:28,th:[.5],P:{1:['curtain','fan','tur','fan'],2:['spiral','curtain','darts','fan']}},
+  {name:'BATTLESHIP',sub:'It deploys turrets',hp:34,th:[.55],P:{1:['ring','tur','spiral','fan'],2:['curtain','spiral','tur','ring','darts']}},
+  {name:'DREADNOUGHT',sub:'Three phases. Good luck',hp:40,th:[.66,.33],P:{1:['fan','ring','tur','curtain'],2:['spiral','curtain','fan','tur'],3:['spiral','ring','curtain','darts']}}];
+const arcMB=()=>AR_MB[Math.max(0,(AR.n-1)%5)%4];
 const AR_BOSS_P={1:['ring','fan','spiral','fan','tur'],2:['curtain','spiral','ring','fan','tur','darts'],3:['spiral','curtain','ring','fan','darts']};
 function arcBShot(p,a,sp,big,x,y){shots.push({x:x==null?p.x+Math.cos(a)*p.hr*.7:x,y:y==null?p.y+Math.sin(a)*p.hr*.7:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,owner:p,age:0,tr:[],dmg:arcDmg()*.8,life:6,fb:big?2:1})}
 function arcBoss(p,dt,tg,aT,v){const ai=p.ai,hy=AR.sy-v.hh*(W<H?.55:.42);p.rot=Math.PI/2;
   if(ai.ph==='in'){p.vx=0;p.vy=80;if(p.y>=hy){ai.ph='fight';ai.t0=T;ai.st=1;ai.cur=null;ai.wait=.6;ai.ovl=1.2;ai.i=0}return}
-  const fr=p.hp/p.mhp,st=fr>.66?1:fr>.33?2:3,t=T-ai.t0,sp=1+.03*Math.min(10,AR.n/5|0);
-  if(st>ai.st){ai.st=st;ai.cur=null;ai.wait=1.1;p.inv=1.1;p.tg=null;flash=.35;arcBanner(st===2?'CARRIER: PHASE 2':'CARRIER ENRAGED','#ff5a5a',st===3?'Everything it has':'',1.8);beep(160,60,.8,'sawtooth',.08);
+  const mb=p.foe==='mb'?arcMB():null,TH=mb?mb.th:[.66,.33],PP=mb?mb.P:AR_BOSS_P,NM=mb?mb.name:'CARRIER',top3=TH.length+1;
+  const fr=p.hp/p.mhp,st=1+TH.filter(x=>fr<=x).length,t=T-ai.t0,sp=(mb?.92:1)*(1+.03*Math.min(10,AR.n/5|0));
+  if(st>ai.st){ai.st=st;ai.cur=null;ai.wait=1.1;p.inv=1.1;p.tg=null;flash=.35;arcBanner(st===top3&&st>2||!mb&&st===3?NM+' ENRAGED':NM+': PHASE '+st,'#ff5a5a',st===top3?'Everything it has':'',1.8);beep(160,60,.8,'sawtooth',.08);
     for(let i=0;i<40;i++)arcBShot(p,i/40*6.2832+(i%2)*.08,90+(i%2)*30)}
   // sway across the top; faster and wider as it gets angrier
   const ax=(AR_W/2-100)*(st===3?1:.75),tx=Math.sin(t*(.3+.12*st))*ax,ty=hy+Math.sin(t*.5)*30;p.vx=(tx-p.x)*2;p.vy=(ty-p.y)*2;
   // enraged overlay: aimed triple shot every ~1 s on top of whatever pattern is running
-  if(st===3&&tg){ai.ovl-=dt;if(ai.ovl<=0){ai.ovl=1;for(const o of[-.12,0,.12])arcBShot(p,aT+o,170*sp,1);beep(500,300,.08,'square',.03)}}
-  if(!ai.cur){ai.wait-=dt;if(ai.wait>0)return;const L=AR_BOSS_P[st];let k=L[ai.i++%L.length];if(k==='tur'&&!BODIES.some(b=>!players.some(q=>q.b===b&&q.mode!=='dead')&&b.y>AR.sy-v.hh&&b.y<AR.sy+v.hh))k='fan';ai.cur={k,e:0,n:0,a0:Math.random()*6.28,dir:Math.random()<.5?1:-1};}
+  if(st===3&&tg&&(!mb||top3===3)){ai.ovl-=dt;if(ai.ovl<=0){ai.ovl=1;for(const o of[-.12,0,.12])arcBShot(p,aT+o,170*sp,1);beep(500,300,.08,'square',.03)}}
+  if(!ai.cur){ai.wait-=dt;if(ai.wait>0)return;const L=PP[st];let k=L[ai.i++%L.length];if(k==='tur'&&!BODIES.some(b=>!players.some(q=>q.b===b&&q.mode!=='dead')&&b.y>AR.sy-v.hh&&b.y<AR.sy+v.hh))k='fan';ai.cur={k,e:0,n:0,a0:Math.random()*6.28,dir:Math.random()<.5?1:-1};}
   const c=ai.cur;c.e+=dt;let done=false;
   if(c.k==='ring'){// rotating rings, each with a 4-bullet safe gap that points somewhere new
     const vol=st===1?4:5,gap=.42;if(c.e>=c.n*.5&&c.n<vol){const N=26+4*st,off=c.a0+c.n*.13*c.dir,g=(tg?aT:Math.PI/2)+(Math.random()-.5)*1.4;for(let i=0;i<N;i++){const a=off+i/N*6.2832;if(Math.abs(wrap(a-g))<gap)continue;arcBShot(p,a,(95+10*st)*sp)}c.n++;beep(220,140,.12,'square',.04)}done=c.n>=vol&&c.e>vol*.5}
@@ -1368,12 +1378,13 @@ function arcBoss(p,dt,tg,aT,v){const ai=p.ai,hy=AR.sy-v.hh*(W<H?.55:.42);p.rot=M
 function arcHit(p,dmg,by,x,y){const h0=p.hp;p.hp=Math.max(0,p.hp-dmg);const dd=h0-p.hp;p.hitT=T;
   if(by&&by!==p&&!by.foe&&by.mode!=='dead'){if(has(by,'siph')&&by.hp<maxHP(by)){by.hp=Math.min(maxHP(by),by.hp+.3*rm(by,'siph')*dd);spark(by.x,by.y,'#7dffb0',4)}if(bzOn(by)&&by.hp<maxHP(by))by.hp=Math.min(maxHP(by),by.hp+.5*rm(by,'last')*dd);if(has(by,'exec')&&p.hp<=.3*rm(by,'exec')*p.mhp&&p.foe!=='boss')p.hp=0}
   spark(x==null?p.x:x,y==null?p.y:y,'#ffd0a0',5);if(p.hp<=0)arcKill(p,by)}
-function arcKill(p,k,quiet){if(p.gone)return;p.mode='dead';p.gone=1;p.tgt=null;if(quiet)return;const big=p.foe==='boss'?3:p.foe==='hvy'?2:p.foe==='gun'||p.foe==='ace'?1.4:p.foe==='dart'?.7:1;boom(p.x,p.y,p.foe==='ace'?p.col:'#ff7a5a',big,p.foe==='ace'?'tank':'foe');
+function arcKill(p,k,quiet){if(p.gone)return;p.mode='dead';p.gone=1;p.tgt=null;if(quiet)return;const big=p.foe==='boss'?3:p.foe==='mb'?2.4:p.foe==='hvy'?2:p.foe==='gun'||p.foe==='ace'?1.4:p.foe==='dart'?.7:1;boom(p.x,p.y,p.foe==='ace'?p.col:'#ff7a5a',big,p.foe==='ace'?'tank':'foe');
   if(k&&!k.foe){AR.kills++;AR.score+=p.val;const xv=p.sv===1?1:AR_XP[p.foe]||2;parts.push({x:p.x,y:p.y-12,vx:0,vy:-30,life:1.1,max:1.1,col:'#ffcf4a',txt:'+'+xv+' XP'});if(k.mode!=='dead')arcXP(k,xv);k.kills++;if(bzOn(k)){k.bzE+=3;k.lsCd=0}}
   let v=p.sv;const ts=[];for(const t of[2,1,0])while(v>=TIERS[t].v&&ts.length<40){ts.push(t);v-=TIERS[t].v}
   for(const t of ts){const a=Math.random()*6.28,s=30+Math.random()*90,sc=mkScrap(p.x+Math.cos(a)*6,p.y+Math.sin(a)*6,p.vx*.3+Math.cos(a)*s,p.vy*.3+Math.sin(a)*s,t);sc.drop=1;scrap.push(sc)}
   if(p.foe==='mine')arcRing(p,8,105);
   if(p.foe==='boss'){flash=.6;for(let i=0;i<6;i++)setTimeout(()=>{if(state==='play')boom(p.x+(Math.random()-.5)*90,p.y+(Math.random()-.5)*50,'#ffb070',1.4,'foe')},i*140);arcBanner('CARRIER DOWN','#ffcf4a','+5000',2.6);for(const s of shots)if(s.owner&&s.owner.foe)s.age=99}
+  if(p.foe==='mb'){flash=.45;for(let i=0;i<4;i++)setTimeout(()=>{if(state==='play')boom(p.x+(Math.random()-.5)*70,p.y+(Math.random()-.5)*40,'#ffb070',1.3,'foe')},i*130);arcBanner(arcMB().name+' DOWN','#ffcf4a','+2500',2.2);for(const s of shots)if(s.owner&&s.owner.foe)s.age=99}
   if(p.foe==='ace')arcBanner('ACE DOWN',p.col,'+1000',2);if(p.foe==='hvy'){flash=.25;for(let i=0;i<3;i++)setTimeout(()=>{if(state==='play')boom(p.x+(Math.random()-.5)*50,p.y+(Math.random()-.5)*30,'#ffb070',1.1,'foe')},i*120)}}
 function arcPlace(p){const v=arcV(),hm=arcHum(),i=Math.max(0,hm.indexOf(p));p.mode='fly';p.planet=null;p.x=(i-(hm.length-1)/2)*60;p.y=AR.sy+v.hh*.55;p.vx=0;p.vy=-CRUISE;p.rot=-Math.PI/2;p.aim=0;if(p===follow){cam.x=p.x;cam.y=AR.sy;cam.lx=0;cam.ly=0}}
 // offer 1 of 3 perks from every track after a room is cleared (normal rarity rolls, 1% ultimate)
@@ -1388,11 +1399,12 @@ function arcStep(dt){players=players.filter(p=>!p.gone);AR.hh=arcView().hh;const
   // room intro (Brent): tanks wait below the screen, then fly in from the bottom edge and are handed control low on screen as the card clears
   AR.intro=T<(AR.holdT||0);if(AR.intro){const e=1-(AR.holdT-T)/AR_CARD,f=clamp((e-.3)/.7,0,1),ez=1-Math.pow(1-f,2.2);
     hum.forEach((p,i)=>{if(p.mode==='dead')return;if(p.mode==='ground'){p.mode='fly';p.planet=null}p.x=(i-(hum.length-1)/2)*60;p.y=AR.sy+v.hh+30-(v.hh*.4+30)*ez;p.vx=0;p.vy=-CRUISE;p.rot=-Math.PI/2;p.inv=Math.max(p.inv||0,.6);p.cool=Math.max(p.cool||0,.15);p.thr=f>0&&f<1})}
-  if(AR.ph==='scroll'&&T>=(AR.holdT||0)){AR.sy=Math.max(stopY,AR.sy-AR_SCR*dt);while(AR.q.length&&!AR.q[0].fin&&top<=AR.q[0].y+60)arcWave(AR.q.shift().s);
+  if(AR.ph==='scroll'&&T>=(AR.holdT||0)){const ff=!players.some(p=>p.foe&&p.mode!=='dead');AR.ff=ff;AR.sy=Math.max(stopY,AR.sy-AR_SCR*(ff?3:1)*dt);// nothing left on screen: rush ahead to the next wave (Brent: no lulls)
+   while(AR.q.length&&!AR.q[0].fin&&top<=AR.q[0].y+60)arcWave(AR.q.shift().s);
     if(AR.sy<=stopY){AR.ph='final';AR.wt=0;arcBanner(AR.n%5===0?'CARRIER':'FINAL WAVE','#ff5a5a','Clear them to open the gate',2.2);while(AR.q.length)arcWave(AR.q.shift().s)}}
   const alive=players.filter(p=>p.foe&&p.mode!=='dead');
   // enemies that scroll off the bottom are gone (no score); scrap too
-  for(const p of alive)if(p.foe!=='boss'&&p.foe!=='ace'&&(p.y>AR.sy+v.hh+90||p.y<AR.sy-v.hh-400||Math.abs(p.x)>AR_W/2+160))arcKill(p,null,1);
+  for(const p of alive)if(p.foe!=='boss'&&p.foe!=='mb'&&p.foe!=='ace'&&(p.y>AR.sy+v.hh+90||p.y<AR.sy-v.hh-400||Math.abs(p.x)>AR_W/2+160))arcKill(p,null,1);
   shots=shots.filter(s=>!s.fb||(s.y<AR.sy+v.hh+60&&s.y>AR.sy-v.hh-260&&Math.abs(s.x)<AR_W/2+80));for(const s of scrap)if(s.y>AR.sy+v.hh+120)s.gone=1;scrap=scrap.filter(s=>!s.gone);
   for(const p of alive)if(p.foe==='ace')arcKeep(p,v);
   if(AR.ph==='final'){AR.wt+=dt;if(AR.wt>1&&!players.some(p=>p.foe&&p.mode!=='dead')){AR.ph='clear';AR.clrT=T;AR.gate.open=true;AR.gate.y=top;AR.score+=250*AR.n;arcBanner('ROOM CLEAR','#7dffb0','Fly off the top of the screen to warp',2.8);
@@ -1429,6 +1441,11 @@ const ARS={};function arcSpr(k){if(ARS[k])return ARS[k];const P={o:'#1a1420',h:'
   else if(k==='mine')rows=['.....o.....','.o...s...o.','..s.ooo.s..','...obbbo...','..obhbbbo..','oosbbybbsoo','..obbbbbo..','...osbso...','..s.ooo.s..','.o...s...o.','.....o.....'];
   else if(k==='lnc')rows=['......o......','.....oho.....','.....ohbo....','....obwbo....','....obybo....','...obbbbbo...','..obhbbbhbo..','.obbsbbbsbbo.','obbso.o.osbbo','oso.......oso','oo.........oo'].map(r=>r.length<13?r+'.':r);
   else if(k==='hvy')rows=['.........ooooo.........','........ohhhhho........','..oo....obbwbbo....oo..','.ohho..obbbbbbbo..ohho.','.obbo.obbbyyybbbo.obbo.','oobbooobbbbybbbbooobboo','ohbbbbbbbbbbbbbbbbbbbho','ohbbbbbbbbbbbbbbbbbbbho','osbbbbdbbbbbbbbbdbbbbso','ossbbbdbbbyyybbbdbbbsso','.ossbbbbbbbbbbbbbbbsso.','..ossssbbbbbbbbbsssso..','...oooossbbbbbssoooo...','.....o.o.ososo.o.o.....','.......o.o...o.o.......'];
+  else if(k==='mb'){const W=37,H=23,g=Array.from({length:H},()=>Array(W).fill('.'));const hw=y=>y<9?2+y*1.9:y<16?18:18-(y-15)*2.2;
+    for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const cx=Math.abs(x-18),w=hw(y-1);if(cx>w)continue;g[y][x]=y<3||(cx>w-1.5&&y<9)?'h':y>18||cx>w-2?'s':(cx%5===0&&y>6&&y<18)?'d':'b'}
+    for(let y=8;y<13;y++)for(let x=15;x<=21;x++)g[y][x]=y===10&&x%2===1?'y':'g';for(const[cx,cy]of[[8,14],[28,14],[18,4]])for(let y=cy-1;y<=cy+1;y++)for(let x=cx-1;x<=cx+1;x++)if(g[y]&&g[y][x]&&g[y][x]!=='.')g[y][x]=x===cx&&y===cy?'y':'k';
+    for(const x of[11,18,25])for(let y=18;y<21;y++)if(g[y][x]!=='.')g[y][x]='y';
+    const o=g.map(r=>r.slice());for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(g[y][x]==='.'&&[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>g[y+b]&&g[y+b][x+a]&&g[y+b][x+a]!=='.'))o[y][x]='o';rows=o.map(r=>r.join(''))}
   else if(k==='tur')rows=['...ooooo...','..ohhhhho..','.obbbybbbo.','.obbbbbbbo.','ossssssssso','ooooooooooo'];
   else{const W=47,H=27,g=Array.from({length:H},()=>Array(W).fill('.'));const hw=y=>y<13?Math.min(21,3+y*1.6):21-(y-13)*.75;
     for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const cx=Math.abs(x-23),w=hw(y-1);if(cx>w)continue;g[y][x]=y<4||(cx>w-1.5&&y<12)?'h':y>20||cx>w-2?'s':(cx%6===0&&y>7&&y<20)?'d':'b'}
@@ -1436,9 +1453,9 @@ const ARS={};function arcSpr(k){if(ARS[k])return ARS[k];const P={o:'#1a1420',h:'
     for(const x of[12,18,28,34])for(let y=22;y<25;y++)if(g[y][x]!=='.')g[y][x]='y';
     const o=g.map(r=>r.slice());for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(g[y][x]==='.'&&[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>g[y+b]&&g[y+b][x+a]&&g[y+b][x+a]!=='.'))o[y][x]='o';rows=o.map(r=>r.join(''))}
   const W=Math.max(...rows.map(r=>r.length));return ARS[k]=PX.toCanvas(PX.grid(rows,P,W))}
-const AR_K={dart:2.5,lnc:2.4,hvy:3.1,gun:2.8,mine:2.2,tur:2.4,boss:3.2};
+const AR_K={mb:3,dart:2.5,lnc:2.4,hvy:3.1,gun:2.8,mine:2.2,tur:2.4,boss:3.2};
 function drawFoe(p){const c=arcSpr(p.foe),k=AR_K[p.foe]*VK,t=performance.now()/1000;
-  if(p.foe==='boss'&&p.tg!=null){// curtain warning: red bands everywhere except the safe lane
+  if((p.foe==='boss'||p.foe==='mb')&&p.tg!=null){// curtain warning: red bands everywhere except the safe lane
     const hw=AR_W/2,y0=p.y+30,y1=AR.sy+arcV().hh,lane=(p.hp/p.mhp>.33?85:70)/2;X.save();X.globalAlpha=.12+.1*Math.sin(t*25);X.fillStyle='#ff3a5a';X.fillRect(-hw,y0,p.tg-lane+hw,y1-y0);X.fillRect(p.tg+lane,y0,hw-p.tg-lane,y1-y0);
     X.globalAlpha=.7;X.fillStyle='#7dffb0';for(let y=y0;y<y1;y+=24){X.fillRect(p.tg-lane,y,3,12);X.fillRect(p.tg+lane-3,y,3,12)}X.restore()}
   if(p.tel){const a=p.tela!=null?p.tela:p.rot;X.save();X.strokeStyle='#ff4a6a';X.globalAlpha=.4+.4*Math.sin(t*30);X.lineWidth=2;X.setLineDash([8,6]);X.beginPath();X.moveTo(p.x,p.y);X.lineTo(p.x+Math.cos(a)*700,p.y+Math.sin(a)*700);X.stroke();X.setLineDash([]);X.restore()}
@@ -1447,9 +1464,9 @@ function drawFoe(p){const c=arcSpr(p.foe),k=AR_K[p.foe]*VK,t=performance.now()/1
   if(p.foe==='mine'){const pu=.5+.5*Math.sin(t*8+p.i);X.globalAlpha=.35*pu;X.fillStyle='#ff5a5a';circle(0,0,p.hr*1.6);X.fill();X.globalAlpha=1}
   if(p.inv>0&&(performance.now()/80|0)%2)X.globalAlpha=.5;X.rotate(p.rot+Math.PI/2);PX.rimBlit(c,c.pw/2,p.foe==='tur'?c.ph-1:c.ph/2,k);
   if(T-(p.hitT||-9)<.07){X.globalCompositeOperation='lighter';X.globalAlpha=.6;PX.blit(c,c.pw/2,p.foe==='tur'?c.ph-1:c.ph/2,k);X.globalCompositeOperation='source-over'}
-  if(p.foe!=='tur'&&p.foe!=='mine'&&p.foe!=='boss'&&(performance.now()/60|0)%2){X.fillStyle='#ffcf6b';X.globalAlpha=.8;X.fillRect(-1.5*k,c.ph/2*PX.U*k,3*k,(2+Math.random()*2)*k)}
+  if(p.foe!=='tur'&&p.foe!=='mine'&&p.foe!=='boss'&&p.foe!=='mb'&&(performance.now()/60|0)%2){X.fillStyle='#ffcf6b';X.globalAlpha=.8;X.fillRect(-1.5*k,c.ph/2*PX.U*k,3*k,(2+Math.random()*2)*k)}
   X.restore();X.globalAlpha=1;
-  if(p.foe!=='dart'&&p.foe!=='boss'&&p.hp<p.mhp){const w=p.hr*2,bx=p.x-w/2,by=p.y-p.hr-8;X.fillStyle='rgba(255,255,255,.15)';X.fillRect(bx,by,w,2.4);X.fillStyle='#ff6b7a';X.fillRect(bx,by,w*p.hp/p.mhp,2.4)}}
+  if(p.foe!=='dart'&&p.foe!=='boss'&&p.foe!=='mb'&&p.hp<p.mhp){const w=p.hr*2,bx=p.x-w/2,by=p.y-p.hr-8;X.fillStyle='rgba(255,255,255,.15)';X.fillRect(bx,by,w,2.4);X.fillStyle='#ff6b7a';X.fillRect(bx,by,w*p.hp/p.mhp,2.4)}}
 function arcBul(s){const t=performance.now()/1000,r=(s.fb===2?5:3.6)*VK;X.globalAlpha=.35;X.fillStyle='#ff4a6a';circle(s.x,s.y,r*2*(1+.15*Math.sin(t*20+s.x)));X.fill();X.globalAlpha=1;X.fillStyle='#1a1420';circle(s.x,s.y,r+1);X.fill();X.fillStyle='#ff7a8a';circle(s.x,s.y,r);X.fill();X.fillStyle='#fff';circle(s.x-r*.25,s.y-r*.25,r*.45);X.fill()}
 // ---- arcade environment art (Brent: more than planets): per-room theme of far-layer props drawn with parallax, no collision ----
 // themes cycle: asteroid belt, wreck yard (station debris + satellites), nebula. Seeded by room number so co-op screens match.
@@ -1523,7 +1540,7 @@ function arcHud(me,sm){const u=sm?2:3,psc=sm?1.25:1.6,pk=Math.max(1,Math.round(p
   const HP=['.##.##.','#######','#######','.#####.','..###..','...#...'],hy=cy-3*u;for(let h=0;h<hn;h++){const full=h<hl,hx=x+h*8*u;X.fillStyle='#1a1420';HP.forEach((r,j)=>{for(let i=0;i<7;i++)if(r[i]==='#')X.fillRect(hx+(i-1)*u,hy+(j-1)*u,u*3,u*3)});
     HP.forEach((r,j)=>{for(let i=0;i<7;i++)if(r[i]==='#'){X.fillStyle=!full?'#3a3550':j===1&&(i===1||i===2)?'#ffb0b0':'#ff4d5e';X.fillRect(hx+i*u,hy+j*u,u,u)}})}
   x+=hw+gap;pixText(rt,AR.n%5===0?'#ff5a5a':'#ffcf4a',x+rw/2,cy,psc);x+=rw+gap;pixText(st,'#e9eefc',x+sw/2,cy,psc);
-  const boss=players.find(p=>p.foe==='boss'&&p.mode!=='dead');if(boss){const bw=Math.min(340,W*.5),bx=W/2-bw/2,by=cy+ph/2+12;X.fillStyle='#1a1420';X.fillRect(bx-2,by-2,bw+4,10);X.fillStyle='#3a1020';X.fillRect(bx,by,bw,6);X.fillStyle='#ff4a6a';X.fillRect(bx,by,bw*boss.hp/boss.mhp,6);X.fillStyle='#ffa0b8';X.fillRect(bx,by,bw*boss.hp/boss.mhp,2);X.font='700 10px "Chakra Petch",sans-serif';X.textAlign='center';X.fillStyle='#ffa0b8';X.fillText('CARRIER',W/2,by+18)}
+  const boss=players.find(p=>(p.foe==='boss'||p.foe==='mb')&&p.mode!=='dead');if(boss){const bw=Math.min(340,W*.5),bx=W/2-bw/2,by=cy+ph/2+12;X.fillStyle='#1a1420';X.fillRect(bx-2,by-2,bw+4,10);X.fillStyle='#3a1020';X.fillRect(bx,by,bw,6);X.fillStyle='#ff4a6a';X.fillRect(bx,by,bw*boss.hp/boss.mhp,6);X.fillStyle='#ffa0b8';X.fillRect(bx,by,bw*boss.hp/boss.mhp,2);X.font='700 10px "Chakra Petch",sans-serif';X.textAlign='center';X.fillStyle='#ffa0b8';X.fillText(boss.foe==='mb'?arcMB().name:'CARRIER',W/2,by+18)}
   // room progress: thin bar under the strip, fills as the screen climbs to the top fight
   if(AR.ph==='scroll'){const v=arcV(),s0=-v.hh,s1=-AR.len+v.hh-140,f=clamp((s0-AR.sy)/Math.max(1,s0-s1),0,1),bw=Math.min(160,tot+20),bx=x0+tot/2-bw/2,by=cy+ph/2+4;X.fillStyle='#1a1420';X.fillRect(bx-1,by-1,bw+2,5);X.fillStyle='#2a3050';X.fillRect(bx,by,bw,3);X.fillStyle='#7dffb0';X.fillRect(bx,by,bw*f,3)}
   arcCardDraw(sm);
