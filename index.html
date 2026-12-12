@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Moonshot"><meta name="theme-color" content="#050816">
 <title>Moonshot prototype</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: arcade party game, playful but clean
    IDEA: a tiny solar system arena seen from above, like a planetarium toy
@@ -250,13 +250,130 @@ body.netg .joinf,body.netg #bStart,body.netg #bHost,body.neth .joinf{display:non
 @media (max-width:640px){#lobby .starts{flex:none;width:100%;font-size:22px}}
 @media (max-height:520px) and (min-width:641px){#lobby .starts{flex:0 1 380px}#lobby .starts #bStart,#lobby .starts #bArc{font-size:22px}}
 body.netg #lobby .starts{display:none}
+/* ===== lobby + tank picker restyle (Brent's mockups, Dec 12) ===== */
+#lobby .lob{position:relative;width:min(1000px,100%);padding:16px 22px 20px;gap:14px;background:rgba(10,11,32,.94);border:3px solid transparent;border-radius:0;border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20' shape-rendering='crispEdges' fill='%237d74d0'%3E%3Cpath d='M0 6h1v1h-1zM0 7h1v1h-1zM0 8h1v1h-1zM0 9h1v1h-1zM0 10h1v1h-1zM0 11h1v1h-1zM0 12h1v1h-1zM0 13h1v1h-1zM1 6h1v1h-1zM1 13h1v1h-1zM2 4h1v1h-1zM2 5h1v1h-1zM2 6h1v1h-1zM2 13h1v1h-1zM2 14h1v1h-1zM2 15h1v1h-1zM3 4h1v1h-1zM3 15h1v1h-1zM4 2h1v1h-1zM4 3h1v1h-1zM4 4h1v1h-1zM4 15h1v1h-1zM4 16h1v1h-1zM4 17h1v1h-1zM5 2h1v1h-1zM5 17h1v1h-1zM6 0h1v1h-1zM6 1h1v1h-1zM6 2h1v1h-1zM6 17h1v1h-1zM6 18h1v1h-1zM6 19h1v1h-1zM7 0h1v1h-1zM7 19h1v1h-1zM8 0h1v1h-1zM8 19h1v1h-1zM9 0h1v1h-1zM9 19h1v1h-1zM10 0h1v1h-1zM10 19h1v1h-1zM11 0h1v1h-1zM11 19h1v1h-1zM12 0h1v1h-1zM12 19h1v1h-1zM13 0h1v1h-1zM13 1h1v1h-1zM13 2h1v1h-1zM13 17h1v1h-1zM13 18h1v1h-1zM13 19h1v1h-1zM14 2h1v1h-1zM14 17h1v1h-1zM15 2h1v1h-1zM15 3h1v1h-1zM15 4h1v1h-1zM15 15h1v1h-1zM15 16h1v1h-1zM15 17h1v1h-1zM16 4h1v1h-1zM16 15h1v1h-1zM17 4h1v1h-1zM17 5h1v1h-1zM17 6h1v1h-1zM17 13h1v1h-1zM17 14h1v1h-1zM17 15h1v1h-1zM18 6h1v1h-1zM18 13h1v1h-1zM19 6h1v1h-1zM19 7h1v1h-1zM19 8h1v1h-1zM19 9h1v1h-1zM19 10h1v1h-1zM19 11h1v1h-1zM19 12h1v1h-1zM19 13h1v1h-1z'/%3E%3C/svg%3E") 8/16px stretch;box-shadow:0 24px 60px rgba(0,0,0,.55);font-family:Rubik,"Chakra Petch",system-ui,sans-serif}
+#lobby .ldeco{position:absolute;left:21%;top:-31px;width:420px;height:42px;pointer-events:none;overflow:visible}
+#lobby .lob button,#lobby .lob #netCode{font-family:Rubik,"Chakra Petch",system-ui,sans-serif;border-radius:0;box-shadow:none;text-shadow:none}
+/* header: MOONSHOT | YOUR ROOM ---- [INVITE FRIENDS] -- name ✎ */
+#lobby .ltop{display:flex;align-items:center;gap:16px;padding:2px 4px 12px;border-bottom:2px solid #5f58ad;flex-wrap:nowrap}
+#lobby h1{font:800 40px/1 Rubik,sans-serif;letter-spacing:.03em;color:#ffc93a;text-shadow:0 3px 0 #9a5d08,0 0 18px rgba(255,190,60,.18);white-space:nowrap;margin:0}
+#lobby .vsep{flex:none;width:2px;height:34px;background:#4b4590}
+#lobby .room{flex:1;display:flex;align-items:center;gap:14px;min-height:0;padding:0;border:0;background:none;box-shadow:none;min-width:0}
+#lobby .room .lab{font:700 15px/1 Rubik,sans-serif;letter-spacing:.1em;color:#8f88d8;white-space:nowrap}
+#lobby .room .lab,#lobby .room #roomCode,#lobby #pick .pkx{flex:none}
+#setPanel{border-radius:0;border:2px solid #8c84de;background:#15142ff2}#setPanel button{border-radius:0;font-family:Rubik,system-ui,sans-serif;background:#232050;border-color:#5f58ad}
+#lobby .room #roomCode{font:800 22px/1 Rubik,sans-serif;letter-spacing:.24em;color:#ffc93a;min-width:0}#lobby .room #roomCode:empty{display:none}
+#lobby .rline{flex:1 1 40px;height:2px;background:#5f58ad;min-width:12px}#lobby .rline.r2{flex:0 1 40px}
+#lobby .room button{flex:none;min-height:40px;padding:6px 22px;font-size:15px;font-weight:700;letter-spacing:.08em;color:#e6e2ff;background:#232050 padding-box;border:3px solid transparent;border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' shape-rendering='crispEdges' fill='%238c84de'%3E%3Cpath d='M2 0h8v1H2zM2 11h8v1H2zM0 2h1v8H0zM11 2h1v8h-1zM1 1h1v1H1zM10 1h1v1h-1zM1 10h1v1H1zM10 10h1v1h-1z'/%3E%3C/svg%3E") 4/12px stretch}
+#lobby #netName{flex:none;margin:0;display:flex;flex-direction:row;align-items:center;gap:8px;font:700 19px/1 Rubik,sans-serif;color:#fff;white-space:nowrap}
+#lobby #netName b{color:#fff;font-weight:700}
+#lobby #netName button{min-height:0;width:30px;height:30px;padding:3px;margin:0;background:none;border:0;display:flex;align-items:center;justify-content:center}#lobby #netName button svg{width:22px;height:22px}
+/* slots: 3x2 pilot cards */
+#lobby .lslots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 16px;--r:.46}
+#lobby .lsl{position:relative;height:0;padding:0 0 calc(var(--r)*100%);container-type:inline-size;font-size:12px;color:#8b85c9}
+#lobby .lsl .si{position:absolute;inset:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#lobby .lsl.on,#lobby #pick .pkc{border:3px solid transparent;border-image:var(--fr) 4/12px stretch;background:#0c0e26 padding-box}
+#lobby .lsl.on .si,#lobby #pick .ci{clip-path:polygon(3px 0,calc(100% - 3px) 0,100% 3px,100% calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,0 calc(100% - 3px),0 3px)}
+#lobby .lsl.mine{cursor:pointer}
+#lobby .cp{position:absolute;left:0;top:0;height:100%;width:auto;aspect-ratio:203/194;object-fit:cover;image-rendering:auto;-webkit-mask-image:linear-gradient(90deg,#000 76%,transparent);mask-image:linear-gradient(90deg,#000 76%,transparent)}
+#lobby .cn{position:absolute;top:0;bottom:0;right:0;left:calc(var(--r)*100% + 1%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6cqw;padding:0 2cqw;text-align:center;text-shadow:0 2px 0 #05060f}
+#lobby .cn .tk{width:max(30px,21cqw);max-width:100%;height:auto;margin:0 0 1.6cqw;image-rendering:pixelated;opacity:1;filter:drop-shadow(0 2px 0 #05060f)}
+#lobby .lsl .cn b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font:700 max(10.5px,6.3cqw)/1.1 Rubik,sans-serif;color:#fff;letter-spacing:.01em;overflow:hidden;overflow-wrap:anywhere;max-width:100%}
+#lobby .lsl .cn i{display:block;font:800 max(9.5px,5.4cqw)/1.1 Rubik,sans-serif;font-style:normal;letter-spacing:.07em;text-transform:uppercase}
+#lobby .lsl.open{border:2px dashed #5d57a3;border-radius:8px;background:rgba(12,13,36,.55)}
+#lobby .sil{display:block;width:max(26px,18cqw);aspect-ratio:1.45;background:#6e68a8;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;margin-bottom:2.4cqw}
+#lobby .lsl.open b{font:800 max(10.5px,6cqw)/1.1 Rubik,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#8b85c9}
+#lobby .lsl.open i{font:500 max(9.5px,5cqw)/1.25 Rubik,sans-serif;font-style:normal;color:#8b85c9;letter-spacing:.03em}
+#lobby .lsl.join{border-color:#f2c53d;cursor:pointer;animation:joinPulse2 1.8s ease-in-out infinite}
+#lobby .lsl.join .sil{background:#f2c53d}#lobby .lsl.join b{color:#f6c945}#lobby .lsl.join i{color:#d7d2ee}
+@keyframes joinPulse2{50%{background:rgba(242,197,61,.08)}}
+#lobby #netS{margin:0;text-align:center;color:#c6cde6;font-size:13px}
+#lobby #netS button{min-height:32px;padding:2px 14px;margin:0 0 0 6px;font-size:12px;font-weight:700;letter-spacing:.08em;color:#cfcaf5;background:#15142f padding-box;border:3px solid transparent;border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' shape-rendering='crispEdges' fill='%238c84de'%3E%3Cpath d='M2 0h8v1H2zM2 11h8v1H2zM0 2h1v8H0zM11 2h1v8h-1zM1 1h1v1H1zM10 1h1v1h-1zM1 10h1v1H1zM10 10h1v1h-1z'/%3E%3C/svg%3E") 4/12px stretch}
+body.netg #lobby .rline.r2{display:none}
+/* bottom: join row + log/gear, then Arena / Arcade */
+#lobby .lbot{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 12px;padding:14px 0 0;border-top:2px solid #5f58ad;flex-wrap:nowrap}
+#lobby .joinf{display:flex;align-items:center;gap:14px;grid-column:1}
+#lobby .joinf .lab{display:block;grid-column:auto;font:700 15px/1 Rubik,sans-serif;letter-spacing:.06em;color:#8f88d8;white-space:nowrap}
+#lobby .lob #netCode{width:6.6em;min-height:46px;height:46px;padding:4px 10px;font-size:22px;font-weight:800;letter-spacing:.34em;text-align:center;color:#d8d2c2;background:#0b0c22 padding-box;border:3px solid transparent;border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' shape-rendering='crispEdges' fill='%234d4888'%3E%3Cpath d='M2 0h8v1H2zM2 11h8v1H2zM0 2h1v8H0zM11 2h1v8h-1zM1 1h1v1H1zM10 1h1v1h-1zM1 10h1v1H1zM10 10h1v1h-1z'/%3E%3C/svg%3E") 4/12px stretch}
+#lobby .lob #netCode::placeholder{color:#8a867c;opacity:1}
+#lobby .lob #bNetJoin{min-height:46px;height:46px;padding:4px 26px;font-size:19px;font-weight:800;letter-spacing:.06em;color:#fff;background:#6a62b8 padding-box;border:3px solid transparent;border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' shape-rendering='crispEdges' fill='%23a59df2'%3E%3Cpath d='M2 0h8v1H2zM2 11h8v1H2zM0 2h1v8H0zM11 2h1v8h-1zM1 1h1v1H1zM10 1h1v1h-1zM1 10h1v1H1zM10 10h1v1h-1z'/%3E%3C/svg%3E") 4/12px stretch}
+#lobby .lbot #logRow{grid-column:3;display:flex;align-items:center;justify-content:flex-end;gap:12px;margin:0;flex-wrap:nowrap}
+#lobby .lbot #logRow button{min-height:40px;height:40px;padding:4px 22px;font-size:14px;font-weight:700;letter-spacing:.1em;color:#cfcaf5;background:#15142f padding-box;border:3px solid transparent;border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' shape-rendering='crispEdges' fill='%238c84de'%3E%3Cpath d='M2 0h8v1H2zM2 11h8v1H2zM0 2h1v8H0zM11 2h1v8h-1zM1 1h1v1H1zM10 1h1v1h-1zM1 10h1v1H1zM10 10h1v1h-1z'/%3E%3C/svg%3E") 4/12px stretch;opacity:1}
+#lobby .lbot #logRow #bGear{width:44px;min-width:44px;height:40px;padding:0;margin:0;font:22px/1 system-ui,sans-serif;color:#e6e2ff;border-radius:0}
+#lobby .lbot #logRow #bGear[aria-expanded=true]{background:#2a2660 padding-box}
+#lobby .starts{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:14px;padding-top:16px;border-top:2px solid #5f58ad;font-size:44px;flex:none;width:auto}
+#lobby .lob .starts>button{position:relative;min-height:78px;margin:0;padding:6px 10px;font:800 1em/1 Rubik,sans-serif;letter-spacing:.07em;border:3px solid transparent;overflow:hidden}
+#lobby .lob .starts>button::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,var(--dot) 1px,transparent 1.6px) 0 0/5px 5px;-webkit-mask-image:linear-gradient(110deg,#000,transparent 22%,transparent 78%,#000);mask-image:linear-gradient(110deg,#000,transparent 22%,transparent 78%,#000)}
+#lobby .lob #bStart{color:#16152c;background:linear-gradient(#ffd85a,#fdc22f 55%,#f1ae1f) padding-box;border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' shape-rendering='crispEdges' fill='%23ffe27a'%3E%3Cpath d='M2 0h8v1H2zM2 11h8v1H2zM0 2h1v8H0zM11 2h1v8h-1zM1 1h1v1H1zM10 1h1v1h-1zM1 10h1v1H1zM10 10h1v1h-1z'/%3E%3C/svg%3E") 4/12px stretch;box-shadow:inset 0 -6px 0 rgba(170,95,0,.55),inset 0 3px 0 rgba(255,255,255,.35);--dot:rgba(205,120,10,.55)}
+#lobby .lob #bArc{color:#f6dcc6;background:linear-gradient(#97203f,#7f1732 60%,#701229) padding-box;border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' shape-rendering='crispEdges' fill='%23ee5a72'%3E%3Cpath d='M2 0h8v1H2zM2 11h8v1H2zM0 2h1v8H0zM11 2h1v8h-1zM1 1h1v1H1zM10 1h1v1h-1zM1 10h1v1H1zM10 10h1v1h-1z'/%3E%3C/svg%3E") 4/12px stretch;box-shadow:inset 0 -6px 0 rgba(40,0,12,.45),inset 0 3px 0 rgba(255,255,255,.12);--dot:rgba(30,0,10,.45)}
+#lobby .starts #bStart,#lobby .starts #bArc{font-size:1em;min-width:0}
+#lobby .lob .starts>button:active{transform:translateY(2px)}
+/* tank picker: panel inside the lobby, between header and Arena/Arcade */
+#lobby #pick{position:absolute;inset:-3px;z-index:5;display:block;padding:0;background:rgba(5,6,18,.62)}
+#lobby #pick .pkb{position:absolute;left:-10px;right:-10px;top:var(--pt,60px);bottom:auto;max-height:calc(100% - var(--pt,60px) - var(--pb,110px));display:flex;flex-direction:column;gap:12px;padding:14px 20px 20px;overflow:auto;background:#0c0d29 padding-box;border:3px solid transparent;border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' shape-rendering='crispEdges' fill='%23a097f5'%3E%3Cpath d='M2 0h8v1H2zM2 11h8v1H2zM0 2h1v8H0zM11 2h1v8h-1zM1 1h1v1H1zM10 1h1v1h-1zM1 10h1v1H1zM10 10h1v1h-1z'/%3E%3C/svg%3E") 4/12px stretch;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+#lobby #pick .pkb.full{left:4px;right:4px}
+#lobby #pick .pkhd{position:relative;display:flex;align-items:center;justify-content:center;gap:14px;padding:0 56px;flex:none}
+#lobby #pick .hl{flex:1 1 0;max-width:300px;height:2px;background:#5f58ad}
+#lobby #pick h2,#lobby #pick .st{flex:none}
+#lobby #pick .st{color:#ffc93a;font-size:22px;line-height:1}
+#lobby #pick h2{margin:0;font:800 34px/1.1 Rubik,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ffc93a;white-space:nowrap}
+#lobby #pick .pkx{position:absolute;right:0;top:50%;transform:translateY(-50%);width:46px;height:46px;min-height:0;padding:0;display:flex;align-items:center;justify-content:center;color:#fff;background:#1b1940 padding-box;border:3px solid transparent;border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' shape-rendering='crispEdges' fill='%238c84de'%3E%3Cpath d='M2 0h8v1H2zM2 11h8v1H2zM0 2h1v8H0zM11 2h1v8h-1zM1 1h1v1H1zM10 1h1v1h-1zM1 10h1v1H1zM10 10h1v1h-1z'/%3E%3C/svg%3E") 4/12px stretch}
+#lobby #pick .pkx svg{width:18px;height:18px}
+#lobby #pick .pkgr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 14px;--r:.535;flex:none}
+#lobby #pick .pkc{position:relative;display:block;width:auto;height:0;min-height:0;padding:0 0 calc(var(--r)*100% + 2px);margin:0;container-type:inline-size;cursor:pointer;color:#c9c5e6;text-transform:none;letter-spacing:0;overflow:visible}
+#lobby #pick .ci{position:absolute;inset:0;overflow:hidden;display:block}
+#lobby #pick .pkc .cn b{display:block;font:800 max(11px,7.4cqw)/1.1 Rubik,sans-serif;text-transform:uppercase;letter-spacing:.01em;white-space:nowrap}
+#lobby #pick .pkc .cn i{display:block;font:700 max(9px,5.6cqw)/1.25 Rubik,sans-serif;font-style:normal;text-transform:uppercase;letter-spacing:.03em;color:#c9c5e6}
+#lobby #pick .pkc .cn .tk{width:max(30px,24cqw);margin-bottom:2cqw}
+#lobby #pick .pkc.cur::after{content:"";position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);border:10px solid transparent;border-top:11px solid #ffd23f;border-bottom:0;filter:drop-shadow(0 2px 0 #05060f)}
+#lobby #pick .pkc:hover:not(:disabled){filter:brightness(1.12)}
+#lobby #pick .pkc:disabled{cursor:default;filter:grayscale(1) brightness(.55)}
+/* portrait phones */
+@media (max-width:640px){
+ #lobby .lob{padding:12px 14px 16px;gap:12px}
+ #lobby .ldeco{left:12%;width:300px;top:-26px}
+ #lobby .ltop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 12px;padding-bottom:10px}
+ #lobby h1{font-size:30px}#lobby .vsep,#lobby .rline.r2{display:none}
+ #lobby #netName{justify-self:end;font-size:15px;min-width:0;max-width:100%}#lobby #netName b{overflow:hidden;text-overflow:ellipsis;min-width:0}
+ #lobby .room{grid-column:1/-1;gap:10px}#lobby .room .lab{font-size:13px}#lobby .room button{min-height:36px;padding:4px 14px;font-size:13px}
+ #lobby .lslots{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;--r:.46}
+ #lobby .lbot{grid-template-columns:minmax(0,1fr);gap:10px}
+ #lobby .joinf{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;grid-column:1}#lobby .joinf .lab{font-size:12px}
+ #lobby .lob #netCode{width:100%;font-size:18px}#lobby .lob #bNetJoin{padding:4px 16px;font-size:16px}
+ #lobby .lbot #logRow{grid-column:1;justify-content:flex-end}#lobby .lbot #logRow button{font-size:12px;padding:4px 14px;height:36px;min-height:36px}#lobby .lbot #logRow #bGear{height:36px}
+ #lobby .starts{gap:10px;font-size:28px;margin-top:4px;padding-top:12px}#lobby .lob .starts>button{min-height:60px}
+ #lobby #pick .pkb{left:-6px;right:-6px;padding:12px 12px 16px;gap:10px}
+ #lobby #pick .pkhd{padding:0 44px;gap:8px}#lobby #pick .hl{display:none}#lobby #pick h2{font-size:21px}#lobby #pick .st{font-size:15px}#lobby #pick .pkx{width:38px;height:38px}
+ #lobby #pick .pkgr{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px}
+}
+@media (max-width:380px){#lobby h1{font-size:26px}#lobby #netName{font-size:13px}#lobby .joinf .lab{display:none}#lobby .joinf{grid-template-columns:minmax(0,1fr) auto}#lobby #pick h2{font-size:18px}#lobby #pick .st{display:none}}
+/* short landscape phones (iPhone 15 home-screen app: 852x393) */
+@media (max-height:520px) and (min-width:641px){
+ #lobby .lob{padding:8px 16px 10px;gap:8px;border-image-width:12px}
+ #lobby .ldeco{top:-22px;width:300px;height:30px}
+ #lobby .ltop{padding:0 2px 7px;gap:12px}
+ #lobby h1{font-size:26px}#lobby .vsep{height:24px}
+ #lobby .room{gap:10px}#lobby .room .lab{font-size:12px}#lobby .room button{min-height:30px;height:30px;padding:2px 14px;font-size:12px}
+ #lobby #netName{font-size:14px}#lobby #netName button{width:24px;height:24px}#lobby #netName button svg{width:17px;height:17px}
+ #lobby .lslots{gap:7px 10px;--r:.31}
+ #lobby .lbot{padding-top:7px}
+ #lobby .joinf{gap:10px}#lobby .joinf .lab{font-size:12px}
+ #lobby .lob #netCode,#lobby .lob #bNetJoin{min-height:34px;height:34px;font-size:16px}#lobby .lob #netCode{width:6em}#lobby .lob #bNetJoin{padding:2px 16px}
+ #lobby .lbot #logRow{gap:8px}#lobby .lbot #logRow button{min-height:32px;height:32px;padding:2px 12px;font-size:11px}#lobby .lbot #logRow #bGear{width:36px;min-width:36px;font-size:18px}
+ #lobby .starts{font-size:28px;gap:14px;margin-top:8px;padding-top:8px}#lobby .lob .starts>button{min-height:48px}
+ #lobby #pick .pkb{padding:8px 14px 12px;gap:8px}#lobby #pick h2{font-size:22px}#lobby #pick .pkx{width:34px;height:34px}#lobby #pick .pkhd{padding:0 44px}
+ #lobby #pick .pkgr{gap:10px;--r:.41}
+}
+@media (max-height:520px) and (min-width:641px) and (max-width:780px){#lobby .lbot #logRow #bLog{padding:2px 8px;letter-spacing:.04em}}
+/* ===== end restyle ===== */
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div class="ov" id="lobby"><div class="lob">
-  <div class="ltop"><h1>MOONSHOT</h1><div class="room" id="roomBox"><div class="rc"><span class="lab">Your room</span><b id="roomCode"></b><span class="rhint">Play with friends online</span></div><button id="bHost">Invite friends</button><button id="bShare" class="hide">Share link</button></div><span id="netName"></span></div>
-  <div class="slots" id="slots"></div><div id="pick" class="hide"></div>
+  <svg class="ldeco" viewBox="0 0 400 40" aria-hidden="true"><path d="M8 38 Q150 -6 300 26" fill="none" stroke="#5a53a8" stroke-width="2"/><path d="M300 14l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#ffd36b"/><circle cx="300" cy="26" r="7" fill="#ffd36b" opacity=".25"/></svg>
+  <div class="ltop"><h1>MOONSHOT</h1><i class="vsep"></i><div class="room" id="roomBox"><span class="lab">Your room</span><b id="roomCode"></b><i class="rline"></i><button id="bHost">Invite friends</button><button id="bShare" class="hide">Share link</button><i class="rline r2"></i></div><span id="netName"></span></div>
+  <div class="lslots" id="slots"></div><div id="pick" class="hide"></div>
   <p id="netS"></p>
   <div class="lbot"><div class="joinf"><span class="lab">Join a friend</span><input id="netCode" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Room code"><button id="bNetJoin">Join</button></div><p id="logRow"><button id="bLog">Send match log</button><button id="bBoss" class="hide">Boss test</button><button id="bGear" aria-label="Settings" aria-expanded="false">⚙</button></p><div class="starts"><button class="pri" id="bStart">Arena</button><button id="bArc">Arcade</button></div></div>
   <div id="legacy" hidden><div class="row" id="modeRow"><span class="lab">Mode <kbd>M</kbd></span><button class="pill" id="mDM">Deathmatch, first to 10</button><button class="pill" id="mLMS">Last Man Standing, 3 lives</button><button class="pill" id="mSCR">Scrap (.io, mobile style)</button><button class="pill" id="mSRV">Survivor</button><button class="pill" id="mELM">Scrap Elimination, up to 8</button></div><div class="btns" id="mainBtns"><button class="hide" id="bQuick">Quick match</button><button class="hide" id="bJoin">Join with touch</button><button id="bBot">Add bot <kbd>B</kbd></button><button id="bUnbot">Remove bot <kbd>N</kbd></button></div><div class="btns sett" id="setBtns"><button id="bGuide">Aim guide <kbd>T</kbd>: <b id="guideS">off</b></button><button id="bLives">Survivor lives: <b id="livesS">3</b></button><button id="bSpeed">Game speed: <b id="speedS"></b></button><button id="bFull">Fullscreen</button></div><details class="how"><summary>How to play</summary>
@@ -512,6 +629,8 @@ let state='lobby',mode='surv',guide=false,T=0,players=[],shots=[],parts=[],slots
 const lobbyEl=document.getElementById('lobby'),resEl=document.getElementById('results');
 function slotFor(ctrl){return slots.find(s=>s.type===ctrl.type&&s.idx===ctrl.idx)}
 // ---------- tank pick: each slot owns a colour index c (0-7); humans choose, bots take what's left ----------
+// stepped pixel-corner frame (border-image) in a given colour, for lobby/picker cards (Brent's mockups, Dec 12)
+const FRAME=col=>`url(data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' shape-rendering='crispEdges' fill='${col}'><path d='M2 0h8v1H2zM2 11h8v1H2zM0 2h1v8H0zM11 2h1v8h-1zM1 1h1v1H1zM10 1h1v1h-1zM1 10h1v1H1zM10 10h1v1h-1z'/></svg>`).replace(/'/g,'%27').replace(/\(/g,'%28').replace(/\)/g,'%29')})`;
 const PILOT_IMG=c=>`<img class="pp" src="pilots/${c}.jpg" alt="" draggable="false">`;
 const TANK_N=['Standard','Scout','Bulwark','Lancer','Bubble','Howler','Mammoth','Ironclad'];
 function myTank(){let c=0;try{c=parseInt(localStorage.getItem('msTank')||'0',10)}catch(_){}return c>=0&&c<8?c:0}
@@ -526,9 +645,14 @@ function pickTank(c){const nw=pickNew;pickNew=null;closePick();
   try{localStorage.setItem('msTank',c)}catch(_){}if(NET.guest){try{NET.conn&&NET.conn.send({k:'pick',c})}catch(_){}return}const sl=pickSl&&slots.includes(pickSl)?pickSl:slots.find(isLocal);if(sl)setPick(sl,c);else renderLobby()}
 function closePick(){const e=$('pick');if(e)e.classList.add('hide')}
 let pickSl=null;function openPick(nw,tg){pickNew=nw||null;const e=$('pick'),mine=nw?null:tg||(NET.guest?slots.find(s=>s.type==='me'):slots.find(isLocal));pickSl=mine;const cur=mine&&mine.c!=null?mine.c:myTank();
-  e.innerHTML='<div class="pk"><p class="pkh">'+(nw&&nw.type==='kb'&&nw.idx===1?'Player 2: choose a tank (arrows + right shift)':'Choose your tank')+'<button class="pkx" aria-label="Close">✕</button></p><div class="pkg">'+[...Array(8).keys()].map(c=>{const t=slots.find(s=>s!==mine&&s.c===c&&s.type!=='bot');
-    return`<button class="pkt${c===cur?' cur':''}" data-c="${c}" style="--c:${COLS[c]}"${t?' disabled':''}>${PILOT_IMG(c)}${tankIcon(c)}<b style="color:${COLS[c]}">${TANK_N[c]}</b><i>${t?'taken':SPEC_N[c]}</i><span class="spec">${SPEC[c].map(k=>UPICON(k,UPS.find(u=>u[0]===k)[3])).join('')}</span></button>`}).join('')+'</div></div>';
-  e.classList.remove('hide')}
+  e.innerHTML='<div class="pkb"><div class="pkhd"><i class="hl"></i><span class="st">✦</span><h2>'+(nw&&nw.type==='kb'&&nw.idx===1?'Player 2: choose a tank':'Choose your tank')+'</h2><span class="st">✦</span><i class="hl"></i><button class="pkx" aria-label="Close"><svg viewBox="0 0 7 7" shape-rendering="crispEdges"><path fill="currentColor" d="M0 0h2v1h1v1h1V1h1V0h2v2H6v1H5v1h1v1h1v2H5V6H4V5H3v1H2v1H0V5h1V4h1V3H1V2H0z"/></svg></button></div><div class="pkgr">'+[...Array(8).keys()].map(c=>{const t=slots.find(s=>s!==mine&&s.c===c&&s.type!=='bot');
+    return`<button class="pkc${c===cur?' cur':''}" data-c="${c}" style="--c:${COLS[c]};--fr:${FRAME(c===cur?'#ffd23f':COLS[c])}"${t?' disabled':''}><span class="ci"><img class="cp" src="pilots/c${c}.jpg" alt="" draggable="false"><span class="cn">${tankIcon(c)}<b style="color:${COLS[c]}">${TANK_N[c]}</b><i>${t?'Taken':SPEC_N[c].replace(' + ',' +<br>')}</i></span></span></button>`}).join('')+'</div></div>';
+  e.classList.remove('hide');pickFit()}
+// tank picker sits inside the lobby panel between the header and the Arena/Arcade buttons (Brent's mockup); covers the whole panel when that gap is too small
+function pickFit(){const e=$('pick');if(!e||e.classList.contains('hide'))return;const lob=e.parentNode,pk=e.firstChild;if(!pk)return;const L=lob.getBoundingClientRect(),hd=lob.querySelector('.ltop').getBoundingClientRect(),st=lob.querySelector('.starts').getBoundingClientRect();
+  const t=hd.bottom-L.top+6,b=L.bottom-st.top+8,set=(t,b)=>{e.style.setProperty('--pt',t+'px');e.style.setProperty('--pb',b+'px')},over=()=>pk.scrollHeight>pk.clientHeight+2;pk.classList.remove('full');
+  set(t,b);if(over()){set(t,8);if(over()){set(8,8);pk.classList.add('full')}}}
+addEventListener('resize',()=>setTimeout(pickFit,60));
 function join(ctrl){if(NET.guest)return;if(slotFor(ctrl))return;if(ctrl.c==null)ctrl.c=freeC(isLocal(ctrl)?myTank():ctrl.want,isLocal(ctrl));if(slots.length>=maxSlots()&&ctrl.type!=='bot'){const i=slots.map(s=>s.type).lastIndexOf('bot');if(i>=0)slots.splice(i,1)}if(slots.length>=maxSlots())return;slots.push(ctrl);SX.tap();renderLobby()}
 function onKey(c){if(NET.guest&&state==='lobby')return;
   if(state==='lobby'){if(c==='Space')join({type:'kb',idx:0});else if(c==='Slash')join({type:'kb',idx:1});else if(c==='KeyB')join({type:'bot',idx:Math.random()});
@@ -544,8 +668,8 @@ const tap=(id,f)=>$(id).addEventListener('click',e=>{e.preventDefault();f();e.cu
 tap('bSpeed',()=>{speedI=(speedI+1)%SPEEDS.length;renderLobby()});tap('bJoin',()=>join({type:'touch',idx:0}));tap('bBot',()=>join({type:'bot',idx:Math.random()}));tap('bUnbot',()=>onKey('KeyN'));tap('bGuide',()=>onKey('KeyT'));
 tap('mDM',()=>{mode='dm';renderLobby()});tap('mLMS',()=>{mode='lms';renderLobby()});tap('mSCR',()=>{mode='scrap';renderLobby()});tap('mELM',()=>{mode='elim';renderLobby()});tap('mSRV',()=>{mode='surv';renderLobby()});tap('bLives',()=>{survLives=LIFE_OPTS[(LIFE_OPTS.indexOf(survLives)+1)%LIFE_OPTS.length];mode='surv';renderLobby()});tap('bStart',()=>{const c=($('netCode').value||'').trim();if(NET.joining)return;if(c&&!NET.host&&!NET.guest){netJoin(c);return}quickStart('touch')});tap('bRe',start);tap('bLob',toLobby);tap('bMenu',toLobby);
 tap('bQuick',()=>quickStart('touch'));
-$('slots').addEventListener('click',e=>{const sl=e.target.closest('.slot');if(!sl)return;if(sl.dataset.pick)openPick(undefined,slots[+sl.dataset.pick]);else if(sl.dataset.join){const nw=NET.guest?null:nextLocal();openPick(nw||undefined)}});
-$('pick').addEventListener('click',e=>{const b=e.target.closest('.pkt');if(b){if(!b.disabled)pickTank(+b.dataset.c)}else if(e.target.id==='pick'||e.target.closest('.pkx')){pickNew=null;closePick()}});
+$('slots').addEventListener('click',e=>{const sl=e.target.closest('.lsl');if(!sl)return;if(sl.dataset.pick)openPick(undefined,slots[+sl.dataset.pick]);else if(sl.dataset.join){const nw=NET.guest?null:nextLocal();openPick(nw||undefined)}});
+$('pick').addEventListener('click',e=>{const b=e.target.closest('.pkc');if(b){if(!b.disabled)pickTank(+b.dataset.c)}else if(e.target.id==='pick'||e.target.closest('.pkx')){pickNew=null;closePick()}});
 // Start from the lobby: join whoever pressed it (tap = touch, Enter = keyboard) if no local player is in, then fill to 6 with bots
 function quickStart(how){if(NET.guest)return;if(!slots.some(s=>s.type==='touch'||s.type==='kb'||s.type==='pad'))join(how==='touch'?{type:'touch',idx:0}:{type:'kb',idx:0});
   while(slots.length<MATCH_N){const n=slots.length;join({type:'bot',idx:Math.random(),auto:1});if(slots.length===n)break}start()}
@@ -556,10 +680,12 @@ const TI={};function tankIcon(i){if(!TI[i])try{const col=COLS[i],t=PX.tank(col,f
 function renderLobby(){
   const nP=Math.max(MATCH_N,Math.min(maxSlots(),slots.length));
   const sp=c=>`<span class="spec" title="${SPEC_N[c]}">${SPEC[c].map(k=>UPICON(k,UPS.find(u=>u[0]===k)[3])).join('')}</span>`;
+  const sil=c=>{tankIcon(0);return TI[0]?`<i class="sil" style="-webkit-mask-image:url(${TI[0]});mask-image:url(${TI[0]})"></i>`:''};
   document.getElementById('slots').innerHTML=[...Array(nP).keys()].map(i=>{const s=slots[i];
-    if(!s){const can=i===slots.length&&(NET.guest?false:!!nextLocal()||!slots.some(isLocal));return can?`<div class="slot open" data-join="1"><div class="si">${tankIcon(0)}<b>Tap to join</b><i>pick your tank</i></div></div>`:`<div class="slot open"><div class="si">${tankIcon(0)}<b>Open</b><i>bot fills</i></div></div>`}
-    const c=s.c??i,nm_=s.nm||(NET.host?slotName(s):''),you=s.type==='me'||(s.type!=='net'&&s.type!=='bot'&&s.type!=='host'),who=s.type==='bot'?'Bot':nm_?esc(nm_):s.type==='net'?'Online player':s.type==='host'?'Host':s.type==='pad'?'Gamepad '+(s.idx+1):'You';
-    return`<div class="slot on ban${you?' mine':''}"${you?` data-pick="${i}"`:''} style="--c:${COLS[c]}"><img class="bn" src="pilots/b${c}.jpg" alt="" draggable="false"><div class="bi">${tankIcon(c)}<b style="color:${COLS[c]}">${s.type==='kb'&&s.idx===1?'P2':you?'YOU':s.type==='bot'?'BOT':who.toUpperCase()}</b><i>${TANK_N[c]}</i><u>${s.type==='kb'&&s.idx===1?'arrows · tap to change':you?'tap to change':SPEC_N[c]}</u>${sp(c)}</div></div>`}).join('');
+    if(!s){const can=i===slots.length&&(NET.guest?false:!!nextLocal()||!slots.some(isLocal));return can?`<div class="lsl open join" data-join="1"><div class="si">${sil()}<b>Tap to join</b><i>Pick your tank</i></div></div>`:`<div class="lsl open"><div class="si">${sil()}<b>Open</b><i>Bot fills</i></div></div>`}
+    const c=s.c??i,nm_=s.nm||(NET.host?slotName(s):''),you=s.type==='me'||(s.type!=='net'&&s.type!=='bot'&&s.type!=='host'),first=you&&(s.type==='me'||s===slots.find(isLocal)),
+      who=s.type==='kb'&&s.idx===1?'Player 2':first?myName():s.type==='bot'?'Bot':nm_?esc(nm_):s.type==='net'?'Online player':s.type==='host'?'Host':s.type==='pad'?'Gamepad '+(s.idx+1):'You';
+    return`<div class="lsl on${you?' mine':''}"${you?` data-pick="${i}" title="Tap to change tank"`:''} style="--c:${COLS[c]};--fr:${FRAME(COLS[c])}"><div class="si"><img class="cp" src="pilots/c${c}.jpg" alt="" draggable="false"><div class="cn">${tankIcon(c)}<b>${who}</b><i style="color:${COLS[c]}">${TANK_N[c]}</i></div></div></div>`}).join('');
   document.getElementById('mDM').className='pill'+(mode==='dm'?' sel':'');document.getElementById('mLMS').className='pill'+(mode==='lms'?' sel':'');$('mSCR').className='pill'+(mode==='scrap'?' sel':'');$('mELM').className='pill'+(mode==='elim'?' sel':'');$('mSRV').className='pill'+(mode==='surv'?' sel':'');$('mSRV').textContent='Survivor, '+survLives+(survLives>1?' lives':' life');$('livesS').textContent=survLives;
   document.getElementById('guideS').textContent=guide?'on':'off';$('speedS').textContent=SPEED_N[speedI];
   $('bJoin').disabled=!!slotFor({type:'touch',idx:0});$('bStart').disabled=false;
@@ -1912,7 +2038,7 @@ const PFX='moonshot-io-',R1=v=>Math.round(v*10)/10,R3=v=>Math.round(v*1000)/1000
 function netMsg(t){$('netS').innerHTML=t}
 const esc=t=>String(t).replace(/[^A-Za-z0-9 '\-]/g,'').slice(0,16),NM_A=['Swift','Brave','Lucky','Cosmic','Rusty','Turbo','Sneaky','Mighty','Jolly','Fuzzy','Zippy','Stormy','Sunny','Lunar','Rocket','Noisy','Clever','Wild'],NM_B=['Otter','Falcon','Badger','Comet','Panda','Gecko','Moose','Raven','Tiger','Walrus','Lynx','Squid','Koala','Yeti','Fox','Hawk','Beetle','Wombat'];
 function myName(){let n='';try{n=localStorage.getItem('msName')||''}catch(_){}if(!esc(n)){n=NM_A[Math.random()*NM_A.length|0]+' '+NM_B[Math.random()*NM_B.length|0];try{localStorage.setItem('msName',n)}catch(_){}}return esc(n)}
-function showName(){$('netName').innerHTML='You are <b>'+myName()+'</b>'+(NET.host||NET.guest?'':'<button id="bReName">New name</button>');const b=$('bReName');if(b)b.onclick=e=>{e.preventDefault();try{localStorage.removeItem('msName')}catch(_){}showName()}}
+function showName(){$('netName').innerHTML='<b>'+myName()+'</b>'+(NET.host||NET.guest?'':'<button id="bReName" aria-label="New name" title="New name"><svg viewBox="0 0 10 10" shape-rendering="crispEdges"><path fill="#ffc93a" d="M7 0h1v1h1v1h1v1H9v1H8V3H7V2H6V1h1zM5 2h1v1h1v1h1v1H7v1H6v1H5v1H4v1H3V8H2V7H1V6h1V5h1V4h1V3h1z"/><path fill="#c8901c" d="M1 7h1v1h1v1h1v1H0V9h1z"/></svg></button>');const b=$('bReName');if(b)b.onclick=e=>{e.preventDefault();try{localStorage.removeItem('msName')}catch(_){}showName();try{renderLobby()}catch(_){}}}
 function loadPeer(){return new Promise((ok,no)=>{if(window.Peer)return ok();const srcs=['peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js'];
   const tryN=i=>{if(i>=srcs.length)return no(new Error('load'));const s=document.createElement('script');s.src=srcs[i];s.onload=()=>window.Peer?ok():tryN(i+1);s.onerror=()=>tryN(i+1);document.head.appendChild(s)};tryN(0)})}
 async function turnCreds(){try{const user=(Math.floor(Date.now()/1000)+86400)+':moonshot',k=await crypto.subtle.importKey('raw',new TextEncoder().encode('openrelayprojectsecret'),{name:'HMAC',hash:'SHA-1'},false,['sign']),sig=await crypto.subtle.sign('HMAC',k,new TextEncoder().encode(user));
