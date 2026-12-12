@@ -2276,7 +2276,7 @@ window.__perks=PERKS;window.__touch=touch;window.__dbg={players:()=>players,rend
 placeBodies(0);renderLobby();requestAnimationFrame(frame);
 // title screen: one tap in (skipped when opening a ?join link)
 {const T_=$('title'),go=()=>{T_.classList.add('hide')};try{$('parade').innerHTML=[0,1,2,3,4,5].map(tankIcon).join('')}catch(_){}
- if(new URLSearchParams(location.search).get('join'))go();tap('bPlay',go);T_.addEventListener('pointerdown',e=>{if(!e.target.closest('h1'))go()});
+ if(new URLSearchParams(location.search).get('join'))go();tap('bPlay',go);T_.addEventListener('click',e=>{if(!e.target.closest('h1'))go()});// click, not pointerdown: hiding on pointerdown let the same tap land on the lobby's Arena/Arcade buttons
  addEventListener('keydown',e=>{if(!T_.classList.contains('hide')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopImmediatePropagation();go()}},true)}
 }
 </script>
