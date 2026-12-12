@@ -457,6 +457,10 @@ function crunch({d=.2,v=.3,t=0,type='lowpass',f=2000,f2,rate=1}){const a=au();if
 // legacy call sites: glides become 8-bit pitch steps, sawtooth->thin pulse, sine->triangle
 function beep(f1,f2,dur,type,vol){const w=type==='square'?'p25':type==='sawtooth'?'p12':'triangle',v=Math.min(.16,vol*(w==='triangle'?3.2:2.2));
   if(f1===f2)return chip({w,f:f1,d:dur,v});const n=Math.max(2,Math.min(8,Math.round(dur/.03))),st=[];for(let i=0;i<n;i++)st.push([dur*i/n,f1*Math.pow(f2/f1,i/(n-1))]);chip({w,steps:st,d:dur,v})}
+// boss armor (Brent): hits on the armor ring off with a bright metallic double "ding ding"; reactor hits land with a heavy crunch
+let armSt=0,wkSt=0;function armorS(){const n=performance.now();if(n-armSt<90)return;armSt=n;const j=.97+Math.random()*.06;
+  chip({w:'sine',f:2490*j,d:.22,v:.11});chip({w:'sine',f:3735*j,d:.12,v:.05});chip({w:'sine',f:2220*j,d:.18,v:.07,t:.075});chip({w:'sine',f:3330*j,d:.1,v:.03,t:.075});crunch({type:'highpass',f:6000,d:.03,v:.08})}
+function weakS(){const n=performance.now();if(n-wkSt<70)return;wkSt=n;crunch({rate:.6,f:2400,f2:200,d:.16,v:.3});chip({w:'triangle',f:180,f2:60,d:.16,v:.22});chip({w:'p25',steps:[[0,330],[.04,220],[.08,147]],d:.12,v:.07})}
 function popS(s){crunch({rate:.9,f:3800,f2:700,d:.08+.08*s,v:Math.min(.3,.25*s)});chip({w:'triangle',f:220,f2:110,d:.08,v:.12})}
 function foeS(s){const big=s>=1.4;crunch({rate:.8,f:4200,f2:500,d:.15+.08*s,v:Math.min(.32,.2*s)});chip({w:'p25',steps:[[0,1175],[.035,880],[.07,587]],d:.12,v:.06});
   if(big)chip({w:'p12',steps:[[0,392],[.05,311],[.1,233],[.15,175]],d:.24,v:.07,t:.06})}
@@ -1668,7 +1672,7 @@ function arcBoss(p,dt,tg,aT,v){const ai=p.ai,hy=AR.sy-v.hh*(W<H?.55:.42);p.rot=M
     for(let i=0;i<16;i++)arcBShot(p,i/16*6.2832+c.a0,110*sp);beep(180,90,.3,'sawtooth',.05);done=true}
   if(done){ai.cur=null;p.tg=null;ai.wait=st===1?.55:st===2?.4:.25}}
 // enemy hits (called from ioHit): plain hit points, siphon/berserker lifesteal and executioner still work
-function arcHit(p,dmg,by,x,y){if(p.wk!=null&&by&&!by.foe){const a=Math.atan2((y==null?p.y:y)-p.y,(x==null?p.x:x)-p.x);if(Math.abs(wrap(a-p.wk))<1.05){dmg*=1.5;spark(x==null?p.x:x,y==null?p.y:y,'#ffcf4a',8)}else{dmg*=.2;spark(x==null?p.x:x,y==null?p.y:y,'#b8c4dc',4);if(T-(AR.tinkT||0)>.12){AR.tinkT=T;beep(1800,1400,.04,'square',.02)}}}
+function arcHit(p,dmg,by,x,y){if(p.wk!=null&&by&&!by.foe){const a=Math.atan2((y==null?p.y:y)-p.y,(x==null?p.x:x)-p.x);if(Math.abs(wrap(a-p.wk))<1.05){dmg*=1.5;p.whT=T;spark(x==null?p.x:x,y==null?p.y:y,'#ffcf4a',8);weakS()}else{dmg*=.2;p.dfT=T;spark(x==null?p.x:x,y==null?p.y:y,'#b8c4dc',4);armorS()}}
   const h0=p.hp;p.hp=Math.max(0,p.hp-dmg);const dd=h0-p.hp;p.hitT=T;
   if(by&&by!==p&&!by.foe&&by.mode!=='dead'){if(has(by,'siph')&&by.hp<maxHP(by)){by.hp=Math.min(maxHP(by),by.hp+.3*rm(by,'siph')*dd);spark(by.x,by.y,'#7dffb0',4)}if(bzOn(by)&&by.hp<maxHP(by))by.hp=Math.min(maxHP(by),by.hp+.5*rm(by,'last')*dd);if(has(by,'exec')&&p.hp<=.3*rm(by,'exec')*p.mhp&&p.foe!=='boss')p.hp=0}
   spark(x==null?p.x:x,y==null?p.y:y,'#ffd0a0',5);if(p.hp<=0)arcKill(p,by)}
@@ -1732,12 +1736,12 @@ function arcOverShow(st){state='results';const nb=st.score>AR.best;AR.best=Math.
 
 // ---- arcade online co-op: host adds room, scroll and enemy identities to each snapshot; guests rebuild planets and enemies from them ----
 function arcNetOut(m){m.ar={n:AR.n,ph:AR.ph,kd:AR.kd,kt:AR.kt,io:AR.intro?1:0,sy:R1(AR.sy),hh:R1(AR.hh||0),len:AR.len,w:AR_W,sc:AR.score,ki:AR.kills,go:AR.gate&&AR.gate.open?1:0,gy:AR.gate?R1(AR.gate.y):0,b:BODIES.map(b=>[AR_PL.indexOf(b),R1(b.fx),R1(b.fy)]),lb:(AR.lobs||[]).map(l=>[R1(l.sx),R1(l.sy),R1(l.tx),R1(l.ty),R3(l.t),l.d,R3(l.an)]),cw:(AR.crw||[]).map(c=>[BODIES.indexOf(c.b),R3(c.a),c.dir,R3(c.t),R1(c.sx),R1(c.sy)])};
-  m.FK=players.map(p=>p.foe?[p.nid||(p.nid=++NET.sid),p.foe,p.hr||0,R3(p.mhp||0),p.foe==='ace'?COLS.indexOf(p.col):0,p.b?BODIES.indexOf(p.b):-1,p.tel?1:0,p.tg==null?null:p.tg,p.bm?[R3(p.bm.a),p.bm.ph,R1(p.bm.L)]:0,p.wk==null?null:R3(p.wk)]:0)}
+  m.FK=players.map(p=>p.foe?[p.nid||(p.nid=++NET.sid),p.foe,p.hr||0,R3(p.mhp||0),p.foe==='ace'?COLS.indexOf(p.col):0,p.b?BODIES.indexOf(p.b):-1,p.tel?1:0,p.tg==null?null:p.tg,p.bm?[R3(p.bm.a),p.bm.ph,R1(p.bm.L)]:0,p.wk==null?null:R3(p.wk),(T-(p.dfT||-9)<.12?1:0)|(T-(p.whT||-9)<.12?2:0)]:0)}
 function arcNetIn(d){const a=d.ar,sig=a.b.map(x=>x.join(',')).join(';');if(a.n!==AR.n){if(AR.n)AR.inT=performance.now(),flash=.3;arcCard(a.n);NET.fmap=new Map();AR.bsig=null}
   if(sig!==AR.bsig){AR.bsig=sig;BODIES.length=0;for(const[i,x,y]of a.b){const b=AR_PL[i];if(!b)continue;b.fx=x;b.fy=y;BODIES.push(b)}placeBodies(T)}AR.kd=a.kd||0;AR.kt=a.kt||0;
   const nn=a.n!==AR.n;AR.n=a.n;AR.ph=a.ph;AR.intro=!!a.io;AR.sy=a.sy;AR.hh=a.hh;AR.len=a.len;AR_W=a.w;if(nn)arcDecoGen(a.n);AR.score=a.sc;AR.kills=a.ki;AR.gate={y:a.gy,open:!!a.go};ARENA=ZONE=1e5;AR.lobs=(a.lb||[]).map(l=>({sx:l[0],sy:l[1],tx:l[2],ty:l[3],t:l[4],d:l[5],an:l[6]||0}));AR.crw=(a.cw||[]).map(c=>{const b=BODIES[c[0]];if(!b)return null;const r=b.R+9;return{b,a:c[1],dir:c[2],t:c[3],sx:c[4],sy:c[5],x:b.x+Math.cos(c[1])*r,y:b.y+Math.sin(c[1])*r}}).filter(Boolean);
   if(!d.FK)return;const hn=Math.max(0,d.FK.findIndex(f=>f)),k=hn===0&&!d.FK[0]?d.FK.length:hn,hum=players.filter(p=>!p.foe).slice(0,k),om=NET.fmap||new Map(),nm=new Map(),fo=[];
-  for(let i=k;i<d.FK.length;i++){const f=d.FK[i];if(!f)continue;let p=om.get(f[0]);if(!p)p=arcStub(f);p.tel=f[6];p.tg=f[7];p.bm=f[8]?{a:f[8][0],ph:f[8][1],L:f[8][2]}:null;p.wk=f[9]==null?null:f[9];nm.set(f[0],p);fo.push(p)}NET.fmap=nm;players=hum.concat(fo)}
+  for(let i=k;i<d.FK.length;i++){const f=d.FK[i];if(!f)continue;let p=om.get(f[0]);if(!p)p=arcStub(f);p.tel=f[6];p.tg=f[7];p.bm=f[8]?{a:f[8][0],ph:f[8][1],L:f[8][2]}:null;p.wk=f[9]==null?null:f[9];if(f[10]&1){if(T-(p.dfT||-9)>.15)armorS();p.dfT=T}if(f[10]&2){if(T-(p.whT||-9)>.15)weakS();p.whT=T}nm.set(f[0],p);fo.push(p)}NET.fmap=nm;players=hum.concat(fo)}
 function arcStub(f){const[id,k,hr,mhp,c,bi]=f,ace=k==='ace';const p={nid:id,foe:k,i:id,ctrl:{type:'bot',idx:-1},col:ace?COLS[c]:AR_FOE,name:ace?NAMES[c]+' Ace':'Enemy',mode:'fly',x:-1e4,y:-1e4,vx:0,vy:0,rot:Math.PI/2,aim:0,ang:0,planet:null,hp:mhp||1,
   up:{sh:0,fp:0,mv:0},base:{sh:0,fp:0,mv:0},perks:{},scrap:0,kills:0,pts:0,lives:1,out:false,inv:0,lastHit:-9,prev:{},inp:{},ai:{},score:0,place:0,tgt:null,bf:1};if(!ace){p.mhp=mhp;p.hr=hr}if(bi>=0)p.b=BODIES[bi];return p}
 // ---- arcade drawing: enemy sprites (Tactics Pixel style, own crimson ramp), gate, bullets, HUD ----
@@ -1760,6 +1764,17 @@ const ARS={};function arcSpr(k){if(ARS[k])return ARS[k];const P={o:'#1a1420',h:'
     const o=g.map(r=>r.slice());for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(g[y][x]==='.'&&[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>g[y+b]&&g[y+b][x+a]&&g[y+b][x+a]!=='.'))o[y][x]='o';rows=o.map(r=>r.join(''))}
   const W=Math.max(...rows.map(r=>r.length));return ARS[k]=PX.toCanvas(PX.grid(rows,P,W))}
 const AR_K={mb:3,dart:2.5,lnc:2.4,hvy:3.1,gun:2.8,mine:2.2,tur:2.4,boss:3.2};
+// armored boss look (Brent picked "pixel armor border"): a thick steel pixel band follows the hull's own silhouette,
+// open on the reactor side where the edge glows orange; armor flashes white when it deflects a shot, the open edge flashes gold on a weak-spot hit
+const ARM_T=new Map();function arcTint(c,col){let m=ARM_T.get(c);if(!m)ARM_T.set(c,m={});if(m[col])return m[col];const o=document.createElement('canvas');o.width=c.width;o.height=c.height;const x=o.getContext('2d');x.drawImage(c,0,0);x.globalCompositeOperation='source-in';x.fillStyle=col;x.fillRect(0,0,o.width,o.height);o.pw=c.pw;o.ph=c.ph;return m[col]=o}
+function arcArmor(p,c,k,t){const wk=p.wk,W0=wk-1.05,W1=wk+1.05,pu=.5+.5*Math.sin(t*9),U=PX.U,df=T-(p.dfT||-9)<.12,wh=T-(p.whT||-9)<.12;
+  const wedge=(a0,a1)=>{X.beginPath();X.moveTo(p.x,p.y);X.arc(p.x,p.y,400,a0,a1);X.closePath();X.clip()};
+  const sil=(col,d,a)=>{const q=arcTint(c,col);X.save();X.translate(p.x,p.y);X.rotate(p.rot+Math.PI/2);X.globalAlpha=a==null?1:a;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]])X.drawImage(q,-c.pw/2*U*k+dx*d,-c.ph/2*U*k+dy*d,c.pw*U*k,c.ph*U*k);X.restore()};
+  X.save();X.save();wedge(W1,W0+6.2832);sil('#1a1420',7);sil(df?'#ffffff':'#7a86a6',5);sil(df?'#ffffff':'#c8d2e8',3.2);X.restore();
+  X.save();wedge(W0,W1);sil(wh?'#fff3c0':'#ffb040',4,wh?1:.5+.5*pu);X.restore();
+  X.translate(p.x,p.y);X.rotate(p.rot+Math.PI/2);if(p.inv>0&&(performance.now()/80|0)%2)X.globalAlpha=.5;X.drawImage(c,-c.pw/2*U*k,-c.ph/2*U*k,c.pw*U*k,c.ph*U*k);X.restore();
+  // reactor core on the open side
+  const cx=p.x+Math.cos(wk)*p.hr*.85,cy=p.y+Math.sin(wk)*p.hr*.85,g=wh?1:pu;X.save();X.globalAlpha=.35+.3*g;X.fillStyle='#ffcf4a';X.fillRect(cx-9-4*g,cy-9-4*g,18+8*g,18+8*g);X.globalAlpha=1;X.fillStyle='#1a1420';X.fillRect(cx-6,cy-6,12,12);X.fillStyle='#ff8a2a';X.fillRect(cx-4,cy-4,8,8);X.fillStyle='#fff3c0';X.fillRect(cx-2,cy-2,4,4);X.restore()}
 function drawFoe(p){const c=arcSpr(p.foe),k=AR_K[p.foe]*VK,t=performance.now()/1000;
   if(p.bm){const b=p.bm,ux=Math.cos(b.a),uy=Math.sin(b.a),L=b.L||900;X.save();if(!b.ph){X.globalAlpha=.5+.4*Math.sin(t*30);X.strokeStyle='#ff4a6a';X.lineWidth=2;X.setLineDash([6,5]);X.beginPath();X.moveTo(p.x,p.y);X.lineTo(p.x+ux*L,p.y+uy*L);X.stroke();X.setLineDash([]);X.globalAlpha=.6;X.fillStyle='#ff9ab0';circle(p.x+ux*20,p.y+uy*20,4+3*Math.sin(t*20));X.fill()}
     else{const w=12+3*Math.sin(t*40);X.lineCap='round';X.globalAlpha=.35;X.strokeStyle='#ff3a5a';X.lineWidth=w*2.2;X.beginPath();X.moveTo(p.x,p.y);X.lineTo(p.x+ux*L,p.y+uy*L);X.stroke();X.globalAlpha=.9;X.strokeStyle='#ff6a80';X.lineWidth=w;X.stroke();X.strokeStyle='#ffffff';X.lineWidth=w*.35;X.stroke();X.globalAlpha=.8;X.fillStyle='#fff';circle(p.x+ux*L,p.y+uy*L,w*.8);X.fill()}X.restore()}
@@ -1774,9 +1789,7 @@ function drawFoe(p){const c=arcSpr(p.foe),k=AR_K[p.foe]*VK,t=performance.now()/1
   if(T-(p.hitT||-9)<.07){X.globalCompositeOperation='lighter';X.globalAlpha=.6;PX.blit(c,c.pw/2,p.foe==='tur'?c.ph-1:c.ph/2,k);X.globalCompositeOperation='source-over'}
   if(p.foe!=='tur'&&p.foe!=='mine'&&p.foe!=='boss'&&p.foe!=='mb'&&(performance.now()/60|0)%2){X.fillStyle='#ffcf6b';X.globalAlpha=.8;X.fillRect(-1.5*k,c.ph/2*PX.U*k,3*k,(2+Math.random()*2)*k)}
   X.restore();X.globalAlpha=1;
-  if(p.wk!=null){// armor plates everywhere but the reactor; the reactor glows and pulses
-    const r=p.hr+7;X.save();X.lineCap='butt';X.globalAlpha=.55;X.strokeStyle='#8a98b8';X.lineWidth=4;X.beginPath();X.arc(p.x,p.y,r,p.wk+1.05,p.wk+6.2832-1.05);X.stroke();X.globalAlpha=.25;X.strokeStyle='#d0dcf0';X.lineWidth=1.5;X.beginPath();X.arc(p.x,p.y,r+4,p.wk+1.05,p.wk+6.2832-1.05);X.stroke();
-    const pu=.5+.5*Math.sin(t*9);X.globalAlpha=.6+.4*pu;X.strokeStyle='#ffb040';X.lineWidth=6;X.beginPath();X.arc(p.x,p.y,r,p.wk-1.05,p.wk+1.05);X.stroke();X.globalAlpha=.3*pu;X.fillStyle='#ffcf4a';circle(p.x+Math.cos(p.wk)*p.hr*.8,p.y+Math.sin(p.wk)*p.hr*.8,10+4*pu);X.fill();X.restore()}
+  if(p.wk!=null)arcArmor(p,c,k,t);
   if(p.foe!=='dart'&&p.foe!=='boss'&&p.foe!=='mb'&&p.hp<p.mhp){const w=p.hr*2,bx=p.x-w/2,by=p.y-p.hr-8;X.fillStyle='rgba(255,255,255,.15)';X.fillRect(bx,by,w,2.4);X.fillStyle='#ff6b7a';X.fillRect(bx,by,w*p.hp/p.mhp,2.4)}}
 function arcBul(s){const t=performance.now()/1000,r=(s.fb===2?5:3.6)*VK;X.globalAlpha=.35;X.fillStyle='#ff4a6a';circle(s.x,s.y,r*2*(1+.15*Math.sin(t*20+s.x)));X.fill();X.globalAlpha=1;X.fillStyle='#1a1420';circle(s.x,s.y,r+1);X.fill();X.fillStyle='#ff7a8a';circle(s.x,s.y,r);X.fill();X.fillStyle='#fff';circle(s.x-r*.25,s.y-r*.25,r*.45);X.fill()}
 // ---- arcade environment art (Brent: more than planets): per-room theme of far-layer props drawn with parallax, no collision ----
