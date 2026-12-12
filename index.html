@@ -498,8 +498,8 @@ function pollPadEdges(){for(const gp of pads()){if(!gp)continue;const prev=padPr
 
 // ---------- state ----------
 const SPEEDS=[1,.8,.65],SPEED_N=['normal','slow','slower'];let speedI=matchMedia('(pointer:coarse)').matches?1:0;
-const CRUISE=95,CRUISE_K=2.0,IO_G=.48,BOOST_SPEED=228,BOOST_SEC=1.25,BOOST_REGEN=.4,IO_LAUNCH=140,SCRAP_N=190;// natural scrap target scales with ring radius (not area) as the ring closes: still denser late (about 2.6x at the end), not 7x
-const scrapN=()=>mode==='arc'?0:Math.round((mode==='scrap'?SCRAP_N:230)*(IO()?Math.min(1,ZONE/1000):1));let scrap=[];
+const CRUISE=95,CRUISE_K=2.0,IO_G=.48,BOOST_SPEED=228,BOOST_SEC=1.25,BOOST_REGEN=.4,IO_LAUNCH=140,SCRAP_N=190,SCRAP_RAMP=.4;// natural scrap spawns over the whole arena (tanks can fly outside the ring), so the count no longer shrinks with the ring; it ramps up from the ring start (2:00) to +40% at the end (4:00)
+const scrapN=()=>mode==='arc'?0:Math.round((mode==='scrap'?SCRAP_N:230)*(IO()&&state==='play'?1+SCRAP_RAMP*Math.min(1,Math.max(0,(mtime()-RING_T)/(END_T-RING_T))):1));let scrap=[];
 const NEED=L=>12+9*(L-1),TIERS=[{v:1,c:'#aeb6c9',w:.75,sz:1},{v:5,c:'#4fd8ff',w:.2,sz:1.25},{v:20,c:'#ffcf4a',w:.05,sz:1.5}];
 function lvlInfo(xp){let L=1,x=xp;while(x>=NEED(L)){x-=NEED(L);L++}return{L,cur:x,need:NEED(L),max:false}}
 const lvl=p=>lvlInfo(p.scrap||0).L,maxHP=p=>p.mhp||(3+.6*((p.up&&p.up.sh)||0))*(has(p,'bast')?rv(p,'bast',1.8):has(p,'fort')?rv(p,'fort',1.5):1),anchM=p=>has(p,'anchor')&&p.mode==='ground',shDelay=p=>Math.max(1.2,2.5*Math.pow(.96,p.up.sh)*(anchM(p)?1/rv(p,'anchor',2):1)*(has(p,'pfall')&&p.mode==='ground'?Math.max(.2,1-.6*rm(p,'pfall')):1)*(has(p,'over')?rv(p,'over',.45):has(p,'quick')?rv(p,'quick',.6):1)),shRate=p=>.8*(1+.1*p.up.sh)*(anchM(p)?rv(p,'anchor',1.6):1)*(has(p,'over')?rv(p,'over',2):1),dmgIn=p=>has(p,'bast')?rv(p,'bast',.85):1,TS=p=>VK*(IO()?1+.05*Math.min(10,lvl(p)-1):1);
@@ -795,7 +795,7 @@ $('ups').addEventListener('pointerdown',e=>{const b=e.target.closest('button');i
 addEventListener('keydown',e=>{const m=/^Digit([1-3])$/.exec(e.code);if(m&&state==='play'&&IO()){const me=upsOwner();if(me){if(me.choice){const ch=chOf(me);if(ch.keys[m[1]-1])choosePerk(me,ch.keys[m[1]-1])}else{me.focus=UPS[m[1]-1][0];me.manFocus=true;me.fN=(me.fN||0)+1;renderUps()}}}});
 function pickTier(){const r=Math.random();return r<TIERS[2].w?2:r<TIERS[2].w+TIERS[1].w?1:0}
 function mkScrap(x,y,vx,vy,t){t=t==null?pickTier():t;return{t,v:TIERS[t].v,x,y,vx,vy,rot:Math.random()*6.28,spin:(Math.random()-.5)*4,nut:Math.random()<.5,age:0}}
-function natScrap(){for(let t=0;t<30;t++){const r=SUN.R+40+Math.sqrt(Math.random())*((IO()?ZONE:ARENA)-SUN.R-60),a=Math.random()*6.28,x=Math.cos(a)*r,y=Math.sin(a)*r;
+function natScrap(){for(let t=0;t<30;t++){const r=SUN.R+40+Math.sqrt(Math.random())*(ARENA-SUN.R-60),a=Math.random()*6.28,x=Math.cos(a)*r,y=Math.sin(a)*r;
   if(BODIES.some(b=>Math.hypot(b.x-x,b.y-y)<b.R+20))continue;if(follow&&follow.mode!=='dead'&&Math.hypot(follow.x-x,follow.y-y)<200)continue;const a2=Math.random()*6.28;return mkScrap(x,y,Math.cos(a2)*3,Math.sin(a2)*3)}return mkScrap(0,400,0,0)}
 // Time dilation: scrap inside the bubble is caught and orbits with you; when the bubble collapses it is sucked into you
 function tdScrap(s,dt){if(s.suck){const p=s.suck;if(p.mode==='dead'){s.suck=null;return false}s.sk=(s.sk||0)+dt;const dx=p.x-s.x,dy=p.y-s.y,d=Math.hypot(dx,dy)||1,v=Math.min(1400,350+s.sk*3000);s.vx=p.vx+dx/d*v;s.vy=p.vy+dy/d*v;const st=Math.min(d,v*dt);s.x+=p.vx*dt+dx/d*st;s.y+=p.vy*dt+dy/d*st;s.rot+=s.spin*dt*3;return true}
