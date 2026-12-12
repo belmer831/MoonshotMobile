@@ -912,7 +912,7 @@ function drawScrap(){const tm=performance.now()/1000;for(const s of scrap){const
 // ---------- shots ----------
 // Phase rounds: a shell that passes all the way through a planet exits supercharged (+60% dmg, +25% speed, max 2 charges)
 function phaseStep(s,b,inside){if(inside){if(!s.inB){s.inB=b;spark(s.x,s.y,'#c99bff',5)}return}if(s.inB!==b)return;s.inB=null;if((s.ph||0)>=2)return;s.ph=(s.ph||0)+1;s.dmg=(s.dmg||1)*(1+.6*rm(s.owner,'pierce'));s.vx*=1.25;s.vy*=1.25;s.life=(s.life||3.1)+.6;spark(s.x,s.y,'#c99bff',12);beep(700,1400,.08,'sine',.025)}
-function upShots(dt0){for(let i=shots.length-1;i>=0;i--){const s=shots[i];if(s.frzU>T)continue;const dt=dt0*tdS(s,s.owner,dt0);if(s.tdP&&dt<dt0){const k=dt0-dt;s.x+=s.tdP.vx*k;s.y+=s.tdP.vy*k}if(s.orb){if(upOrb(s,dt))shots.splice(i,1);continue}const[gx,gy]=grav(s.x,s.y);s.vx+=gx*dt;s.vy+=gy*dt;if(s.homing&&(!s.seek||s.seek.mode==='dead')){let bd=500;s.seek=null;for(const q of players)if(q!==s.owner&&q.mode!=='dead'){const d=Math.hypot(q.x-s.x,q.y-s.y);if(d<bd){bd=d;s.seek=q}}}if(s.homing&&s.age<1.5){s.vx*=1+.3*dt;s.vy*=1+.3*dt}if(s.seek&&s.seek.mode!=='dead'&&s.age>.15){const q=s.seek,sp=Math.hypot(s.vx,s.vy),dx=q.x-s.x,dy=q.y-s.y,dd=Math.hypot(dx,dy)||1,tk=Math.min(1,(s.homing?4.6:2.6)*dt);s.vx+=(dx/dd*sp-s.vx)*tk;s.vy+=(dy/dd*sp-s.vy)*tk}s.x+=s.vx*dt;s.y+=s.vy*dt;s.age+=dt;
+function upShots(dt0){for(let i=shots.length-1;i>=0;i--){const s=shots[i];if(s.frzU>T)continue;const dt=dt0*tdS(s,s.owner,dt0);if(s.tdP&&dt<dt0){const k=dt0-dt;s.x+=s.tdP.vx*k;s.y+=s.tdP.vy*k}if(s.orb){if(upOrb(s,dt))shots.splice(i,1);continue}const[gx,gy]=s.fb?[0,0]:grav(s.x,s.y);s.vx+=gx*dt;s.vy+=gy*dt;if(s.homing&&(!s.seek||s.seek.mode==='dead')){let bd=500;s.seek=null;for(const q of players)if(q!==s.owner&&q.mode!=='dead'){const d=Math.hypot(q.x-s.x,q.y-s.y);if(d<bd){bd=d;s.seek=q}}}if(s.homing&&s.age<1.5){s.vx*=1+.3*dt;s.vy*=1+.3*dt}if(s.seek&&s.seek.mode!=='dead'&&s.age>.15){const q=s.seek,sp=Math.hypot(s.vx,s.vy),dx=q.x-s.x,dy=q.y-s.y,dd=Math.hypot(dx,dy)||1,tk=Math.min(1,(s.homing?4.6:2.6)*dt);s.vx+=(dx/dd*sp-s.vx)*tk;s.vy+=(dy/dd*sp-s.vy)*tk}s.x+=s.vx*dt;s.y+=s.vy*dt;s.age+=dt;
   if((s.tk=(s.tk||0)+1)%3===0){s.tr.push(s.x,s.y);if(s.tr.length>(s.chn?8:40))s.tr.splice(0,2)}
   let dead=false;const ds=Math.hypot(s.x,s.y);
   if(ds<SUN.R){spark(s.x,s.y,'#ffd36b',8);dead=true}
@@ -1258,7 +1258,7 @@ function arcRoom(n){AR.n=n;AR.ph='scroll';AR.wt=0;shots=[];scrap=[];ARENA=1e5;ZO
   AR.holdT=T+AR_CARD;arcCard(n)}
 const AR_CARD=2.7;function arcCard(n){AR.card={t0:performance.now(),n}}
 // waves are placed along the room and fly in when the top of the screen reaches them
-function arcWaves(n){const L=AR.len,boss=n%5===0,W=[],nw=boss?4:Math.min(11,7+(n/2|0)),opts=['V','gun','lnc','line','pin'];if(n>=2)opts.push('mine','hvy');if(n>=3)opts.push('tur');
+function arcWaves(n){const L=AR.len,boss=n%5===0,W=[],nw=boss?4:Math.min(11,7+(n/2|0)),opts=['V','gun','lnc','line','pin'];if(n>=2)opts.push('mine','hvy','tur','tur');
   const pick=i=>i===0?'V':i===1?'lnc':opts[Math.random()*opts.length|0],y0=-380,y1=-L+620;
   for(let i=0;i<nw;i++)W.push({y:y0+(y1-y0)*i/Math.max(1,nw-1),s:arcSpec(pick(i),n)});
   const fin=boss?[{k:'boss'}]:[{k:'hvy'},...(n>=7?[{k:'hvy',two:1}]:[]),...arcSpec(n===1?'lnc':opts[Math.random()*opts.length|0],n),...arcSpec('V',n)];if(!boss&&n>=3&&(n%5>=3||Math.random()<.4))fin.push({k:'ace'});
@@ -1273,7 +1273,7 @@ function arcSpec(t,n){const w=[];
   else if(t==='hvy'){w.push({k:'hvy'},{k:'dart',x:-120,y:-20},{k:'dart',x:120,y:-20})}
   else if(t==='line'){const m=6+Math.min(4,n/3|0);for(let j=0;j<m;j++)w.push({k:'dart',x:0,y:-j*34,wig:1})}
   return w}
-const AR_D={dart:[1,11,5,100],lnc:[2.4,12,6,200],hvy:[13,24,25,800],gun:[4.5,18,12,300],tur:[3,12,10,250],mine:[1.6,12,3,50],boss:[45,48,150,5000]},AR_XP={dart:3,lnc:5,hvy:14,gun:8,tur:6,mine:2,ace:20,boss:60};
+const AR_D={dart:[1,11,5,100],lnc:[2.4,12,6,200],hvy:[13,24,25,800],gun:[4.5,18,12,300],tur:[3,12,10,250],mine:[1.6,12,3,50],boss:[70,48,150,5000]},AR_XP={dart:3,lnc:5,hvy:14,gun:8,tur:6,mine:2,ace:20,boss:60};
 // XP straight to the killer (on top of the scrap the wreck drops), same level-up handling as picking up scrap
 function arcXP(p,v){const L=lvl(p);p.scrap+=v;p.pts+=v;p.xpFlash=1;if(lvl(p)>L){const got={};for(let k=L;k<lvl(p);k++){const f=applyUp(p);if(f)got[f]=(got[f]||0)+1}SX.level();parts=parts.filter(q=>q.fol!==p);let o=-34;for(const f in got){const u=UPS.find(u=>u[0]===f);parts.push({fol:p,oy:o,x:p.x,y:p.y+o,vx:0,vy:-22,life:1.8,max:1.8,col:u[3],big:1,txt:'+'+(got[f]>1?got[f]+' ':'')+u[2]});o-=16}renderUps()}}
 function arcFoe0(k,x,y){const D=AR_D[k],sc=1+.12*(AR.n-1);const p={i:players.length,foe:k,ctrl:{type:'bot',idx:-1},col:AR_FOE,name:'Enemy',mode:'fly',x,y,vx:0,vy:0,rot:Math.PI/2,aim:0,ang:0,planet:null,
@@ -1313,9 +1313,9 @@ function arcFoe(p,dt){if(p.mode==='dead'||p.frzU>T)return;const tg=arcNear(p);p.
     const[tx,ty]=arcClamp(ai.ox,AR.sy+ai.oy,50),ex=tx-p.x,ey=ty-p.y,ed=Math.hypot(ex,ey)||1,sp=Math.min(ed*1.2,p.y<AR.sy-v.hh?160:75),k=Math.min(1,2*dt);p.vx+=(ex/ed*sp-p.vx)*k;p.vy+=(ey/ed*sp-AR_SCR*0-p.vy)*k;p.rot+=clamp(wrap(aT-p.rot),-2*dt,2*dt);
     if(tg&&p.cd<=0&&d<520&&p.y>AR.sy-v.hh){p.bu=3;p.bt=0;p.cd=Math.max(1.3,2.3-.05*AR.n)}if(p.bu>0){p.bt-=dt;if(p.bt<=0){p.bu--;p.bt=.16;arcShot(p,aT+(Math.random()-.5)*.12,arcBS());beep(700,400,.05,'square',.02)}}}
   else if(p.foe==='lnc'){// Lancer: hovers, locks on (red line telegraph), then dashes straight through where you were
-    if(!ai.st){ai.st='hov';ai.t=.6+Math.random()*.8;ai.ox=clamp(p.x,-(AR_W/2-60),AR_W/2-60);ai.oy=-v.hh*(.3+Math.random()*.35)}
-    if(ai.st==='hov'){const ex=ai.ox-p.x,ey=AR.sy+ai.oy-p.y,k=Math.min(1,3*dt);p.vx+=(ex*2-p.vx)*k;p.vy+=(ey*2-p.vy)*k;p.rot+=clamp(wrap(aT-p.rot),-4*dt,4*dt);if(Math.abs(ey)<40)ai.t-=dt;if(ai.t<=0&&tg){ai.st='aim';ai.t=.75;p.tel=1;ai.tx=tg.x;ai.ty=tg.y;beep(1200,1500,.15,'square',.02)}}
-    else if(ai.st==='aim'){p.vx*=1-Math.min(1,4*dt);p.vy*=1-Math.min(1,4*dt);if(tg&&ai.t>.25){ai.tx=tg.x;ai.ty=tg.y}p.tela=Math.atan2(ai.ty-p.y,ai.tx-p.x);p.rot=p.tela;ai.t-=dt;if(ai.t<=0){ai.st='dash';ai.t=1.1;p.tel=0;const sp=380+6*Math.min(15,AR.n);p.vx=Math.cos(p.rot)*sp;p.vy=Math.sin(p.rot)*sp;beep(300,900,.18,'sawtooth',.04)}}
+    if(!ai.st){ai.st='hov';ai.t=.25+Math.random()*.4;ai.ox=clamp(p.x,-(AR_W/2-60),AR_W/2-60);ai.oy=-v.hh*(.3+Math.random()*.35)}
+    if(ai.st==='hov'){const ex=ai.ox-p.x,ey=AR.sy+ai.oy-p.y,k=Math.min(1,3*dt);p.vx+=(ex*2-p.vx)*k;p.vy+=(ey*2-p.vy)*k;p.rot+=clamp(wrap(aT-p.rot),-4*dt,4*dt);if(Math.abs(ey)<60)ai.t-=dt;if(ai.t<=0&&tg){ai.st='aim';ai.t=.55;p.tel=1;ai.tx=tg.x;ai.ty=tg.y;beep(1200,1500,.15,'square',.02)}}
+    else if(ai.st==='aim'){p.vx*=1-Math.min(1,4*dt);p.vy*=1-Math.min(1,4*dt);if(tg&&ai.t>.18){ai.tx=tg.x;ai.ty=tg.y}p.tela=Math.atan2(ai.ty-p.y,ai.tx-p.x);p.rot=p.tela;ai.t-=dt;if(ai.t<=0){ai.st='dash';ai.t=1.5;p.tel=0;const sp=560+8*Math.min(15,AR.n);p.vx=Math.cos(p.rot)*sp;p.vy=Math.sin(p.rot)*sp;beep(300,900,.18,'sawtooth',.04)}}
     else{ai.t-=dt;const k=ai.t<.3?Math.min(1,3*dt):0;p.vx*=1-k;p.vy*=1-k;if(ai.t<=0)ai.st=null}}
   else if(p.foe==='hvy'){// Heavy gunship: mini-boss hovering up top; alternates an aimed fan and a sweeping spray
     ai.t-=dt;if(ai.t<=0||ai.ox==null){ai.t=3.5+Math.random()*2;ai.ox=(Math.random()-.5)*(AR_W-200);ai.oy=-v.hh*(.45+Math.random()*.2)}
@@ -1326,18 +1326,44 @@ function arcFoe(p,dt){if(p.mode==='dead'||p.frzU>T)return;const tg=arcNear(p);p.
     if(tg&&p.cd<=0&&d<480&&Math.cos(aT-p.a)>-.05&&p.y>AR.sy-v.hh){p.cd=Math.max(1.8,3.2-.06*AR.n);for(const o of[-.2,0,.2])arcShot(p,p.aim+o,arcBS()*.95);beep(600,300,.08,'square',.025)}}
   else if(p.foe==='mine'){ai.ph=(ai.ph||0)+dt*3;const sp=42+2*Math.min(20,AR.n),a=aT+Math.sin(ai.ph)*.5;p.vx+=(Math.cos(a)*sp-p.vx)*Math.min(1,dt);p.vy+=(Math.sin(a)*sp-p.vy)*Math.min(1,dt);p.rot+=dt*1.5;
     if(tg&&d<p.hr+11*TS(tg)&&!(tg.inv>0)&&!(tg.thr&&has(tg,'bram'))){ioHit(tg,1.2*arcDmg()/.6,p,p.x,p.y);arcKill(p,null);return}}
-  else if(p.foe==='boss'){const hy=AR.sy-v.hh*.5;if(ai.ph==='in'){p.vx=0;p.vy=70;if(p.y>=hy){ai.ph='fight';ai.t0=T}}else{const t=T-ai.t0,tx=Math.sin(t*.4)*(AR_W/2-90),ty=hy+Math.sin(t*.27)*40;p.vx=(tx-p.x)*2;p.vy=(ty-p.y)*2}
-    p.rot=Math.PI/2;if(ai.ph==='fight'&&p.cd<=0){const pat=p.pat++%3;p.cd=Math.max(1.6,2.6-.04*AR.n);
-      if(pat===0){arcRing(p,16+Math.min(8,AR.n/2|0),arcBS()*.85,T%1);beep(200,120,.3,'sawtooth',.05)}
-      else if(pat===1&&tg){for(let i=-2;i<=2;i++)arcShot(p,aT+i*.16,arcBS()*1.1,arcDmg(),1);beep(400,200,.2,'square',.05)}
-      else{for(const o of[-1,0,1]){const q=arcFoe0('dart',p.x+o*34,p.y+20),qa=tg?Math.atan2(tg.y-q.y,tg.x+o*60-q.x):Math.PI/2;q.vx=Math.cos(qa)*150;q.vy=Math.sin(qa)*150;q.ai.t=0;q.cd=.6;q.val=50;q.sv=1}beep(300,600,.2,'triangle',.05)}}}
+  else if(p.foe==='boss')arcBoss(p,dt,tg,aT,v);
   if(p.foe!=='tur'){p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.foe!=='boss'&&p.foe!=='dart')for(const b of BODIES){const ox=p.x-b.x,oy=p.y-b.y,od=Math.hypot(ox,oy)||1,rr=b.R+p.hr;if(od<rr){p.x=b.x+ox/od*rr;p.y=b.y+oy/od*rr}}}
   // Battering ram: any boosting human with the perk who touches this enemy rams it (no hull damage back)
   for(const h of arcAlive())if(h.thr&&h.mode==='fly'&&has(h,'bram')&&p.mode!=='dead'&&!p.gone){const hx=p.x-h.x,hy=p.y-h.y,hd=Math.hypot(hx,hy)||1;if(hd<p.hr+11*TS(h)&&T-(p.bramT||-9)>.4){p.bramT=T;p.ctT=T+.8;bram(h,p,hx/hd,hy/hd,BRAM_AR*rm(h,'bram'));h.bramT=-9;if(p.mode==='dead'||p.gone)return}}
   // enemy hulls are solid (Brent passed through Heavy gunships): push tanks out and kill their inward speed
   if(p.foe!=='mine')for(const h of arcAlive())if(h.mode==='fly'){const hx=h.x-p.x,hy=h.y-p.y,hd=Math.hypot(hx,hy)||.01,rr=p.hr+11*TS(h);if(hd<rr){const ux=hx/hd,uy=hy/hd;h.x=p.x+ux*rr;h.y=p.y+uy*rr;const vn=(h.vx-(p.vx||0))*ux+(h.vy-(p.vy||0))*uy;if(vn<0){h.vx-=ux*vn*1.6;h.vy-=uy*vn*1.6}}}
   // ramming an enemy hull hurts you a little and bounces you off (mines blow up instead, above)
-  if(tg&&p.foe!=='mine'&&d<p.hr+11*TS(tg)&&!(T<(p.ctT||0))){p.ctT=T+.8;ioHit(tg,(p.ai.st==='dash'?1.4:.5)*arcDmg()/.6,p,p.x,p.y);if(tg.mode==='fly'){tg.vx+=dx/d*220;tg.vy+=dy/d*220}ioHit(p,1,tg,p.x,p.y)}}
+  if(tg&&p.foe!=='mine'&&d<p.hr+11*TS(tg)&&!(T<(p.ctT||0))){p.ctT=T+.8;ioHit(tg,(p.ai.st==='dash'?2.2:.5)*arcDmg()/.6,p,p.x,p.y);if(tg.mode==='fly'){tg.vx+=dx/d*220;tg.vy+=dy/d*220}ioHit(p,1,tg,p.x,p.y)}}
+// ---- Carrier boss (Brent: real bullet hell, more pressure): 3 HP phases, patterned volleys with readable gaps, no downtime ----
+// patterns: gap ring (rotating, safe gap), aimed fan bursts, 2-3 arm spiral, telegraphed bullet curtain with one safe lane,
+// drone launch, turret deploy onto the cover planets. Phase 3 (enraged) overlays aimed triple shots on every pattern.
+const AR_BOSS_P={1:['ring','fan','spiral','fan','tur'],2:['curtain','spiral','ring','fan','tur','darts'],3:['spiral','curtain','ring','fan','darts']};
+function arcBShot(p,a,sp,big,x,y){shots.push({x:x==null?p.x+Math.cos(a)*p.hr*.7:x,y:y==null?p.y+Math.sin(a)*p.hr*.7:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,owner:p,age:0,tr:[],dmg:arcDmg()*.8,life:6,fb:big?2:1})}
+function arcBoss(p,dt,tg,aT,v){const ai=p.ai,hy=AR.sy-v.hh*(W<H?.55:.42);p.rot=Math.PI/2;
+  if(ai.ph==='in'){p.vx=0;p.vy=80;if(p.y>=hy){ai.ph='fight';ai.t0=T;ai.st=1;ai.cur=null;ai.wait=.6;ai.ovl=1.2;ai.i=0}return}
+  const fr=p.hp/p.mhp,st=fr>.66?1:fr>.33?2:3,t=T-ai.t0,sp=1+.03*Math.min(10,AR.n/5|0);
+  if(st>ai.st){ai.st=st;ai.cur=null;ai.wait=1.1;p.inv=1.1;p.tg=null;flash=.35;arcBanner(st===2?'CARRIER: PHASE 2':'CARRIER ENRAGED','#ff5a5a',st===3?'Everything it has':'',1.8);beep(160,60,.8,'sawtooth',.08);
+    for(let i=0;i<40;i++)arcBShot(p,i/40*6.2832+(i%2)*.08,90+(i%2)*30)}
+  // sway across the top; faster and wider as it gets angrier
+  const ax=(AR_W/2-100)*(st===3?1:.75),tx=Math.sin(t*(.3+.12*st))*ax,ty=hy+Math.sin(t*.5)*30;p.vx=(tx-p.x)*2;p.vy=(ty-p.y)*2;
+  // enraged overlay: aimed triple shot every ~1 s on top of whatever pattern is running
+  if(st===3&&tg){ai.ovl-=dt;if(ai.ovl<=0){ai.ovl=1;for(const o of[-.12,0,.12])arcBShot(p,aT+o,170*sp,1);beep(500,300,.08,'square',.03)}}
+  if(!ai.cur){ai.wait-=dt;if(ai.wait>0)return;const L=AR_BOSS_P[st];let k=L[ai.i++%L.length];if(k==='tur'&&!BODIES.some(b=>!players.some(q=>q.b===b&&q.mode!=='dead')&&b.y>AR.sy-v.hh&&b.y<AR.sy+v.hh))k='fan';ai.cur={k,e:0,n:0,a0:Math.random()*6.28,dir:Math.random()<.5?1:-1};}
+  const c=ai.cur;c.e+=dt;let done=false;
+  if(c.k==='ring'){// rotating rings, each with a 4-bullet safe gap that points somewhere new
+    const vol=st===1?4:5,gap=.42;if(c.e>=c.n*.5&&c.n<vol){const N=26+4*st,off=c.a0+c.n*.13*c.dir,g=(tg?aT:Math.PI/2)+(Math.random()-.5)*1.4;for(let i=0;i<N;i++){const a=off+i/N*6.2832;if(Math.abs(wrap(a-g))<gap)continue;arcBShot(p,a,(95+10*st)*sp)}c.n++;beep(220,140,.12,'square',.04)}done=c.n>=vol&&c.e>vol*.5}
+  else if(c.k==='fan'){// aimed fans, alternating wide/narrow so you dodge sideways, then slip between
+    const vol=3+st;if(c.e>=c.n*.32&&c.n<vol){const m=c.n%2?6:7,w=c.n%2?.16:.13;for(let i=0;i<m;i++)arcBShot(p,aT+(i-(m-1)/2)*w,(150+15*st)*sp,1);c.n++;beep(420,220,.1,'square',.045)}done=c.n>=vol&&c.e>vol*.32}
+  else if(c.k==='spiral'){// 2-3 arm spiral that reverses halfway
+    const D=3.2,arms=st===1?2:3,rate=.075;if(c.e>=c.n*rate&&c.e<D){const sp2=c.e<D/2?2.1:-2.1,a=c.a0+c.dir*(c.e<D/2?c.e*2.1:D/2*2.1-(c.e-D/2)*2.1);for(let k=0;k<arms;k++)arcBShot(p,a+k*6.2832/arms,(100+8*st)*sp);c.n++;if(c.n%4===0)beep(700,500,.03,'square',.015)}done=c.e>=D+.2}
+  else if(c.k==='curtain'){// telegraphed curtain: red bands warn for 0.7 s, then rows drop with a single safe lane that drifts
+    const rows=st===3?5:4,hw=AR_W/2-12;if(c.e<.01){c.gx=clamp(tg?tg.x+(Math.random()-.5)*160:0,-hw+60,hw-60)}p.tg=c.e<.75?Math.round(c.gx):null;
+    if(c.e>=.75+c.n*.42&&c.n<rows){const lane=st===3?70:85;for(let x=-hw;x<=hw;x+=30)if(Math.abs(x-c.gx)>lane/2)arcBShot(p,Math.PI/2,105*sp,0,x,p.y+40);c.gx=clamp(c.gx+(Math.random()-.5)*90,-hw+60,hw-60);c.n++;beep(300,200,.1,'square',.04)}done=c.n>=rows&&c.e>.75+rows*.42}
+  else if(c.k==='darts'){for(const o of[-2,-1,0,1,2]){const q=arcFoe0('dart',p.x+o*30,p.y+20),qa=tg?Math.atan2(tg.y-q.y,tg.x+o*50-q.x):Math.PI/2;q.vx=Math.cos(qa)*160;q.vy=Math.sin(qa)*160;q.ai.t=0;q.cd=.5;q.val=50;q.sv=1}beep(300,600,.2,'triangle',.05);done=true}
+  else if(c.k==='tur'){// drop turret pods onto the cover planets (Brent likes the planet installations)
+    let n=0;for(const b of BODIES){if(n>=1+(st>1?1:0))break;if(b.y<AR.sy-v.hh||b.y>AR.sy+v.hh||players.some(q=>q.b===b&&q.mode!=='dead'))continue;const a=tg?Math.atan2(tg.y-b.y,tg.x-b.x):-Math.PI/2,q=arcFoe0('tur',b.x,b.y);q.b=b;q.a=a;q.aim=a;q.inv=.8;arcTurPos(q);ringFx(q.x,q.y,40,'#ff7a5a');q.cd=1.2;q.sv=3;n++}
+    for(let i=0;i<16;i++)arcBShot(p,i/16*6.2832+c.a0,110*sp);beep(180,90,.3,'sawtooth',.05);done=true}
+  if(done){ai.cur=null;p.tg=null;ai.wait=st===1?.55:st===2?.4:.25}}
 // enemy hits (called from ioHit): plain hit points, siphon/berserker lifesteal and executioner still work
 function arcHit(p,dmg,by,x,y){const h0=p.hp;p.hp=Math.max(0,p.hp-dmg);const dd=h0-p.hp;p.hitT=T;
   if(by&&by!==p&&!by.foe&&by.mode!=='dead'){if(has(by,'siph')&&by.hp<maxHP(by)){by.hp=Math.min(maxHP(by),by.hp+.3*rm(by,'siph')*dd);spark(by.x,by.y,'#7dffb0',4)}if(bzOn(by)&&by.hp<maxHP(by))by.hp=Math.min(maxHP(by),by.hp+.5*rm(by,'last')*dd);if(has(by,'exec')&&p.hp<=.3*rm(by,'exec')*p.mhp&&p.foe!=='boss')p.hp=0}
@@ -1367,7 +1393,7 @@ function arcStep(dt){players=players.filter(p=>!p.gone);AR.hh=arcView().hh;const
   const alive=players.filter(p=>p.foe&&p.mode!=='dead');
   // enemies that scroll off the bottom are gone (no score); scrap too
   for(const p of alive)if(p.foe!=='boss'&&p.foe!=='ace'&&(p.y>AR.sy+v.hh+90||p.y<AR.sy-v.hh-400||Math.abs(p.x)>AR_W/2+160))arcKill(p,null,1);
-  for(const s of scrap)if(s.y>AR.sy+v.hh+120)s.gone=1;scrap=scrap.filter(s=>!s.gone);
+  shots=shots.filter(s=>!s.fb||(s.y<AR.sy+v.hh+60&&s.y>AR.sy-v.hh-260&&Math.abs(s.x)<AR_W/2+80));for(const s of scrap)if(s.y>AR.sy+v.hh+120)s.gone=1;scrap=scrap.filter(s=>!s.gone);
   for(const p of alive)if(p.foe==='ace')arcKeep(p,v);
   if(AR.ph==='final'){AR.wt+=dt;if(AR.wt>1&&!players.some(p=>p.foe&&p.mode!=='dead')){AR.ph='clear';AR.clrT=T;AR.gate.open=true;AR.gate.y=top;AR.score+=250*AR.n;arcBanner('ROOM CLEAR','#7dffb0','Fly off the top of the screen to warp',2.8);
     // co-op: everyone gets a perk pick, and teammates who ran out of lives come back with one
@@ -1389,11 +1415,11 @@ function arcOverShow(st){state='results';const nb=st.score>AR.best;AR.best=Math.
 
 // ---- arcade online co-op: host adds room, scroll and enemy identities to each snapshot; guests rebuild planets and enemies from them ----
 function arcNetOut(m){m.ar={n:AR.n,ph:AR.ph,io:AR.intro?1:0,sy:R1(AR.sy),hh:R1(AR.hh||0),len:AR.len,w:AR_W,sc:AR.score,ki:AR.kills,go:AR.gate&&AR.gate.open?1:0,gy:AR.gate?R1(AR.gate.y):0,b:BODIES.map(b=>[AR_PL.indexOf(b),R1(b.fx),R1(b.fy)])};
-  m.FK=players.map(p=>p.foe?[p.nid||(p.nid=++NET.sid),p.foe,p.hr||0,R3(p.mhp||0),p.foe==='ace'?COLS.indexOf(p.col):0,p.b?BODIES.indexOf(p.b):-1,p.tel?1:0]:0)}
+  m.FK=players.map(p=>p.foe?[p.nid||(p.nid=++NET.sid),p.foe,p.hr||0,R3(p.mhp||0),p.foe==='ace'?COLS.indexOf(p.col):0,p.b?BODIES.indexOf(p.b):-1,p.tel?1:0,p.tg==null?null:p.tg]:0)}
 function arcNetIn(d){const a=d.ar;if(a.n!==AR.n){if(AR.n)AR.inT=performance.now(),flash=.3;arcCard(a.n);BODIES.length=0;for(const[i,x,y]of a.b){const b=AR_PL[i];if(!b)continue;b.fx=x;b.fy=y;BODIES.push(b)}placeBodies(T);NET.fmap=new Map()}
   const nn=a.n!==AR.n;AR.n=a.n;AR.ph=a.ph;AR.intro=!!a.io;AR.sy=a.sy;AR.hh=a.hh;AR.len=a.len;AR_W=a.w;if(nn)arcDecoGen(a.n);AR.score=a.sc;AR.kills=a.ki;AR.gate={y:a.gy,open:!!a.go};ARENA=ZONE=1e5;
   if(!d.FK)return;const hn=Math.max(0,d.FK.findIndex(f=>f)),k=hn===0&&!d.FK[0]?d.FK.length:hn,hum=players.filter(p=>!p.foe).slice(0,k),om=NET.fmap||new Map(),nm=new Map(),fo=[];
-  for(let i=k;i<d.FK.length;i++){const f=d.FK[i];if(!f)continue;let p=om.get(f[0]);if(!p)p=arcStub(f);p.tel=f[6];nm.set(f[0],p);fo.push(p)}NET.fmap=nm;players=hum.concat(fo)}
+  for(let i=k;i<d.FK.length;i++){const f=d.FK[i];if(!f)continue;let p=om.get(f[0]);if(!p)p=arcStub(f);p.tel=f[6];p.tg=f[7];nm.set(f[0],p);fo.push(p)}NET.fmap=nm;players=hum.concat(fo)}
 function arcStub(f){const[id,k,hr,mhp,c,bi]=f,ace=k==='ace';const p={nid:id,foe:k,i:id,ctrl:{type:'bot',idx:-1},col:ace?COLS[c]:AR_FOE,name:ace?NAMES[c]+' Ace':'Enemy',mode:'fly',x:-1e4,y:-1e4,vx:0,vy:0,rot:Math.PI/2,aim:0,ang:0,planet:null,hp:mhp||1,
   up:{sh:0,fp:0,mv:0},base:{sh:0,fp:0,mv:0},perks:{},scrap:0,kills:0,pts:0,lives:1,out:false,inv:0,lastHit:-9,prev:{},inp:{},ai:{},score:0,place:0,tgt:null,bf:1};if(!ace){p.mhp=mhp;p.hr=hr}if(bi>=0)p.b=BODIES[bi];return p}
 // ---- arcade drawing: enemy sprites (Tactics Pixel style, own crimson ramp), gate, bullets, HUD ----
@@ -1412,6 +1438,9 @@ const ARS={};function arcSpr(k){if(ARS[k])return ARS[k];const P={o:'#1a1420',h:'
   const W=Math.max(...rows.map(r=>r.length));return ARS[k]=PX.toCanvas(PX.grid(rows,P,W))}
 const AR_K={dart:2.5,lnc:2.4,hvy:3.1,gun:2.8,mine:2.2,tur:2.4,boss:3.2};
 function drawFoe(p){const c=arcSpr(p.foe),k=AR_K[p.foe]*VK,t=performance.now()/1000;
+  if(p.foe==='boss'&&p.tg!=null){// curtain warning: red bands everywhere except the safe lane
+    const hw=AR_W/2,y0=p.y+30,y1=AR.sy+arcV().hh,lane=(p.hp/p.mhp>.33?85:70)/2;X.save();X.globalAlpha=.12+.1*Math.sin(t*25);X.fillStyle='#ff3a5a';X.fillRect(-hw,y0,p.tg-lane+hw,y1-y0);X.fillRect(p.tg+lane,y0,hw-p.tg-lane,y1-y0);
+    X.globalAlpha=.7;X.fillStyle='#7dffb0';for(let y=y0;y<y1;y+=24){X.fillRect(p.tg-lane,y,3,12);X.fillRect(p.tg+lane-3,y,3,12)}X.restore()}
   if(p.tel){const a=p.tela!=null?p.tela:p.rot;X.save();X.strokeStyle='#ff4a6a';X.globalAlpha=.4+.4*Math.sin(t*30);X.lineWidth=2;X.setLineDash([8,6]);X.beginPath();X.moveTo(p.x,p.y);X.lineTo(p.x+Math.cos(a)*700,p.y+Math.sin(a)*700);X.stroke();X.setLineDash([]);X.restore()}
   X.save();X.translate(p.x,p.y);
   if(p.foe==='tur'){X.save();X.rotate(p.aim);X.fillStyle='#1a1420';X.fillRect(0,-2.6*k/2*1.4,15*k/2,2.6*k*.7+1);X.fillStyle='#9aa0b4';X.fillRect(1,-1.2*k/2*1.4,14*k/2-1,1.2*k*.7);X.restore()}
@@ -1430,6 +1459,12 @@ const ARD={};function arcDecoSpr(k){if(ARD[k])return ARD[k];const P={o:'#120e18'
     for(let y=0;y<N;y++)for(let x=0;x<N;x++){const dx=x-N/2+.5,dy=y-N/2+.5,a=(Math.atan2(dy,dx)/6.2832+1)*8,i=a|0,f=a-i,rr=R_*(bump[i%8]*(1-f)+bump[(i+1)%8]*f);if(Math.hypot(dx,dy)<rr){const l=(-dx-dy)/R_;g[y][x]=l>.7?'h':l>.05?'b':l>-.6?'s':'d'}}
     for(let c=0;c<Math.max(1,R_/4|0);c++){const cx=N/2+(rn()-.5)*R_,cy=N/2+(rn()-.5)*R_|0;for(const[ax,ay,ch]of[[0,0,'d'],[1,0,'s'],[0,1,'s'],[-1,-1,'h']]){const X2=(cx|0)+ax,Y2=cy+ay;if(g[Y2]&&g[Y2][X2]&&g[Y2][X2]!=='.')g[Y2][X2]=ch}}
     const o=g.map(r=>r.slice());for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(g[y][x]==='.'&&[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>g[y+b]&&g[y+b][x+a]&&g[y+b][x+a]!=='.'))o[y][x]='o';rows=o.map(r=>r.join(''))}
+  else if(k==='wship')rows=['..........oooooooo......','.......oooGGGGGGGGo.o...','....oooGggggggggggGo.o..','..ooGggggkgggkggggggoo.r','oo.oggggggggggggggggo.o.','.ooosgggggggggggggsoo..o','....ooossssssssssoo.o...','.......oooooooooo...o...'];
+  else if(k==='wtail')rows=['..oooooo.......','.oGGGGGGoo.....','oGggggggGGo.o..','oggyyggggggoo.o','oggrrggggggo..o','osggggggggso.o.','.ossssssssoo...','..oooooooo.....'];
+  else if(k==='wwing')rows=['oooooooooo....','orrrrrrrrGoo..','oGgggggggggGoo','.oosgggggggggo','...oosssssssso','.....ooooooooo'];
+  else if(k==='d1')rows=['.oo.','oGgo','ogso','.oo.'];else if(k==='d2')rows=['ooo..','oGgoo','.osgo','..oo.'];else if(k==='d3')rows=['o.oo','oGgo','.oo.'];
+  else if(k==='sring'){const N=34,g=Array.from({length:18},()=>Array(N).fill('.'));for(let y=0;y<18;y++)for(let x=0;x<N;x++){const d=Math.hypot(x-N/2,(y+22)*1.0);if(d>24&&d<29&&Math.atan2(y+22,x-N/2)>.6&&Math.atan2(y+22,x-N/2)<2.6)g[y][x]=d>27.5?'s':d<25.2?'G':(x%5===0?'y':'g')}
+    const o=g.map(r=>r.slice());for(let y=0;y<18;y++)for(let x=0;x<N;x++)if(g[y][x]==='.'&&[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>g[y+b]&&g[y+b][x+a]&&g[y+b][x+a]!=='.'))o[y][x]='o';rows=o.map(r=>r.join(''))}
   else if(k==='sat')rows=['ooooooo...o...ooooooo','oukukuo..ogo..oukukuo','oUkUkUooogGgoooUkUkUo','oukukuo.ogrgo.oukukuo','oUkUkUo.ogggo.oUkUkUo','ooooooo..ogo..ooooooo','..........o..........','.........oyo.........','..........o..........'];
   else if(k==='hull')rows=['....ooooooooooooooooo.....','...oGGGGGGGGGGGGGGGGGo.o..','..oGgggggggggggggggggo.go.','.oGggkkgggggkkggggggggo.o.','.ogggkkgggggkkgggggggggo..','.osgggggggggggggggggggo.o.','..ossssssssssssssssssso.go','...ooooooooooooooooooo..o.'];
   else if(k==='truss')rows=['oooooooooooooooooooooooo','oG.G.G.G.G.G.G.G.G.G.Goo','o.G.G.G.G.G.G.G.G.G.G.go','oooooooooooooooooooooooo'];
@@ -1443,14 +1478,17 @@ function arcDecoGen(n){const rn=arcRng(n*31+7),th=(n-1)%3,D=[],L=AR.len,hw=AR_W/
   const rock=f=>add('r'+String(5+(rn()*8|0)).padStart(2,'0')+(rn()*9|0),f,2+rn()*1.2);
   AR.theme=['ASTEROID BELT','WRECK YARD','NEBULA'][th];
   const nc=[['#2a1f4a','#3e2c66'],['#14324a','#1f4c66'],['#3a1a3a','#5a2a52']][(n/3|0)%3];
+  // wreckage from destroyed ships and stations shows up in every theme (Brent), most in the wreck yard
+  const wreck=(m,d)=>{for(let i=0;i<m;i++)add(['wship','wtail','wwing','hull','sring','truss'][rn()*6|0],.55+rn()*.35,3.6+rn()*1.6,{bl:rn()<.4});for(let i=0;i<d;i++)add('d'+(1+(rn()*3|0)),.6+rn()*.35,2.4+rn()*1.4,{va:(rn()-.5)*1.2})};
+  wreck(th===1?10:4,th===1?22:10);
   if(th===0){for(let i=0;i<34;i++)rock(.5+rn()*.4);for(let i=0;i<2;i++)add('neb',.35,9,{c:nc,sd:n*5+i});add('buoy',.8,2.4,{va:0,a:0})}
   else if(th===1){for(let i=0;i<9;i++)add(['hull','truss','panel'][i%3],.6+rn()*.3,4.5+rn()*1.5,{});for(let i=0;i<4;i++)add('sat',.65+rn()*.3,3.6,{});for(let i=0;i<12;i++)rock(.5+rn()*.35);add('neb',.35,8,{c:nc,sd:n*5})}
   else{for(let i=0;i<6;i++)add('neb',.3+rn()*.25,7+rn()*4,{c:nc,sd:n*5+i,va:0});for(let i=0;i<10;i++)rock(.55+rn()*.3);add('sat',.7,3.6,{});add('buoy',.8,2.4,{va:0,a:0})}
   D.sort((a,b)=>a.f-b.f);AR.deco=D}
 function arcDecoDraw(){const D=AR.deco;if(!D)return;const t=performance.now()/1000,cy=cam.y,cx=cam.x,hh=arcView().hh+120;
-  for(const d of D){const y=cy+(d.y-cy)*d.f,x=cx+(d.x-cx)*d.f;if(Math.abs(y-cy)>hh+d.sc*60)continue;X.save();X.translate(x,y);X.globalAlpha=.35+.5*d.f;
+  for(const d of D){const y=cy+(d.y-cy)*d.f,x=cx+(d.x-cx)*d.f;if(Math.abs(y-cy)>hh+d.sc*60)continue;X.save();X.translate(x,y);X.globalAlpha=.3+.4*d.f;
     if(d.k==='neb'){const c=arcNeb(d.c[0],d.c[1],d.sd);X.imageSmoothingEnabled=false;X.globalAlpha=.3;X.drawImage(c,-c.width*d.sc/2,-c.height*d.sc/2,c.width*d.sc,c.height*d.sc);X.imageSmoothingEnabled=true}
-    else{const c=arcDecoSpr(d.k);X.rotate(d.a+t*d.va);PX.blit(c,c.pw/2,c.ph/2,d.sc*d.f);if(d.k==='buoy'&&(t*2|0)%2){X.globalAlpha=.8;X.fillStyle='#ff5060';X.fillRect(-1.5*d.sc,(c.ph/2-1.5)*PX.U*d.sc*d.f,3*d.sc,3*d.sc)}}
+    else{const c=arcDecoSpr(d.k);X.rotate(d.a+t*d.va);PX.blit(c,c.pw/2,c.ph/2,d.sc*d.f);if((d.k==='buoy'||d.bl)&&((t*2+d.f*7)|0)%2){X.globalAlpha=.8;X.fillStyle='#ff5060';X.fillRect(-1.5*d.sc,(c.ph/2-1.5)*PX.U*d.sc*d.f,3*d.sc,3*d.sc)}}
     X.restore()}X.globalAlpha=1}
 function arcVoid(){const A=[.12,.25,.4,.58,.75,.9],y0=AR.sy-3000,hgt=6000,hw=AR_W/2;arcDecoDraw();
   // outside the channel fades to black in pixel bands, the same way the arena edge does (Brent: no rails)
@@ -1830,7 +1868,7 @@ function netGuestFrame(dt){stFrame(dt);netPlay();const me=players[NET.me];let li
   if(IO()&&me&&lin)predictMe(me,lin,h);
   if(me&&me.mode===mm0&&me.mode==='fly'){const j=Math.hypot(me.x-mx0,me.y-my0)-Math.hypot(me.vx,me.vy)*h;if(j>ST.jmax)ST.jmax=j}
   if(IO()){upComet(h);upIce(h)}
-  for(const s of shots){if(s.fz)continue;const hs=h*tdS(s,s.owner,h),_c=s.tdP&&hs<h?(s.x+=s.tdP.vx*(h-hs),s.y+=s.tdP.vy*(h-hs)):0,[gx,gy]=grav(s.x,s.y);s.vx+=gx*hs;s.vy+=gy*hs;s.x+=s.vx*hs;s.y+=s.vy*hs;s.age+=hs;if((s.tk=(s.tk||0)+1)%2===0){s.tr.push(s.x,s.y);if(s.tr.length>(s.chn?8:40))s.tr.splice(0,2)}}
+  for(const s of shots){if(s.fz)continue;const hs=h*tdS(s,s.owner,h),_c=s.tdP&&hs<h?(s.x+=s.tdP.vx*(h-hs),s.y+=s.tdP.vy*(h-hs)):0,[gx,gy]=s.fb?[0,0]:grav(s.x,s.y);s.vx+=gx*hs;s.vy+=gy*hs;s.x+=s.vx*hs;s.y+=s.vy*hs;s.age+=hs;if((s.tk=(s.tk||0)+1)%2===0){s.tr.push(s.x,s.y);if(s.tr.length>(s.chn?8:40))s.tr.splice(0,2)}}
   const damp=Math.exp(-.8*h);for(const s of scrap){s.vx*=damp;s.vy*=damp;s.x+=s.vx*h;s.y+=s.vy*h;s.rot+=s.spin*h}
   for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.life-=h;if(q.fol){q.oy+=q.vy*h;q.x=q.fol.x;q.y=q.fol.y+q.oy*TS(q.fol)}else{q.x+=q.vx*h;q.y+=q.vy*h}q.vx*=.98;q.vy*=.98;if(q.life<=0)parts.splice(i,1)}}
 setInterval(()=>{const now=performance.now();
