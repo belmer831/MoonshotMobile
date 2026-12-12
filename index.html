@@ -365,6 +365,14 @@ body.netg #lobby .rline.r2{display:none}
  #lobby #pick .pkgr{gap:10px;--r:.41}
 }
 @media (max-height:520px) and (min-width:641px) and (max-width:780px){#lobby .lbot #logRow #bLog{padding:2px 8px;letter-spacing:.04em}}
+/* room status line sits in the join/log row so hosting doesn't grow the panel (Brent, Dec 12) */
+#lobby .joinf,#lobby .lbot #logRow{grid-row:1}
+#lobby .lbot #netS{grid-column:2;grid-row:1;margin:0;text-align:left;font-size:13px;line-height:1.25;color:#c6cde6;min-width:0}
+body.neth #lobby .lbot #netS,body.netg #lobby .lbot #netS{grid-column:1/3}
+#lobby .lbot #netS .code{font-size:16px;letter-spacing:.14em}
+#lobby .lbot #netS button{min-height:28px;height:28px;padding:0 10px;font-size:11px;vertical-align:middle}
+@media (max-width:640px){#lobby .joinf,#lobby .lbot #logRow{grid-row:auto}#lobby .lbot #netS,body.neth #lobby .lbot #netS,body.netg #lobby .lbot #netS{grid-column:1;grid-row:auto;text-align:center}}
+@media (max-height:520px) and (min-width:641px){#lobby .lbot #netS{font-size:12px}#lobby .lbot #netS .code{font-size:14px}}
 /* ===== end restyle ===== */
 </style>
 </head>
@@ -374,8 +382,7 @@ body.netg #lobby .rline.r2{display:none}
   <svg class="ldeco" viewBox="0 0 400 40" aria-hidden="true"><path d="M8 38 Q150 -6 300 26" fill="none" stroke="#5a53a8" stroke-width="2"/><path d="M300 14l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#ffd36b"/><circle cx="300" cy="26" r="7" fill="#ffd36b" opacity=".25"/></svg>
   <div class="ltop"><h1>MOONSHOT</h1><i class="vsep"></i><div class="room" id="roomBox"><span class="lab">Your room</span><b id="roomCode"></b><i class="rline"></i><button id="bHost">Invite friends</button><button id="bShare" class="hide">Share link</button><i class="rline r2"></i></div><span id="netName"></span></div>
   <div class="lslots" id="slots"></div><div id="pick" class="hide"></div>
-  <p id="netS"></p>
-  <div class="lbot"><div class="joinf"><span class="lab">Join a friend</span><input id="netCode" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Room code"><button id="bNetJoin">Join</button></div><p id="logRow"><button id="bLog">Send match log</button><button id="bBoss" class="hide">Boss test</button><button id="bGear" aria-label="Settings" aria-expanded="false">⚙</button></p><div class="starts"><button class="pri" id="bStart">Arena</button><button id="bArc">Arcade</button></div></div>
+  <div class="lbot"><div class="joinf"><span class="lab">Join a friend</span><input id="netCode" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Room code"><button id="bNetJoin">Join</button></div><p id="netS"></p><p id="logRow"><button id="bLog">Send match log</button><button id="bBoss" class="hide">Boss test</button><button id="bGear" aria-label="Settings" aria-expanded="false">⚙</button></p><div class="starts"><button class="pri" id="bStart">Arena</button><button id="bArc">Arcade</button></div></div>
   <div id="legacy" hidden><div class="row" id="modeRow"><span class="lab">Mode <kbd>M</kbd></span><button class="pill" id="mDM">Deathmatch, first to 10</button><button class="pill" id="mLMS">Last Man Standing, 3 lives</button><button class="pill" id="mSCR">Scrap (.io, mobile style)</button><button class="pill" id="mSRV">Survivor</button><button class="pill" id="mELM">Scrap Elimination, up to 8</button></div><div class="btns" id="mainBtns"><button class="hide" id="bQuick">Quick match</button><button class="hide" id="bJoin">Join with touch</button><button id="bBot">Add bot <kbd>B</kbd></button><button id="bUnbot">Remove bot <kbd>N</kbd></button></div><div class="btns sett" id="setBtns"><button id="bGuide">Aim guide <kbd>T</kbd>: <b id="guideS">off</b></button><button id="bLives">Survivor lives: <b id="livesS">3</b></button><button id="bSpeed">Game speed: <b id="speedS"></b></button><button id="bFull">Fullscreen</button></div><details class="how"><summary>How to play</summary>
   <p class="thelp">Touch: put your left thumb down anywhere on the left half and a stick appears under it. Push the way you want to go on a planet, or steer in flight. Right stick: drag to aim, hold to charge, release to fire. Boost launches you off the planet and thrusts while held. Shield works on the ground. In Scrap modes your shield (blue bar over your tank) soaks hits and recharges after a short pause; once it's empty, one hit kills. The stick steers your heading at a steady speed, Fire auto-targets the nearest tank, and holding Boost burns a fuel meter that refills. Grey scrap is worth 1, blue 5, gold 20. Survivor: 3 lives each by default (change it with the Survivor lives button), dying costs half your XP, last one standing wins. Tap Shield, Firepower or Maneuver on the left to choose where each new level goes. Landscape works best.</p>
   <div class="help">
