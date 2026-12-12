@@ -1269,6 +1269,8 @@ function arcPlanets(v){for(let i=BODIES.length-1;i>=0;i--){const b=BODIES[i];if(
     AR.npy-=300+Math.random()*240}placeBodies(T)}
 // spawn the next keystone group; every foe it makes is flagged ks (never culled); turret nests anchor the screen until destroyed
 function arcKey(k){const n=AR.n,v=arcV(),top=AR.sy-v.hh,i0=players.length;
+  // Brent: no idle enemies while a keystone is in the scene: leftover fleet ships peel off up the screen, filler turrets power down
+  for(const p of players)if(p.foe&&!p.ks&&p.mode!=='dead'&&p.foe!=='ace'){if(p.foe==='tur'){spark(p.x,p.y,'#9aa0b4',6);arcKill(p,null,1)}else{p.flee=1;p.tel=0}}
   if(k==='turN'){const pool=AR_PL.filter(b=>!BODIES.includes(b)&&b.R>=30);if(!pool.length)k='hvy';else{const b=pool[Math.random()*pool.length|0];
       for(const q of BODIES)if(Math.abs(q.fy-(top-b.R-60))<q.R+b.R+60)q.fy-=b.R+q.R+90;// make room
       b.fx=(Math.random()-.5)*AR_W*.3;b.fy=top-b.R-60;BODIES.push(b);placeBodies(T);const m=3+(n>=6?1:0);
@@ -1334,7 +1336,10 @@ function arcTurPos(p){const b=p.b;p.x=b.x+Math.cos(p.a)*(b.R+7);p.y=b.y+Math.sin
 const arcDmg=()=>.6*(1+.05*(AR.n-1)),arcBS=()=>Math.min(215,150+4*AR.n);
 function arcShot(p,a,sp,dmg,big){const o=p.hr*.9;shots.push({x:p.x+Math.cos(a)*o,y:p.y+Math.sin(a)*o,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,owner:p,age:0,tr:[],dmg:dmg||arcDmg(),life:4.5,fb:big?2:1})}
 function arcRing(p,n,sp,off){for(let i=0;i<n;i++)arcShot(p,(off||0)+i/n*6.2832,sp)}
-function arcFoe(p,dt){if(p.mode==='dead'||p.frzU>T)return;const tg=arcNear(p);p.inv=Math.max(0,p.inv-dt);p.cd-=dt;
+function arcFoe(p,dt){if(p.mode==='dead'||p.frzU>T)return;
+  // fleets clear out when a keystone arrives
+  if(p.flee){p.vx*=1-Math.min(1,2*dt);p.vy=Math.max(-340,p.vy-520*dt);p.rot=Math.atan2(p.vy,p.vx);p.x+=p.vx*dt;p.y+=p.vy*dt;return}
+  const tg=arcNear(p);p.inv=Math.max(0,p.inv-dt);p.cd-=dt;
   const dx=tg?tg.x-p.x:0,dy=tg?tg.y-p.y:1,d=Math.hypot(dx,dy)||1,aT=Math.atan2(dy,dx),ai=p.ai,v=arcV();
   const steer=(tx,ty,sp,tr)=>{const w=Math.atan2(ty-p.y,tx-p.x);p.rot+=clamp(wrap(w-p.rot),-tr*dt,tr*dt);p.vx=Math.cos(p.rot)*sp;p.vy=Math.sin(p.rot)*sp;return Math.hypot(tx-p.x,ty-p.y)};
   if(p.foe==='dart'){// drones fly fixed straight lines (or a gentle weave) at bomber altitude, over the planets, and shoot at you on the way
