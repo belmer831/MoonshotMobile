@@ -767,7 +767,7 @@ function renderPerk(){const me=upsOwner(),el=$('perk'),bd=$('perkBadge');if(!me|
   if(me.perkOpen&&performance.now()-(me.perkNoneT||0)>1500&&me.perkNoneT)me.perkOpen=false;me.perkNoneT=0;
   if(banked()&&!me.perkOpen){el.classList.add('hide');const n=pendingPerks(me),tk=Math.max(...chOf(me).keys.map(keyTier));bd.className=chOf(me).keys.some(isMyth)?'myth':tk===3?'epic':tk===2?'rare':'';bd.innerHTML='&#9733; PERK'+(n>1?' &times;'+n:'');if(bd.dataset.n!==String(n)){bd.dataset.n=n;beep(880,1320,.15,'triangle',.04)}return}
   bd.classList.add('hide');bd.dataset.n='';
-  const ch=chOf(me),tr=ch.tr,nm=UPS.find(u=>u[0]===tr)[1];el.innerHTML=`<p>${ch.tier===9?'Room cleared':nm+' '+([5,12,25][ch.tier-1]||5)}: pick a perk${soloPause()?' <small>(paused)</small>':''} ${ch.keys.map((_,i)=>'<kbd>'+(i+1)+'</kbd>').join('')}</p><div>`+ch.keys.map(k=>{const tk=keyTier(k),rk=tk>1,m=[1,1,RARE_MULT,EPIC_MULT][tk],[,t,d0,f]=perkOf(keyBase(k)),d=rk?d0.replace(/(\d+)%/g,(_,n)=>'<u>'+Math.round(n*m)+'%</u>'):d0;if(isMyth(k))return`<button data-k="${k}" class="myth"><em>ULTIMATE</em><b>&#10022; ${t}</b><span>${d0}</span></button>`;return`<button data-k="${k}" class="${f?'evo':''}${tk===3?' epic':rk?' rare':''}">${rk?'<em>'+(tk===3?'EPIC':'RARE')+' +'+Math.round((m-1)*100)+'%</em>':''}<b>${f?'&#9733; ':''}${t}</b><span>${d}</span></button>`}).join('')+'</div>';el.classList.remove('hide')}
+  const ch=chOf(me),tr=ch.tr,nm=UPS.find(u=>u[0]===tr)[1];el.innerHTML=`<p>${ch.tier===9?'Area cleared':nm+' '+([5,12,25][ch.tier-1]||5)}: pick a perk${soloPause()?' <small>(paused)</small>':''} ${ch.keys.map((_,i)=>'<kbd>'+(i+1)+'</kbd>').join('')}</p><div>`+ch.keys.map(k=>{const tk=keyTier(k),rk=tk>1,m=[1,1,RARE_MULT,EPIC_MULT][tk],[,t,d0,f]=perkOf(keyBase(k)),d=rk?d0.replace(/(\d+)%/g,(_,n)=>'<u>'+Math.round(n*m)+'%</u>'):d0;if(isMyth(k))return`<button data-k="${k}" class="myth"><em>ULTIMATE</em><b>&#10022; ${t}</b><span>${d0}</span></button>`;return`<button data-k="${k}" class="${f?'evo':''}${tk===3?' epic':rk?' rare':''}">${rk?'<em>'+(tk===3?'EPIC':'RARE')+' +'+Math.round((m-1)*100)+'%</em>':''}<b>${f?'&#9733; ':''}${t}</b><span>${d}</span></button>`}).join('')+'</div>';el.classList.remove('hide')}
 let dpings=[];function deathPing(x,y,col){dpings.push({x,y,col,t:performance.now()/1000})}
 // flat XP for landing a kill, on top of the scrap the wreck drops: 10 + 2 per victim level (Lv1 12, Lv5 20, Lv10 30; a level needs 12+9*(L-1))
 const KILL_XP=L=>10+2*L;
@@ -775,7 +775,7 @@ function scrapDeath(p,k){if(RP.on)RP.die(p,k);if(k&&k!==p){pilotPop(p,k);netFx([
   for(const t of ts){const a=Math.random()*6.28,v=30+Math.random()*80;scrap.push(mkScrap(p.x+Math.cos(a)*8,p.y+Math.sin(a)*8,p.vx*.5+Math.cos(a)*v,p.vy*.5+Math.sin(a)*v,t))}
   p.mode='dead';p.planet=null;p.respawn=2;p.tgt=null;
   if(LIVES_IO()){p.lives-=1;if(p.lives>0){p.respawn=2.5;if(p.ctrl.type!=='bot')parts.push({x:p.x,y:p.y-20,vx:0,vy:-20,life:1.8,max:1.8,col:'#ff6b6b',txt:p.lives+(p.lives>1?' lives':' life')+' left'});return}
-    if(ARC()){p.respawn=1e9;p.arcOut=true;if(arcHum().every(q=>q.arcOut)){AR.over=true;setTimeout(arcOver,2200)}else if(p.ctrl.type!=='bot')parts.push({x:p.x,y:p.y-20,vx:0,vy:-20,life:2.4,max:2.4,col:'#ff6b6b',txt:'Out until the room is cleared'});return}
+    if(ARC()){p.respawn=1e9;p.arcOut=true;if(arcHum().every(q=>q.arcOut)){AR.over=true;setTimeout(arcOver,2200)}else if(p.ctrl.type!=='bot')parts.push({x:p.x,y:p.y-20,vx:0,vy:-20,life:2.4,max:2.4,col:'#ff6b6b',txt:'Out until the area is cleared'});return}
     p.place=players.filter(q=>!q.out).length;p.out=true;if(p===upsOwner()){$('touch').classList.add('spec');renderUps()}
     const alive=players.filter(q=>!q.out);if(alive.length<=1){const w=alive[0]||p;w.place=1;setTimeout(()=>{if(state==='play')showResults(w)},2500)}}}
 function loseUps(p){const B=p.base||{sh:0,fp:0,mv:0},keep=lvl(p)-1+B.sh+B.fp+B.mv;let tot=p.up.sh+p.up.fp+p.up.mv;
@@ -1263,7 +1263,7 @@ function arcKeyPlan(n,k){const pool=['hvy','lncP','gunP'];if(n>=2)pool.push('tur
 // filler waves between keystones
 const AR_BREATH=3,AR_FLEET=11;
 // fleets between keystones: mostly drone formations flying down at you, the odd gunship/mines/turret later on
-function arcFill(n){const o=['V','V','line','pin','row','VV'];if(n>=1)o.push('gun');if(n>=2)o.push('mine','tur');if(n>=4)o.push('lnc');return o[Math.random()*o.length|0]}
+function arcFill(n){const o=n===1?['V','V','line','row']:['V','V','line','pin','row','VV'];if(n>=1)o.push('gun');if(n>=2)o.push('mine','tur');if(n>=4)o.push('lnc');return o[Math.random()*o.length|0]}
 // procedural planets: recycle the ones far below, place new ones just above the screen, alternating sides
 function arcPlanets(v){for(let i=BODIES.length-1;i>=0;i--){const b=BODIES[i];if(b.fy>AR.sy+v.hh+b.R+260&&!players.some(q=>(q.b===b||q.planet===b)&&q.mode!=='dead'))BODIES.splice(i,1)}
   while(AR.npy>AR.sy-v.hh-380){const pool=AR_PL.filter(b=>!BODIES.includes(b));if(!pool.length){AR.npy-=200;break}const b=pool[Math.random()*pool.length|0];AR.side=-AR.side;
@@ -1340,6 +1340,8 @@ function arcSpec(t,n){const w=[];
   else if(t==='hvy'){w.push({k:'hvy'},{k:'dart',x:-120,y:-20},{k:'dart',x:120,y:-20})}
   else if(t==='row'){const m=6+Math.min(3,n/3|0);for(let j=0;j<m;j++)w.push({k:'dart',x:(j-(m-1)/2)*48,y:0})}
   else if(t==='VV'){for(const o of[-110,110]){const m=4+Math.min(3,n/4|0);for(let j=0;j<m;j++){const s=j-(m-1)/2;w.push({k:'dart',x:o+s*30,y:-Math.abs(s)*24-(o>0?60:0)})}}}
+  else if(t==='v3'||t==='v5'){const m=t==='v3'?3:5;for(let j=0;j<m;j++){const s=j-(m-1)/2;w.push({k:'dart',x:s*40,y:-Math.abs(s)*30})}}
+  else if(t==='col'){for(let j=0;j<4;j++)w.push({k:'dart',x:0,y:-j*44})}
   else if(t==='line'){const m=6+Math.min(4,n/3|0);for(let j=0;j<m;j++)w.push({k:'dart',x:0,y:-j*34,wig:1})}
   return w}
 const AR_D={dart:[1,11,5,100],lnc:[2.4,12,6,200],hvy:[13,24,25,800],gun:[4.5,18,12,300],tur:[3,12,10,250],mine:[1.6,12,3,50],boss:[70,48,150,5000],mb:[30,34,70,2500]},AR_XP={mb:35,dart:3,lnc:5,hvy:14,gun:8,tur:6,mine:2,ace:20,boss:60};
@@ -1375,7 +1377,7 @@ function arcRing(p,n,sp,off){for(let i=0;i<n;i++)arcShot(p,(off||0)+i/n*6.2832,s
 const segD=(x,y,ax,ay,bx,by)=>{const vx=bx-ax,vy=by-ay,L=vx*vx+vy*vy,t=L?clamp(((x-ax)*vx+(y-ay)*vy)/L,0,1):0;return Math.hypot(x-ax-vx*t,y-ay-vy*t)};
 function arcFoe(p,dt){if(p.mode==='dead'||p.frzU>T)return;
   // fleets clear out when a keystone arrives
-  if(p.flee){p.vx*=1-Math.min(1,2*dt);p.vy=Math.max(-340,p.vy-520*dt);p.rot=Math.atan2(p.vy,p.vx);p.x+=p.vx*dt;p.y+=p.vy*dt;return}
+  if(p.flee){const k=Math.min(1,2*dt);if(p.foe==='dart'){p.vx*=1-k;p.vy=Math.min(340,Math.max(p.vy,60)+300*dt)}else{const sd=p.x<0?-1:1;p.vx+=(sd*320-p.vx)*k;p.vy=Math.max(0,p.vy*(1-k))}p.rot=Math.atan2(p.vy,p.vx);p.x+=p.vx*dt;p.y+=p.vy*dt;return}
   const tg=arcNear(p);p.inv=Math.max(0,p.inv-dt);p.cd-=dt;
   const dx=tg?tg.x-p.x:0,dy=tg?tg.y-p.y:1,d=Math.hypot(dx,dy)||1,aT=Math.atan2(dy,dx),ai=p.ai,v=arcV();
   const steer=(tx,ty,sp,tr)=>{const w=Math.atan2(ty-p.y,tx-p.x);p.rot+=clamp(wrap(w-p.rot),-tr*dt,tr*dt);p.vx=Math.cos(p.rot)*sp;p.vy=Math.sin(p.rot)*sp;return Math.hypot(tx-p.x,ty-p.y)};
@@ -1497,10 +1499,10 @@ function arcStep(dt){players=players.filter(p=>!p.gone);AR.hh=arcView().hh;const
     const anch=players.some(p=>p.anch&&p.mode!=='dead'&&p.b&&p.b.y>=AR.sy-v.hh*.3);if(!anch)AR.sy-=AR_SCR*(AR.ph==='warn'?3:1)*dt;
     if(AR.ph==='scroll'){arcPlanets(v);const ksA=players.some(p=>p.ks&&p.mode!=='dead'),nf=players.filter(p=>p.foe&&!p.ks&&p.mode!=='dead').length;
       // room rhythm (Brent): keystone fight (no filler) -> 3 s breather (nothing new) -> ~11 s of incoming fleets -> next keystone
-      if(AR.kOn&&!ksA){AR.kOn=false;AR.kd++;AR.breathU=T+AR_BREATH;AR.kNext=T+AR_BREATH+(AR.kd>=AR.kt?0:AR_FLEET);AR.ft=0;if(AR.kd<AR.kt)arcBanner('TARGET DOWN','#7dffb0',AR.kd+' / '+AR.kt,1.6)}
-      if(!ksA&&!AR.kOn&&AR.kNext==null){AR.kNext=T+AR_FLEET-2;AR.breathU=0;AR.ft=.3}
-      const fleet=!ksA&&!AR.kOn&&T>=(AR.breathU||0)&&AR.kNext!=null&&T<AR.kNext-1.2&&AR.kd<AR.kt;
-      if(fleet){AR.ft-=dt;if(!nf&&AR.ft>.5)AR.ft=.5;if(AR.ft<=0){AR.ft=Math.max(1.9,2.8-.06*AR.n)*(.85+Math.random()*.3);if(nf<16)arcWave(arcSpec(arcFill(AR.n),AR.n))}}
+      if(AR.kOn&&!ksA){AR.kOn=false;AR.kd++;AR.breathU=T+AR_BREATH;AR.kNext=T+AR_BREATH+AR_FLEET;AR.ft=0;if(AR.kd<AR.kt)arcBanner('TARGET DOWN','#7dffb0',AR.kd+' / '+AR.kt,1.6)}
+      if(!ksA&&!AR.kOn&&AR.kNext==null){const op=AR.n===1&&AR.kd===0;AR.op=op?['v3','v3','col','v5']:null;AR.kNext=T+(op?15:AR_FLEET-2);AR.breathU=0;AR.ft=op?3:.3}
+      const fleet=!ksA&&!AR.kOn&&T>=(AR.breathU||0)&&AR.kNext!=null&&T<AR.kNext-1.2;
+      if(fleet){AR.ft-=dt;if(!nf&&AR.ft>.5&&!(AR.op&&AR.kd===0))AR.ft=.5;if(AR.ft<=0){const op=AR.op&&AR.kd===0&&AR.op.length;AR.ft=op?3.2:Math.max(1.9,2.8-.06*AR.n)*(.85+Math.random()*.3);if(nf<16)arcWave(arcSpec(op?AR.op.shift():arcFill(AR.n),AR.n))}}
       if(!ksA&&!AR.kOn){if(T>=AR.kNext){AR.kNext=null;if(AR.kd>=AR.kt){AR.ph='warn';arcWarn(v)}else arcKey(AR.ks[AR.kd])}}}
     else if(AR.sy<=AR.stopAt){AR.sy=AR.stopAt;AR.ph='final';AR.wt=0;arcWave(arcFinal(AR.n))}}
   const alive=players.filter(p=>p.foe&&p.mode!=='dead');
@@ -1510,21 +1512,21 @@ function arcStep(dt){players=players.filter(p=>!p.gone);AR.hh=arcView().hh;const
   shots=shots.filter(s=>!s.fb||(s.y<AR.sy+v.hh+60&&s.y>AR.sy-v.hh-260&&Math.abs(s.x)<AR_W/2+80));for(const s of scrap)if(s.y>AR.sy+v.hh+120)s.gone=1;scrap=scrap.filter(s=>!s.gone);
   for(const p of alive)if(p.foe==='ace')arcKeep(p,v);
   arcSqStep(dt);
-  if(AR.ph==='final'){AR.wt+=dt;if(AR.wt>1&&!players.some(p=>p.foe&&p.mode!=='dead')){AR.ph='clear';AR.clrT=T;AR.gate.open=true;AR.gate.y=top;AR.score+=250*AR.n;arcBanner('ROOM CLEAR','#7dffb0','Fly off the top of the screen to warp',2.8);
+  if(AR.ph==='final'){AR.wt+=dt;if(AR.wt>1&&!players.some(p=>p.foe&&p.mode!=='dead')){AR.ph='clear';AR.clrT=T;AR.gate.open=true;AR.gate.y=top;AR.score+=250*AR.n;arcBanner('AREA CLEAR','#7dffb0','Fly off the top of the screen to warp',2.8);
     // co-op: everyone gets a perk pick, and teammates who ran out of lives come back with one
     for(const p of hum){p.arcPk=(p.arcPk||0)+1;if(p.arcOut){p.arcOut=false;p.lives=1;p.respawn=1}}
     beep(523,523,.12,'square',.06);setTimeout(()=>beep(659,659,.12,'square',.06),120);setTimeout(()=>beep(784,1046,.35,'square',.06),240)}}
   for(const p of hum)if(p.arcPk&&!p.choice&&p.mode!=='dead'&&AR.ph!=='warp'&&T-AR.clrT>1.3){p.arcPk--;arcPerk(p)}
   if(AR.ph!=='warp'&&!AR.intro)for(const p of hum)if(p.mode!=='dead')arcKeep(p,v);
   const solo=hum.length===1;
-  if(AR.ph==='clear'&&hum.some(p=>p.mode==='fly'&&(!solo||!p.choice)&&p.y<AR.gate.y+40)){AR.ph='warp';AR.warpT=0;for(const p of hum)p.inv=3;beep(200,1600,.9,'sine',.06)}
+  if(AR.ph==='clear'&&hum.some(p=>p.mode==='fly'&&(!solo||!p.choice)&&p.y<AR.gate.y+110)){AR.ph='warp';AR.warpT=0;for(const p of hum)p.inv=3;beep(200,1600,.9,'sine',.06)}
   if(AR.ph==='warp'){AR.warpT+=dt;for(const p of hum)if(p.mode!=='dead'){if(p.mode==='ground'){p.mode='fly';p.planet=null}p.vx*=.9;p.vy=-520;p.rot=-Math.PI/2}
     if(AR.warpT>.8){arcRoom(AR.n+1);for(const p of hum)if(p.mode!=='dead'){arcPlace(p);p.inv=1.5}AR.inT=performance.now();flash=.35}}}
 function arcOver(){if(state!=='play'||!ARC())return;const st={n:AR.n,score:AR.score,kills:AR.kills};if(NET.host&&NET.conns.length){netBroadcast(snap());netBroadcast({k:'ares',st})}arcOverShow(st)}
 function arcOverShow(st){state='results';const nb=st.score>AR.best;AR.best=Math.max(AR.best,st.score);try{localStorage.setItem('moonshot-arcade-best',AR.best)}catch(_){}
   $('perk').classList.add('hide');$('perkBadge').classList.add('hide');$('ups').classList.add('hide');$('touch').classList.add('hide');$('xpG').classList.add('hide');const me=NET.guest?players[NET.me]:upsOwner();
   $('winT').innerHTML=`<span style="color:#ff5a5a;text-shadow:0 0 24px #ff5a5a88">GAME OVER</span><small>${nb?'New best score!':'Best score: '+AR.best}</small>`;
-  const rows=[['Reached',(st.n%5===0?'Boss room ':'Room ')+st.n],['Score',st.score],['Enemies destroyed',st.kills]];for(const p of arcHum())rows.push([`<span style="color:${p.col}">${p===me?'Your':esc(p.name)+"'s"} tank</span>`,'Lv'+lvl(p)+' · '+p.kills+' kills']);
+  const rows=[['Areas cleared',st.n-1],['Score',st.score],['Enemies destroyed',st.kills]];for(const p of arcHum())rows.push([`<span style="color:${p.col}">${p===me?'Your':esc(p.name)+"'s"} tank</span>`,'Lv'+lvl(p)+' · '+p.kills+' kills']);
   $('tbl').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}</td></tr>`).join('');
   resEl.classList.remove('hide')}
 
@@ -1632,7 +1634,7 @@ function arcCardDraw(sm){const c=AR.card;if(!c||state!=='play')return;const e=(p
     // chevrons streaming right inside the band
     X.save();X.beginPath();X.rect(0,y0,W,hb);X.clip();X.fillStyle='rgba(255,255,255,.05)';const st=q*14;for(let x=-st+((e*160)%st);x<W;x+=st)for(let k=0;k<5;k++){X.fillRect(x+k*q,cy-q*(5-k)*(sg<0?1:0)+(sg<0?-q*k:q*k)+(sg<0?-q:0),q*2,q)}X.restore()}
   const fade=1-sp;if(hb>=bh/2-q&&fade>0){X.globalAlpha=fade;
-    const sl=ez((e-.2)/.35),tx=W/2-(1-sl)*W*.7,top=(c.n===1?'ARCADE · ':'')+'ROOM '+c.n+(boss?' · CARRIER':AR.theme?' · '+AR.theme:'');
+    const sl=ez((e-.2)/.35),tx=W/2-(1-sl)*W*.7,top=(AR.theme||'ARCADE')+(boss?' · CARRIER':'');
     if(e>.2)pixText(top,ac,Math.round(tx),cy-Math.round(bh*.22),sm?2:3);
     const bt=go?(boss?'GO GET IT!':"LET'S GO!"):'GET READY',pe=go?e-(D-1):e-.35,pop=pe<0?0:pe<.12?1.5-pe*4:1,bs=(sm?4:6)*pop;
     if(pe>=0&&bs>0)pixText(bt,go?'#7dffb0':'#e9eefc',W/2,cy+Math.round(bh*.16),Math.max(2,Math.round(bs)));
@@ -1641,11 +1643,11 @@ function arcCardDraw(sm){const c=AR.card;if(!c||state!=='play')return;const e=(p
   if(c.n===1&&!go&&e>.4){X.globalAlpha=Math.min(1,(e-.4)*3);X.font='700 12px "Chakra Petch",sans-serif';X.textAlign='center';X.fillStyle='#b8c0dc';X.fillText('Keep up with the screen · clear the top fight · fly off the top',W/2,cy+bh/2+24)}
   X.restore()}
 function arcHud(me,sm){const u=sm?2:3,psc=sm?1.25:1.6,pk=Math.max(1,Math.round(psc*10/18*DPR)),pw2=t=>{X.font='700 18px "Chakra Petch",sans-serif';return(Math.ceil(X.measureText(t).width)+8)*pk/DPR},cy=20;
-  const rt=(AR.n%5===0?'BOSS ':'ROOM ')+AR.n,st=String(AR.score).padStart(6,'0'),hn=3,hl=Math.max(0,me.lives),hw=hn*8*u-u,rw=pw2(rt),sw=pw2(st),gap=sm?14:20,tot=hw+gap+rw+gap+sw,x0=Math.round(Math.max(W/2-tot/2,46+Math.min(96,W*.24)+18)),ph=sm?26:32;
+  st=String(AR.score).padStart(6,'0'),hn=3,hl=Math.max(0,me.lives),hw=hn*8*u-u,sw=pw2(st),gap=sm?14:20,tot=hw+gap+sw,x0=Math.round(Math.max(W/2-tot/2,46+Math.min(96,W*.24)+18)),ph=sm?26:32;
   X.fillStyle='rgba(10,12,28,.6)';X.fillRect(x0-10,cy-ph/2,tot+20,ph);X.fillStyle='#1a1420';X.fillRect(x0-10,cy+ph/2,tot+20,2);let x=x0;
   const HP=['.##.##.','#######','#######','.#####.','..###..','...#...'],hy=cy-3*u;for(let h=0;h<hn;h++){const full=h<hl,hx=x+h*8*u;X.fillStyle='#1a1420';HP.forEach((r,j)=>{for(let i=0;i<7;i++)if(r[i]==='#')X.fillRect(hx+(i-1)*u,hy+(j-1)*u,u*3,u*3)});
     HP.forEach((r,j)=>{for(let i=0;i<7;i++)if(r[i]==='#'){X.fillStyle=!full?'#3a3550':j===1&&(i===1||i===2)?'#ffb0b0':'#ff4d5e';X.fillRect(hx+i*u,hy+j*u,u,u)}})}
-  x+=hw+gap;pixText(rt,AR.n%5===0?'#ff5a5a':'#ffcf4a',x+rw/2,cy,psc);x+=rw+gap;pixText(st,'#e9eefc',x+sw/2,cy,psc);
+  x+=hw+gap;pixText(st,'#e9eefc',x+sw/2,cy,psc);
   const boss=players.find(p=>(p.foe==='boss'||p.foe==='mb')&&p.mode!=='dead');if(boss){const bw=Math.min(340,W*.5),bx=W/2-bw/2,by=cy+ph/2+12;X.fillStyle='#1a1420';X.fillRect(bx-2,by-2,bw+4,10);X.fillStyle='#3a1020';X.fillRect(bx,by,bw,6);X.fillStyle='#ff4a6a';X.fillRect(bx,by,bw*boss.hp/boss.mhp,6);X.fillStyle='#ffa0b8';X.fillRect(bx,by,bw*boss.hp/boss.mhp,2);X.font='700 10px "Chakra Petch",sans-serif';X.textAlign='center';X.fillStyle='#ffa0b8';X.fillText(boss.foe==='mb'?arcMB().name:'CARRIER',W/2,by+18)}
   // room progress: thin bar under the strip, fills as the screen climbs to the top fight
   if((AR.ph==='scroll'||AR.ph==='warn')&&AR.kt){// keystone pips: one per target, the last (skull red) is the boss
