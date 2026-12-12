@@ -700,13 +700,14 @@ function renderLobby(){
 function toLobby(){if(ARC()||AR.sun)arcExit();pilotPopHide();slots=slots.filter(s=>!s.auto);if(NET.host&&state!=='lobby'){state='lobby';netAdmit();netLobby();hostInfo()}state='lobby';$('perk').classList.add('hide');$('ups').classList.add('hide');follow=null;resize();$('touch').classList.add('hide');lobbyEl.classList.remove('hide');resEl.classList.add('hide');renderLobby()}
 let xhT0=0,xhNext=0;
 // ---------- hurry-up (IO modes): ring closes from 3:00, match ends at 5:00 (real seconds; host sends t0 so guests agree) ----------
+const EDGE_PAD=210;// hard edge (ARENA) follows the ring: tanks stop at ARENA-80, burn starts at ZONE-50, so ~180 units (under a quarter of a landscape phone screen) of kill zone
 const RING_T=120,END_T=240,RING_MIN=380;let hu={ring:false,cd:-1,timeUp:false},banner=null,lvUp=null;// lvUp: regular level-up flash for your own tank (Brent: level-ups must be obvious)
 const mtime=()=>(T-xhT0)/SPEEDS[speedI],ringR=()=>{const e=mtime();return e<RING_T?1000:1000-(1000-RING_MIN)*Math.min(1,(e-RING_T)/(END_T-RING_T))};
 function showBanner(txt,col,sub,dur){banner={txt,col,sub,t:performance.now()/1000,dur:dur||2.6}}
-function hurry(){if(!IO()||mode==='arc'||state!=='play')return;ZONE=ringR();const e=mtime();
+function hurry(){if(!IO()||mode==='arc'||state!=='play')return;ZONE=ringR();ARENA=Math.min(1000,ZONE+EDGE_PAD);const e=mtime();
   if(e>=RING_T&&!hu.ring){hu.ring=true;showBanner('THE RING IS CLOSING','#ff6b6b','Stay inside the light');beep(300,150,.5,'sawtooth',.06)}
   const left=Math.ceil(END_T-e);if(left<=10&&left>=1&&left!==hu.cd){hu.cd=left;beep(left<=3?880:660,left<=3?880:660,.12,'square',.05)}
-  // outside the ring: the play space stays at the original edge (ARENA), the ring (ZONE) only marks a burn zone.
+  // outside the ring: a burn zone, then the hard edge (ARENA) EDGE_PAD outside the ring, shrinking with it.
   // Burn 2/s at the start, rising to 4/s as the ring closes, plus more the deeper you go (+2/s per 400 units)
   if(!NET.guest&&e>=RING_T){const prog=(1000-ZONE)/(1000-RING_MIN);for(const p of players){if(p.mode==='dead')continue;const out=Math.hypot(p.x,p.y)-(ZONE-50);if(out>0){p.ringB=(p.ringB||0)+STEPDT*2*(1+prog+out/400);if(p.ringB>=.4){p.ringB-=.4;ioHit(p,.4,null,p.x,p.y)}}}}
   if(!NET.guest&&e>=END_T&&!hu.timeUp){hu.timeUp=true;const rk=[...players].sort((a,b)=>b.scrap-a.scrap);rk.forEach((p,i)=>p.place=i+1);showResults(rk[0])}}
