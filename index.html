@@ -1757,8 +1757,8 @@ function arcKey(k){const n=AR.n,v=arcV(),top=AR.sy-v.hh,i0=players.length;
   for(const p of players)if(p.foe&&!p.ks&&p.mode!=='dead'&&p.foe!=='ace'&&p.foe!=='mine'){if(p.foe==='tur'){spark(p.x,p.y,'#9aa0b4',6);arcKill(p,null,1)}else{p.flee=1;p.tel=0}}
   if(k==='turN'){const pool=AR_PL.filter(b=>!BODIES.includes(b)&&b.R>=30);if(!pool.length)k='hvy';else{const b=pool[Math.random()*pool.length|0];
       for(const q of BODIES)if(Math.abs(q.fy-(top-b.R-60))<q.R+b.R+60)q.fy-=b.R+q.R+90;// make room
-      b.fx=(Math.random()-.5)*AR_W*.3;b.fy=top-b.R-60;BODIES.push(b);placeBodies(T);const m=3+(n>=6?1:0),nest={cd:2,k:0,t:-1};
-      for(let j=0;j<m;j++){const a=Math.PI/2+(j-(m-1)/2)*(6.2832/m),q=arcFoe0('tur',b.x,b.y);q.b=b;q.a=a;q.aim=a;q.anch=1;arcTurPos(q);q.cd=1.5+j*.3;q.hp=q.mhp=q.mhp*1.6;q.sv=12;q.nest=nest}
+      b.fx=(Math.random()-.5)*AR_W*.3;b.fy=top-b.R-60;BODIES.push(b);placeBodies(T);const m=3+(n>=6?1:0),nest={cd:2,k:0,t:-1,spin:0,dir:Math.random()<.5?-1:1,sk:0};
+      for(let j=0;j<m;j++){const a=Math.PI/2+(j-(m-1)/2)*(6.2832/m),q=arcFoe0('tur',b.x,b.y);q.b=b;q.a=a;q.a0=a;q.aim=a;q.anch=1;arcTurPos(q);q.cd=1.5+j*.3;q.hp=q.mhp=q.mhp*1.6;q.sv=12;q.nest=nest}
       arcBanner('TURRET NEST','#ff5a5a','The screen holds until it\'s destroyed',2.4);beep(150,90,.6,'sawtooth',.06)}}
   if(k==='hvy')arcWave(n>=6?[{k:'hvy'},{k:'hvy',two:1}]:[{k:'hvy'}]);
   else if(k==='lncP'){arcWave(arcSpec('lnc',n+5));arcBanner('LANCER PACK','#ff5a5a','Watch for the red lines',2)}
@@ -1771,12 +1771,12 @@ function arcKey(k){const n=AR.n,v=arcV(),top=AR.sy-v.hh,i0=players.length;
 function arcSquad(kind,mem){const s={kind,mem,t:0,mode:null,last:'',turn:0,ft:0,fi:0};for(const p of mem)p.sq=s;(AR.sq=AR.sq||[]).push(s);return s}
 function arcSqStep(dt){AR.sq=(AR.sq||[]).filter(s=>(s.mem=s.mem.filter(p=>p.mode!=='dead'&&!p.gone)).length);
   for(const s of AR.sq){s.t+=dt;if(s.kind==='hvy'){s.turn%=s.mem.length;continue}const m=s.mem,n=m.length,cx=m.reduce((a,p)=>a+p.x,0)/n,cy=m.reduce((a,p)=>a+p.y,0)/n;let tg=null,bd=1e9;for(const h of arcAlive()){const d=Math.hypot(h.x-cx,h.y-cy);if(d<bd){bd=d;tg=h}}s.tg=tg;
-    if(!s.mode||s.mt>s.dur){const opts=(s.kind==='lnc'?['stagger','cross','relay','stagger','cross']:['line','pincer','ring']).filter(x=>x!==s.last);s.mode=s.last=opts[Math.random()*opts.length|0];s.mt=0;s.fi=0;s.ft=.8;
+    if(!s.mode||s.mt>s.dur){const opts=(s.kind==='lnc'?['stagger','cross','relay','stagger','cross']:['line','pincer','ring']).filter(x=>x!==s.last);s.mode=s.last=s.kind==='lnc'&&!s.last?'stagger':opts[Math.random()*opts.length|0];s.mt=0;s.fi=0;s.ft=.8;
       if(s.kind==='lnc'){s.dur=99;const a0=s.mode==='cross'?Math.random()*6.28:-Math.PI*(.85+Math.random()*.1),span=s.mode==='cross'?6.2832:Math.PI*.7;
         m.forEach((p,k)=>{p.ai.slot=s.mode==='cross'?a0+k*span/n:a0+(n>1?k*span/(n-1):0);p.ai.r=190+(k%2)*40;p.ai.st='pos';p.ai.goT=null;p.ai.done=false;p.tel=0});s.goAt=T+1.1}
       else s.dur=5.5+Math.random()*1.5}
     s.mt+=dt;
-    if(s.kind==='lnc'){if(s.goAt&&T>=s.goAt){const gap=s.mode==='stagger'?.45:s.mode==='relay'?.95:0;[...m].sort(()=>Math.random()-.5).forEach((p,k)=>p.ai.goT=T+k*gap);s.goAt=0}
+    if(s.kind==='lnc'){if(s.goAt&&T>=s.goAt){const gap=s.mode==='stagger'?.85:s.mode==='relay'?1.15:.6;/* Brent: never all at once */[...m].sort(()=>Math.random()-.5).forEach((p,k)=>p.ai.goT=T+k*gap);s.goAt=0}
       if(!s.goAt&&m.every(p=>p.ai.done)){s.mode=null}}
     else if(tg){// gunship squads: rolling fire down the line, one member at a time
       s.ft-=dt;if(s.ft<=0){const p=m[s.fi%n];s.fi++;s.ft=s.mode==='pincer'?.32:.24;if(p.y>AR.sy-arcV().hh){const a=Math.atan2(tg.y-p.y,tg.x-p.x);if(s.mode==='pincer'){for(const o of[-.1,0,.1])arcShot(p,a+o,arcBS())}else arcShot(p,a,arcBS()*1.05);beep(700,400,.05,'square',.02)}
@@ -1787,8 +1787,8 @@ function arcSqFoe(p,dt,tg0,aT,v){const s=p.sq,ai=p.ai,tg=s.tg||tg0,m=s.mem,k=m.i
       p.vx+=(clamp(ex*2.4,-320,320)-p.vx)*Math.min(1,4*dt);p.vy+=(clamp(ey*2.4,-320,320)-p.vy)*Math.min(1,4*dt);p.rot+=clamp(wrap(aT-p.rot),-5*dt,5*dt);
       if(ai.goT&&T>=ai.goT){ai.st='aim';ai.t=s.mode==='cross'?.9:.6;p.tel=1;ai.tx=tg.x;ai.ty=tg.y;beep(1200,1500,.15,'square',.02)}return true}
     if(ai.st==='aim'){p.vx*=1-Math.min(1,4*dt);p.vy*=1-Math.min(1,4*dt);if(ai.t>.2){ai.tx=tg.x;ai.ty=tg.y}p.tela=Math.atan2(ai.ty-p.y,ai.tx-p.x);p.rot=p.tela;ai.t-=dt;
-      if(ai.t<=0){ai.st='dash';ai.hit=[];ai.t=1.2;p.tel=0;const sp=560+8*Math.min(15,AR.n);p.vx=Math.cos(p.rot)*sp;p.vy=Math.sin(p.rot)*sp;beep(300,900,.18,'sawtooth',.04)}return true}
-    if(ai.st==='dash'){ai.t-=dt;if(ai.t<=0){ai.st='rec';ai.t=.45}return true}
+      if(ai.t<=0)arcDash(p,ai);return true}
+    if(ai.st==='dash'){ai.t-=dt;if(ai.t<=0){ai.st='rec';ai.t=.45;p.vx*=.35;p.vy*=.35}return true}
     if(ai.st==='rec'){p.vx*=1-Math.min(1,4*dt);p.vy*=1-Math.min(1,4*dt);ai.t-=dt;if(ai.t<=0){ai.st='pos';ai.goT=null;ai.done=true}return true}
     return false}
   if(p.foe==='gun'){let tx,ty;const t=s.t,hw=AR_W/2;
@@ -1893,6 +1893,10 @@ function arcHazDraw(){const t=performance.now()/1000;X.save();
 function arcRB(p,dt){if(p.rb>0){p.rbt-=dt;if(p.rbt<=0){p.rbt=p.rbi;p.rb--;arcShot(p,p.rba+(Math.random()-.5)*.05,p.rbs);beep(760,420,.04,'square',.02)}}}
 const AR_LASER=6;// heavy gunship's charged laser only from area 6 (Brent: too early before that)
 function arcRing(p,n,sp,off){for(let i=0;i<n;i++)arcShot(p,(off||0)+i/n*6.2832,sp)}
+// Lancer dash (Brent: dashes went too far and off screen): run just past the locked spot, never past the screen edge
+function arcDash(p,ai){const v=arcV(),sp=520+6*Math.min(15,AR.n),ux=Math.cos(p.rot),uy=Math.sin(p.rot),m=34,hw=AR_W/2-m,y0=AR.sy-v.hh+m,y1=AR.sy+v.hh-m;
+  let L=Math.hypot(ai.tx-p.x,ai.ty-p.y)+110;if(ux>1e-3)L=Math.min(L,(hw-p.x)/ux);else if(ux<-1e-3)L=Math.min(L,(-hw-p.x)/ux);if(uy>1e-3)L=Math.min(L,(y1-p.y)/uy);else if(uy<-1e-3)L=Math.min(L,(y0-p.y)/uy);
+  L=Math.max(120,L);ai.st='dash';ai.hit=[];ai.t=L/sp;p.tel=0;p.vx=ux*sp;p.vy=uy*sp;beep(300,900,.18,'sawtooth',.04)}
 const segD=(x,y,ax,ay,bx,by)=>{const vx=bx-ax,vy=by-ay,L=vx*vx+vy*vy,t=L?clamp(((x-ax)*vx+(y-ay)*vy)/L,0,1):0;return Math.hypot(x-ax-vx*t,y-ay-vy*t)};
 function arcFoe(p,dt){if(p.mode==='dead'||p.frzU>T)return;
   // fleets clear out when a keystone arrives
@@ -1911,8 +1915,9 @@ function arcFoe(p,dt){if(p.mode==='dead'||p.frzU>T)return;
   else if(p.foe==='lnc'){// Lancer: hovers, locks on (red line telegraph), then dashes straight through where you were
     if(!ai.st){ai.st='hov';ai.t=.25+Math.random()*.4;ai.ox=clamp(p.x,-(AR_W/2-60),AR_W/2-60);ai.oy=-v.hh*(.3+Math.random()*.35)}
     if(ai.st==='hov'){const ex=ai.ox-p.x,ey=AR.sy+ai.oy-p.y,k=Math.min(1,3*dt);p.vx+=(ex*2-p.vx)*k;p.vy+=(ey*2-p.vy)*k;p.rot+=clamp(wrap(aT-p.rot),-4*dt,4*dt);if(Math.abs(ey)<60)ai.t-=dt;if(ai.t<=0&&tg){ai.st='aim';ai.t=.55;p.tel=1;ai.tx=tg.x;ai.ty=tg.y;beep(1200,1500,.15,'square',.02)}}
-    else if(ai.st==='aim'){p.vx*=1-Math.min(1,4*dt);p.vy*=1-Math.min(1,4*dt);if(tg&&ai.t>.18){ai.tx=tg.x;ai.ty=tg.y}p.tela=Math.atan2(ai.ty-p.y,ai.tx-p.x);p.rot=p.tela;ai.t-=dt;if(ai.t<=0){ai.st='dash';ai.hit=[];ai.t=1.5;p.tel=0;const sp=560+8*Math.min(15,AR.n);p.vx=Math.cos(p.rot)*sp;p.vy=Math.sin(p.rot)*sp;beep(300,900,.18,'sawtooth',.04)}}
-    else{ai.t-=dt;const k=ai.t<.3?Math.min(1,3*dt):0;p.vx*=1-k;p.vy*=1-k;if(ai.t<=0)ai.st=null}}
+    else if(ai.st==='aim'){p.vx*=1-Math.min(1,4*dt);p.vy*=1-Math.min(1,4*dt);if(tg&&ai.t>.18){ai.tx=tg.x;ai.ty=tg.y}p.tela=Math.atan2(ai.ty-p.y,ai.tx-p.x);p.rot=p.tela;ai.t-=dt;if(ai.t<=0)arcDash(p,ai)}
+    else if(ai.st==='dash'){ai.t-=dt;if(ai.t<=0){ai.st='brk';ai.t=.35;p.vx*=.35;p.vy*=.35}}
+    else{ai.t-=dt;p.vx*=1-Math.min(1,5*dt);p.vy*=1-Math.min(1,5*dt);if(ai.t<=0)ai.st=null}}
   else if(p.foe==='hvy'){// Heavy gunship: mini-boss hovering up top; alternates an aimed fan and a sweeping spray
     ai.t-=dt;if(ai.t<=0||ai.ox==null){ai.t=3.5+Math.random()*2;ai.ox=(Math.random()-.5)*(AR_W-200);ai.oy=-v.hh*(.45+Math.random()*.2)}
     const[tx,ty]=arcClamp(ai.ox,AR.sy+ai.oy,60),ex=tx-p.x,ey=ty-p.y,ed=Math.hypot(ex,ey)||1,sp=Math.min(ed*1,p.y<AR.sy-v.hh?140:50),k=Math.min(1,1.5*dt);p.vx+=(ex/ed*sp-p.vx)*k;p.vy+=(ey/ed*sp-p.vy)*k;p.rot=Math.PI/2;
@@ -1934,10 +1939,14 @@ function arcFoe(p,dt){if(p.mode==='dead'||p.frzU>T)return;
     arcRB(p,dt);
     if(p.bs>0){p.bst-=dt;if(p.bst<=0){p.bst=.35;p.bs--;for(const sd of[0,Math.PI])for(let j=-2;j<=2;j++)arcBShot(p,sd,150,0,p.x,p.y+j*10);beep(500,250,.08,'square',.03)}}
     if(p.sw>0){p.swt-=dt;if(p.swt<=0){p.swt=.12;const i=9-p.sw;p.sw--;arcShot(p,Math.PI/2+p.swd*(i-4)*.17,arcBS()*.85);beep(800,500,.04,'square',.015)}}}
-  else if(p.foe==='tur'&&p.nest){if(!BODIES.includes(p.b)){arcKill(p,null);return}arcTurPos(p);p.aim=p.a+clamp(wrap(aT-p.a),-1.6,1.6);arcRB(p,dt);
+  else if(p.foe==='tur'&&p.nest){if(!BODIES.includes(p.b)){arcKill(p,null);return}p.a=p.a0+p.nest.spin;arcTurPos(p);p.aim=p.a+clamp(wrap(aT-p.a),-1.6,1.6);arcRB(p,dt);
     // turret nest (Brent: not threatening): the battery fires as one, in turns, from whichever turret faces you; cadence rises as turrets die;
     // pattern cycle: aimed triple, fast 5-round burst, aimed triple, a mine lobbed at you
+    // Brent: still not a hazard. The battery now turns slowly around its planet and every turret sprays short radial bursts,
+    // so the space around the nest fills with curling spokes you have to weave through (gaps between bursts)
+    if(p.spk>0){p.spt-=dt;if(p.spt<=0){p.spt=.13;p.spk--;arcShot(p,p.a,arcBS()*.72);if(!(p.spk%3))beep(420,260,.05,'square',.015)}}
     const ns=p.nest;if(ns.t!==T){ns.t=T;ns.cd-=dt;const mem=players.filter(q=>q.nest===ns&&q.mode!=='dead');
+      ns.spin+=ns.dir*(.32+.05*(4-mem.length))*dt;if(p.y>AR.sy-v.hh-20){ns.sk-=dt;if(ns.sk<=0){ns.sk=1.5;mem.forEach((q,j)=>{q.spk=3;q.spt=.22*j})}}
       if(ns.cd<=0&&tg&&p.y>AR.sy-v.hh){let best=null,bc=-.35;for(const q of mem){const c=Math.cos(Math.atan2(tg.y-q.y,tg.x-q.x)-q.a);if(c>bc){bc=c;best=q}}
         if(best&&Math.hypot(tg.x-best.x,tg.y-best.y)<720){ns.cd=Math.max(.75,.45+.32*mem.length-.02*AR.n);const pt=ns.k++%4,a=best.aim;
           if(pt===1){best.rb=5;best.rbt=0;best.rbi=.08;best.rba=a;best.rbs=arcBS()*1.3}
@@ -1945,11 +1954,11 @@ function arcFoe(p,dt){if(p.mode==='dead'||p.frzU>T)return;
           else{for(const o of[-.18,0,.18])arcShot(best,a+o,arcBS());beep(600,300,.08,'square',.025)}}}}}
   else if(p.foe==='tur'){if(!BODIES.includes(p.b)){arcKill(p,null);return}arcTurPos(p);const rel=clamp(wrap(aT-p.a),-1.25,1.25);p.aim=p.a+rel;
     if(tg&&p.cd<=0&&d<480&&Math.cos(aT-p.a)>-.05&&p.y>AR.sy-v.hh){p.cd=Math.max(1.8,3.2-.06*AR.n);for(const o of[-.2,0,.2])arcShot(p,p.aim+o,arcBS()*.95);beep(600,300,.08,'square',.025)}}
-  else if(p.foe==='mine'){ai.ph=(ai.ph||0)+dt*3;const sp=42+2*Math.min(20,AR.n),a=aT+Math.sin(ai.ph)*.5;p.vx+=(Math.cos(a)*sp-p.vx)*Math.min(1,dt);p.vy+=(Math.sin(a)*sp-p.vy)*Math.min(1,dt);p.rot+=dt*1.5;
+  else if(p.foe==='mine'){ai.ph=(ai.ph||0)+dt*3;const sp=24+Math.min(20,AR.n),a=aT+Math.sin(ai.ph)*.7,k=Math.min(1,.45*dt);p.vx+=(Math.cos(a)*sp-p.vx)*k;p.vy+=(Math.sin(a)*sp-p.vy)*k;/* Brent: drift more, pull less */p.rot+=dt*1.5;
     if(tg&&d<p.hr+11*TS(tg)&&!(tg.inv>0)&&!(tg.thr&&has(tg,'bram'))){ioHit(tg,1.2*arcDmg()/.6,p,p.x,p.y);arcKill(p,null);return}}
   else if(p.foe==='boss'||p.foe==='mb')arcBoss(p,dt,tg,aT,v);
   const px0=p.x,py0=p.y;
-  if(p.foe!=='tur'){p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.foe!=='boss'&&p.foe!=='mb'&&p.foe!=='dart')for(const b of BODIES){const ox=p.x-b.x,oy=p.y-b.y,od=Math.hypot(ox,oy)||1,rr=b.R+p.hr;if(od<rr){p.x=b.x+ox/od*rr;p.y=b.y+oy/od*rr}}}
+  if(p.foe!=='tur'){p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.foe!=='boss'&&p.foe!=='mb'&&p.foe!=='dart'&&p.foe!=='lnc')for(const b of BODIES){const ox=p.x-b.x,oy=p.y-b.y,od=Math.hypot(ox,oy)||1,rr=b.R+p.hr;if(od<rr){p.x=b.x+ox/od*rr;p.y=b.y+oy/od*rr}}}
   // Battering ram: any boosting human with the perk who touches this enemy rams it (no hull damage back)
   for(const h of arcAlive())if(h.thr&&h.mode==='fly'&&has(h,'bram')&&p.mode!=='dead'&&!p.gone){const hx=p.x-h.x,hy=p.y-h.y,hd=Math.hypot(hx,hy)||1;if(hd<p.hr+11*TS(h)&&T-(p.bramT||-9)>.4){p.bramT=T;p.ctT=T+.8;bram(h,p,hx/hd,hy/hd,BRAM_AR*rm(h,'bram'));h.bramT=-9;if(p.mode==='dead'||p.gone)return}}
   // contact damage, checked along the path this frame (Brent: Lancer hits often did nothing: the old check used last frame's distance
