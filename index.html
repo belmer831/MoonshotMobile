@@ -1117,7 +1117,7 @@ function upScrap(dt){let nat=scrap.filter(s=>!s.drop).length;while(scrap.length<
     if(gone)scrap.splice(i,1)}
   if(scrap.length>scrapN()+80)scrap.splice(0,scrap.length-scrapN()-80)}
 // ---------- bot replay (debug only): every tank is sampled twice a second (position, XP, level, shield, what the bot is going for), plus shots, hits, deaths, landings and 5+ scrap pickups. Opened from the results screen ----------
-const RPI={scrap:['#6dff8a','Scrap'],chase:['#ff5a5a','Chase'],roam:['#7fb0ff','Roam'],edge:['#ffd24a','Ring edge'],sun:['#ff9a3a','Sun escape'],ground:['#9aa0b0','Landed'],dead:['#555','Dead'],human:['#ffffff','Human']};
+const RPI={scrap:['#6dff8a','Scrap'],chase:['#ff5a5a','Chase'],flee:['#d07aff','Flee'],roam:['#7fb0ff','Roam'],edge:['#ffd24a','Ring edge'],sun:['#ff9a3a','Sun escape'],ground:['#9aa0b0','Landed'],dead:['#555','Dead'],human:['#ffffff','Human']};
 const RP={on:false,d:null,v:null,
   start(){this.close();this.on=false;this.d=null;$('bRpl').classList.add('hide');if(!DBG_ON()||!IO()||ARC()||NET.guest)return;this.on=true;this.nx=T;
     this.d={T0:T,spd:SPEEDS[speedI],B:BODIES.slice(),P:players.map(p=>({name:p.name,col:p.col,bot:p.ctrl.type==='bot'})),S:[],E:[]};for(const p of players)p._rpm=null},
@@ -1205,7 +1205,13 @@ addEventListener('keydown',e=>{const v=RP.v;if(!v)return;e.stopImmediatePropagat
 function botIo(p,dt){const ai=p.ai,inp={move:0,aim:0,fire:false,boost:false,boostP:false,dirAbs:null};const q=nearestFoe(p),fd=q?Math.hypot(q.x-p.x,q.y-p.y):1e9;if(has(p,'grap')&&fd<420&&fd>120&&Math.random()<dt*.6)inp.shield=true;
   inp.fire=fd<300&&Math.random()<.6;
   if(p.mode==='ground'){ai.why='ground';ai.tx=null;ai.gt=(ai.gt==null?1+Math.random()*2:ai.gt)-dt;if(ai.gt<=0){inp.boostP=true;ai.gt=1.5+Math.random()*3}return inp}
-  let tx=null,ty=null;if(q&&fd<200&&lvl(p)>=Math.max(3,lvl(q)+1)){tx=q.x;ty=q.y;ai.why='chase'}else{ai.why='scrap';let bd=1e9;for(const s of scrap){if(Math.hypot(s.x,s.y)<SUN.R+110)continue;const d=Math.hypot(s.x-p.x,s.y-p.y)/(1+s.t);if(d<bd){bd=d;tx=s.x;ty=s.y}}}
+  // combat read: hits each side needs to finish the other (shield <=10% means the next hit kills) + a little for levels.
+  // adv>0 = this bot expects to win the duel. Chase a bit more when ahead (sticky once committed), run when clearly behind.
+  let tx=null,ty=null,adv=0;if(q){const hk=(a,b)=>Math.ceil(Math.max(0,a.hp-.1*maxHP(a))/(shotD(b)*dmgIn(a)))+1;adv=hk(p,q)-hk(q,p)+.25*(lvl(p)-lvl(q));let crowd=0;for(const o of players)if(o!==p&&o!==q&&o.mode!=='dead'&&!ally(p,o)&&Math.hypot(o.x-p.x,o.y-p.y)<380)crowd++;adv-=crowd*.75}
+  const chasing=ai.why==='chase'&&ai.cq===q;
+  if(q&&lvl(p)>=2&&(chasing?adv>=1&&fd<420:(adv>=2&&fd<270)||(adv>=3.5&&fd<380))){tx=q.x;ty=q.y;ai.why='chase';ai.cq=q}
+  else if(q&&p.mode!=='pilot'&&((adv<=-2.5&&fd<250)||(adv<=-1.5&&fd<170)||(ai.why==='flee'&&ai.cq===q&&adv<=-1&&fd<330))){const a=Math.atan2(p.y-q.y,p.x-q.x),ds0=Math.hypot(p.x,p.y),c=Math.atan2(-p.y,-p.x),w=Math.max(0,Math.min(1,(ds0/ZONE-.55)/.35)),h=a+wrap(c-a)*w*.6;tx=p.x+Math.cos(h)*300;ty=p.y+Math.sin(h)*300;ai.why='flee';ai.cq=q;if(fd<220&&p.bf>.35&&ai.bt<=0)ai.bt=.4}
+  else{ai.cq=null;ai.why='scrap';let bd=1e9;for(const s of scrap){if(Math.hypot(s.x,s.y)<SUN.R+110)continue;const d=Math.hypot(s.x-p.x,s.y-p.y)/(1+s.t);if(d<bd){bd=d;tx=s.x;ty=s.y}}}
   if(tx==null)ai.why='roam';ai.tx=tx;ai.ty=ty;const ds=Math.hypot(p.x,p.y);let hd=tx==null?Math.atan2(-p.y,-p.x)+1.2:Math.atan2(ty-p.y,tx-p.x);
   if(ds>ZONE-110){ai.why='edge';hd=Math.atan2(-p.y,-p.x);inp.boost=ds>ZONE-50&&Math.abs(wrap(hd-p.rot))<1}
   ai.bt=(ai.bt||0)-dt;if(ds<SUN.R+160){ai.why='sun';hd=Math.atan2(p.y,p.x);inp.boost=Math.abs(wrap(hd-p.rot))<1.2}
