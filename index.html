@@ -219,6 +219,16 @@ body.netg .joinf,body.netg #bStart,body.netg #bHost,body.neth .joinf{display:non
 #ppop{position:fixed;z-index:6;left:max(8px,env(safe-area-inset-left));top:120px;width:92px;pointer-events:none;opacity:0;transform:translateX(-120%);transition:transform .22s cubic-bezier(.2,1.4,.4,1),opacity .2s}
 #ppop.on{opacity:1;transform:none}
 #ppop img{display:block;width:92px;height:92px;border-radius:6px;border:3px solid var(--k,#ffcf4a);box-shadow:0 0 0 2px #1a1420,0 4px 0 #05060f,0 0 14px var(--k,#ffcf4a);background:#0d1121}
+/* arcade Ace intro (Brent): big horizontal "enemy pilot inbound" band with the pilot's banner art and a taunt */
+#aceIn{position:fixed;z-index:6;left:0;right:0;top:24%;height:min(32vh,190px);pointer-events:none;display:flex;align-items:stretch;opacity:0;transform:translateX(-105%);transition:transform .28s cubic-bezier(.2,1.2,.4,1),opacity .2s;
+  background:linear-gradient(90deg,rgba(6,8,20,.96),rgba(6,8,20,.9) 70%,rgba(6,8,20,.75));border-top:4px solid var(--c);border-bottom:4px solid var(--c);box-shadow:0 4px 0 #1a1420,0 -4px 0 #1a1420,0 0 30px color-mix(in srgb,var(--c) 45%,transparent)}
+#aceIn.on{opacity:1;transform:none}#aceIn.off{opacity:0;transform:translateX(105%)}
+#aceIn img{height:100%;width:min(46%,calc(min(32vh,190px)*1.92));object-fit:cover;object-position:35% 25%;flex:none;clip-path:polygon(0 0,100% 0,88% 100%,0 100%);margin-left:max(0px,env(safe-area-inset-left))}
+#aceIn .tx{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:0 12px 0 6px;font-family:"Chakra Petch",sans-serif;text-shadow:0 2px 0 #05060f}
+#aceIn .w{color:#ff4a5a;font-weight:700;font-size:clamp(11px,2.6vmin,16px);letter-spacing:.18em;animation:aceBl .35s steps(2) infinite}
+#aceIn .n{color:var(--c);font-weight:700;font-size:clamp(17px,5vmin,30px);letter-spacing:.04em;line-height:1.05;margin:2px 0 4px}
+#aceIn .q{color:#fff;font-size:clamp(12px,3.2vmin,19px);font-weight:600;min-height:1.3em}
+@keyframes aceBl{50%{opacity:.35}}
 #ppop.ang{--k:#ff4a4a}#ppop.cel{--k:#ffd23f}
 #ppop b{display:block;margin-top:6px;padding-left:2px;text-align:left;white-space:nowrap;font:700 11px "Chakra Petch",sans-serif;letter-spacing:.06em;line-height:1.15;color:var(--c);text-shadow:0 2px 0 #05060f,0 0 4px #05060f}
 #ppop b i{display:block;font-style:normal;color:#fff;font-size:10.5px;letter-spacing:.02em;margin-top:1px}
@@ -528,7 +538,7 @@ body.neth #lobby .lbot #netS,body.netg #lobby .lbot #netS{grid-column:1/3}
 <div id="rpl" class="hide"><canvas id="rplC"></canvas><div id="rplBar"><button id="rplX">&#10005; Close</button><button id="rplP">Pause</button><button id="rplSp">4x</button><button id="rplTr">Trail 20s</button><button id="rplSt">Stats</button><span id="rplLeg"></span></div><div id="rplS"></div></div>
 <div class="ov hide" id="pil"><div class="pan"><div class="ptop"><button id="pBack">‹ Lobby</button><h2>PILOT UPGRADES</h2><div class="tks" id="pTks" role="group" aria-label="Tank"></div><span class="sp"></span><div class="bal"><small>BANKED XP</small><svg class="gem" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ffd36b" d="M3 0h2v1h1v1h1v1h1v2H7v1H6v1H5v1H3V7H2V6H1V5H0V3h1V2h1V1h1z"/><path fill="#fff4c2" d="M3 1h2v1H3zM2 2h1v1H2z"/><path fill="#7a4a10" d="M3 3h2v2H3z"/></svg><b id="pXp"></b></div></div><div class="radar"><svg id="pRad"></svg></div><div class="det"><div class="card"><div class="rk" id="pRk"></div><div class="nm" id="pNm"></div><div class="pips" id="pPips"></div><p id="pDs"></p><div class="val" id="pVal"></div><button id="pBuy"></button></div><div class="list" id="pLs"></div><div class="foot"><div class="earn">All <b>XP</b> you earn banks here after each match. Spend it on any tank: each tank has its own upgrades.</div><button id="pDat" aria-label="Tank data">ⓘ DATA</button><button id="pRef">Refund all</button></div></div></div></div><div class="ov hide" id="tdat"><div class="pan"><div class="ttop"><button id="tBack">‹ Upgrades</button><h2>TANK DATA</h2><div class="tks" id="tTks"></div></div><p class="lg" id="tLg"></p><div class="grd" id="tGrd"></div><p class="ft">u = game units (Arena radius 1000, tank sprite 32×24 px at 0.8 u/px). All numbers are at match start: level 1, your tank's starting track points, no in-match perks. "/pt" = per track point you earn in a match (SHD, PWR, MNV). Values are read live from the game's own formulas.</p></div></div>
 <div class="ov hide" id="results"><div class="card"><p class="win" id="winT"></p><p class="banked" id="banked"></p><canvas id="xpG" class="hide"></canvas><table id="tbl"></table><p class="go">Enter or Start for rematch, Esc for lobby</p><div class="btns"><button class="pri" id="bRe">Rematch</button><button id="bLob">Lobby</button><button id="bLog2">Send log</button><button id="bRpl" class="hide">Bot replay</button></div></div></div>
-<div id="ups" class="hide"></div><div id="ppop" aria-hidden="true"><img alt=""><b></b></div><div id="perk" class="hide"></div><button id="perkBadge" class="hide" aria-label="Pick a perk"></button><button id="dbgBtn">DEBUG</button><div id="dbgPanel" class="hide"><button data-g="my">+ My tank's ultimate</button><button data-g="grap">+ Grappling hook</button><button data-g="tdil">+ Time dilation</button><button data-g="drone">+ Wingman drone</button><button data-g="sing">+ Singularity</button><button data-g="howl">+ Sonic howl</button><button data-g="msl">+ Missile pod</button><button data-g="lv">+3 levels</button><button data-g="clr">Remove ultimates</button></div><div id="touch" class="hide"><div id="zoneL"></div><div class="stick" id="stL"><div class="knob"></div><span>move / steer</span></div><div class="stick" id="stR"><div class="knob"></div><span>aim, release to fire</span></div><button class="tb" id="bShield">Shield</button><button class="tb" id="bBoost">Boost</button><button class="tb" id="bFire">Fire</button><button id="bMenu" aria-label="Menu">☰</button></div>
+<div id="ups" class="hide"></div><div id="ppop" aria-hidden="true"><img alt=""><b></b></div><div id="aceIn" aria-hidden="true"><img alt=""><div class="tx"><div class="w">⚠ ENEMY PILOT INBOUND</div><div class="n"></div><div class="q"></div></div></div><div id="perk" class="hide"></div><button id="perkBadge" class="hide" aria-label="Pick a perk"></button><button id="dbgBtn">DEBUG</button><div id="dbgPanel" class="hide"><button data-g="my">+ My tank's ultimate</button><button data-g="grap">+ Grappling hook</button><button data-g="tdil">+ Time dilation</button><button data-g="drone">+ Wingman drone</button><button data-g="sing">+ Singularity</button><button data-g="howl">+ Sonic howl</button><button data-g="msl">+ Missile pod</button><button data-g="lv">+3 levels</button><button data-g="clr">Remove ultimates</button></div><div id="touch" class="hide"><div id="zoneL"></div><div class="stick" id="stL"><div class="knob"></div><span>move / steer</span></div><div class="stick" id="stR"><div class="knob"></div><span>aim, release to fire</span></div><button class="tb" id="bShield">Shield</button><button class="tb" id="bBoost">Boost</button><button class="tb" id="bFire">Fire</button><button id="bMenu" aria-label="Menu">☰</button></div>
 <script>
 {
 const C=document.getElementById('c'),X=C.getContext('2d');
@@ -919,6 +929,17 @@ const QUIPS=[ // per pilot (colour index): cel = they killed you, ang = you kill
  {cel:['Stomped flat!','Stay down.','Too easy.'],ang:["You're dead!",'Big mistake.','Watch it!']},
  {cel:['Inevitable.','Unbreakable.','As expected.'],ang:['Merely a dent.','Noted.','Impressive.']}];
 const PPF={ang:['aa','ab'],cel:['ca','cb']};
+// arcade Ace intro taunts, per pilot (Brent: aces need more gravity)
+const ACE_T=[['Nothing personal, rookie.','By the book. Let\'s dance.','Hold still. This won\'t take long.'],['Bet you can\'t catch me!','Too slow, too slow!','Race you to the wreckage!'],
+ ['Back in my day, we flew uphill.','You\'ll break before I do.','Sit down, whippersnapper.'],['Target acquired.','Eyes on you.','One shot. That\'s all I need.'],
+ ['I ran the numbers. You lose.','Hypothesis: you crash.','Fascinating. A test subject.'],['HA HA HA! Fresh meat!','Hear that roar? That\'s me!','Boom time, kiddo!'],
+ ['Gonna stomp you flat.','Wrong lane, pal.','Stay down this time.'],['Resistance is noted.','I am inevitable.','You will not dent me.']];
+function aceIntro(c,qi,L){const e=$('aceIn');if(!e)return;clearTimeout(e._h);clearTimeout(e._o);clearInterval(e._t);const q='"'+(ACE_T[c]||ACE_T[0])[qi%3]+'"';
+  e.style.setProperty('--c',COLS[c]);e.querySelector('img').src=`pilots/b${c}.jpg`;e.querySelector('.n').textContent=TANK_N[c].toUpperCase()+' ACE · LV '+L;const qe=e.querySelector('.q');qe.textContent='';
+  e.classList.remove('on','off');void e.offsetWidth;e.classList.add('on');beep(330,330,.12,'square',.06);setTimeout(()=>beep(330,330,.12,'square',.06),220);
+  let i=0;setTimeout(()=>{e._t=setInterval(()=>{i++;qe.textContent=q.slice(0,i);if(i%2)beep(500+Math.random()*300,500,.03,'square',.015);if(i>=q.length)clearInterval(e._t)},35)},420);
+  e._h=setTimeout(()=>{e.classList.add('off');e._o=setTimeout(()=>e.classList.remove('on','off'),350)},3100)}
+function aceIntroHide(){const e=$('aceIn');if(e){clearTimeout(e._h);clearInterval(e._t);e.classList.remove('on','off')}}
 function pilotPop(p,k){if(!p||!k||p===k||state==='lobby'||(k.foe&&k.foe!=='ace')||ally(p,k))return;let who,m;if(isLocal(k.ctrl))who=p,m='ang';else if(isLocal(p.ctrl))who=k,m='cel';else return;
   const e=$('ppop');if(!e)return;const c=Math.max(0,COLS.indexOf(who.col)),fr=PPF[m],im=e.querySelector('img');let i=0;
   clearInterval(e._t);clearTimeout(e._h);im.src=`pilots/f${c}${fr[0]}.jpg`;e._t=setInterval(()=>{i^=1;im.src=`pilots/f${c}${fr[i]}.jpg`},300);
@@ -1727,7 +1748,7 @@ function arcBanner(t,c,sub,dur){showBanner(t,c,sub,dur);netFx([9,t,c,sub||'',dur
 function arcBegin(){AR.sun=AR.sun||{GM:SUN.GM,R:SUN.R};SUN.GM=0;SUN.R=-999;AR.n=0;AR.score=0;AR.kills=0;AR.over=false;arcRoom(1);arcTestJump();for(const p of players){p.respawn=.05;p.arcOut=false;p.arcPk=0}}
 // online guest: the host runs the run; we only take its room, scroll and enemies from snapshots
 function arcGuestBegin(){AR.sun=AR.sun||{GM:SUN.GM,R:SUN.R};SUN.GM=0;SUN.R=-999;AR.n=0;AR.score=0;AR.over=false;AR.ph='scroll';AR.gate={y:-1e5,open:false};BODIES.length=0;NET.fmap=new Map()}
-function arcExit(){if(ARC()){mode=AR.prevMode||'surv';slots=(AR.prevSlots||[]).filter(s=>s.type!=='net'||NET.conns.some(c=>c.peer===s.idx))}if(AR.sun)Object.assign(SUN,AR.sun);AR.sun=null;BODIES.length=0;BODIES.push(...AR_B0);ARENA=575;ZONE=1000;AR.gate=null;players=[];shots=[];scrap=[];placeBodies(T)}
+function arcExit(){aceIntroHide();if(ARC()){mode=AR.prevMode||'surv';slots=(AR.prevSlots||[]).filter(s=>s.type!=='net'||NET.conns.some(c=>c.peer===s.idx))}if(AR.sun)Object.assign(SUN,AR.sun);AR.sun=null;BODIES.length=0;BODIES.push(...AR_B0);ARENA=575;ZONE=1000;AR.gate=null;players=[];shots=[];scrap=[];placeBodies(T)}
 // view: portrait shows ~80% of the room width (so the camera can peek), landscape shows the whole width with void at the sides
 // portrait keeps ~420 units across; landscape zooms out a little (520 tall) so you see more ahead. Room width is set per room from the view (15% wider than the screen, so the camera can peek)
 function arcView(){const tz=Math.min(W,H)/2/(W<H?186:230);// ~13% closer (Brent)
@@ -1866,13 +1887,22 @@ function arcWave(w){const al=arcAlive(),me=al[Math.random()*al.length|0],v=arcV(
     if(s.k==='mlay'){const sd=s.two?1:Math.random()<.5?-1:1;p.x=sd*(AR_W/2-60);p.y=top-30-(s.two?120:0);p.vy=90;p.cd=2;p.ai.dir=-sd;p.ai.dt=1.2}
     if(s.k==='hvy'){p.x=s.two?-bx*.6:bx*.6;p.cd=1.6;p.pat=0;if(AR.ph!=='final')arcBanner('HEAVY GUNSHIP','#ff5a5a','',1.6)}}
   beep(330,500,.15,'square',.04)}
-function arcAce0(x,y){const hc=arcHum().map(q=>q.col),cs=[...Array(8).keys()].filter(c=>!hc.includes(COLS[c])),c=cs[Math.random()*cs.length|0],L=Math.min(14,2+AR.n);let xp=0;for(let l=1;l<L;l++)xp+=NEED(l);
+function arcAce0(x,y){const hc=arcHum().map(q=>q.col),cs=[...Array(8).keys()].filter(c=>!hc.includes(COLS[c])),c=cs[Math.random()*cs.length|0],L=Math.min(18,4+2*AR.n);let xp=0;for(let l=1;l<L;l++)xp+=NEED(l);
   const p={i:players.length,ctrl:{type:'bot',idx:Math.random()},col:COLS[c],name:NAMES[c]+' Ace',score:0,lives:1,out:false,mode:'fly',respawn:0,x,y,vx:0,vy:CRUISE,rot:Math.PI/2,aim:0,ang:0,planet:null,charge:0,charging:false,cool:1,fuel:1,shieldE:1,shielding:false,inv:1,thr:false,prev:{},
-    scrap:xp,kills:0,hp:0,pts:0,place:0,killedBy:null,up:specBase(c),base:specBase(c),perks:{},choice:null,lastHit:-9,focus:SPEC[c][0],ai:{t:0,plan:null,wander:0},foe:'ace',val:1000,sv:30,bf:1,inp:{},ms:{sh:3,fp:3,mv:3}};
-  for(let i=0;i<L-1;i++)p.up[['fp','sh','mv'][i%3]]++;const pk=['twin','heavy','seek','flak','quick','agile'];p.perks[pk[Math.random()*pk.length|0]]=true;p.hp=maxHP(p);players.push(p);
-  arcBanner('ACE INCOMING',p.col,TANK_N[c]+' pilot, level '+L,2.4);beep(500,250,.4,'square',.05)}
-function arcAce(p,inp){const me=arcNear(p);if(!me||p.mode!=='fly')return;const dx=me.x-p.x,dy=me.y-p.y,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx),v=arcV();
-  p.ai.sd=p.ai.sd||(Math.random()<.5?1.1:-1.1);if(Math.random()<.004)p.ai.sd*=-1;inp.dirAbs=d>260?a:a+p.ai.sd;inp.fire=d<380;
+    scrap:xp,kills:0,hp:0,pts:0,place:0,killedBy:null,up:specBase(c),base:specBase(c),perks:{},choice:null,lastHit:-9,focus:SPEC[c][0],ai:{t:0,plan:null,wander:0,hold:T+2.8},foe:'ace',sk:.85,val:1000,sv:30,bf:1,inp:{},ms:{sh:3,fp:3,mv:3}};
+  for(let i=0;i<L-1;i++)p.up[['fp','sh','mv'][i%3]]++;const pk=['twin','heavy','seek','flak','quick','agile'].sort(()=>Math.random()-.5);for(let i=0;i<2+(AR.n>=8?1:0);i++)p.perks[pk[i]]=true;
+  if(typeof tierBotPu==='function')try{p.pu=tierBotPu(c,Math.min(TIER.length-1,1+(AR.n/4|0)))}catch(_){}
+  // Brent: aces need gravity. Big intro band with the pilot's banner and a taunt; the tank holds above the screen until it's done, then dives in
+  p.y=y-260;p.inv=4;p.hp=maxHP(p);players.push(p);const qi=Math.random()*3|0;aceIntro(c,qi,L);netFx([11,c,qi,L])}
+function arcAce(p,inp){const me=arcNear(p);if(p.mode==='ground'&&!(T<(p.ai.hold||0))){p.ai.gT=(p.ai.gT||0)+1/60;if(p.ai.gT>.5){inp.boostP=true;p.ai.gT=0}return}if(!me||(p.mode!=='fly'&&!(T<(p.ai.hold||0))))return;const ai=p.ai,dx=me.x-p.x,dy=me.y-p.y,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx),v=arcV();
+  if(T<(ai.hold||0)){const hy=AR.sy-v.hh-140;if(ai.hx==null){const xs=[0,-.25,.25,-.4,.4].map(f=>f*AR_W);ai.hx=xs.find(x=>!BODIES.some(q=>Math.hypot(q.x-x,q.y-hy)<q.R+60))??0}
+    if(p.mode==='ground'){p.mode='fly';p.planet=null}p.x=ai.hx;p.y=hy;p.vx=0;p.vy=0;inp.dirAbs=Math.PI/2;inp.fire=false;inp.boost=false;p.inv=Math.max(p.inv,.5);return}
+  if(!ai.in){ai.in=1;p.vy=420;inp.boost=true;beep(200,700,.35,'sawtooth',.05)}
+  // duelist: orbits at mid range, flips direction often, boosts out of the way of your shells, keeps firing
+  if(T>(ai.flip||0)){ai.flip=T+1.2+Math.random()*1.8;ai.sd=(ai.sd>0?-1:1)*(1+Math.random()*.4)}
+  inp.dirAbs=d>330?a+ai.sd*.45:d<170?a+Math.PI-ai.sd*.6:a+ai.sd*1.35;inp.fire=d<480;
+  let dg=null;for(const s of shots){if(s.fb||!s.owner||s.owner.foe)continue;const rx=p.x-s.x,ry=p.y-s.y;if(rx*rx+ry*ry>160*160||rx*s.vx+ry*s.vy<=0)continue;dg=Math.atan2(s.vy,s.vx)+((s.vx*ry-s.vy*rx)>0?1.57:-1.57);break}
+  if(dg!=null&&Math.random()<.85){inp.dirAbs=dg;inp.boost=true}else inp.boost=d>420;
   if(Math.abs(p.x)>AR_W/2-70||p.y<AR.sy-v.hh+60||p.y>AR.sy+v.hh-60)inp.dirAbs=Math.atan2(AR.sy-p.y,-p.x)}
 function arcTurPos(p){const b=p.b;p.x=b.x+Math.cos(p.a)*(b.R+7);p.y=b.y+Math.sin(p.a)*(b.R+7);p.rot=p.a;p.vx=0;p.vy=0}
 const arcDmg=()=>.6*(1+.05*(AR.n-1)),arcBS=()=>Math.min(215,150+4*AR.n);
@@ -2088,7 +2118,7 @@ function arcStep(dt){players=players.filter(p=>!p.gone);AR.hh=arcView().hh;const
   for(const p of alive)if(!p.ks&&p.foe!=='boss'&&p.foe!=='mb'&&p.foe!=='ace'&&(p.y>AR.sy+v.hh+90||p.y<AR.sy-v.hh-400||Math.abs(p.x)>AR_W/2+160))arcKill(p,null,1);
   for(const s of shots.slice())if(s.flk&&s.age>=s.flk&&!s.gn){s.gn=1;s.age=99;for(let i=0;i<8;i++)shots.push({x:s.x,y:s.y,vx:Math.cos(i*.785+.39)*120,vy:Math.sin(i*.785+.39)*120,owner:s.owner,age:0,tr:[],dmg:arcDmg()*.7,life:3,fb:1});spark(s.x,s.y,'#ff7a8a',8)}
   shots=shots.filter(s=>!s.fb||(s.y<AR.sy+v.hh+60&&s.y>AR.sy-v.hh-260&&Math.abs(s.x)<AR_W/2+80));for(const s of scrap)if(s.y>AR.sy+v.hh+120)s.gone=1;scrap=scrap.filter(s=>!s.gone);
-  for(const p of alive)if(p.foe==='ace')arcKeep(p,v);
+  for(const p of alive)if(p.foe==='ace'&&!(T<(p.ai.hold||0)))arcKeep(p,v);
   arcSqStep(dt);arcHaz(dt);
   if(AR.ph==='final'){AR.wt+=dt;if(AR.wt>1&&!players.some(p=>p.foe&&p.mode!=='dead')){AR.ph='clear';AR.clrT=T;AR.gate.open=true;AR.gate.y=top;AR.score+=250*AR.n;arcBanner('AREA CLEAR','#7dffb0','Fly off the top of the screen to warp',2.8);
     // co-op: everyone gets a perk pick, and teammates who ran out of lives come back with one
@@ -2563,7 +2593,7 @@ function applySnap(d){if(d.ar)arcNetIn(d);T=Math.abs(d.T-T)>1?d.T:T+(d.T-T)*.25;
   else{for(const a of d.sc.a){const s=mk(a);NET.scm.set(s.id,s);scrap.push(s)}for(const[id,x,y,vx,vy]of d.sc.m){const s=NET.scm.get(id);if(s)Object.assign(s,{x,y,vx,vy})}
     if(d.sc.r.length){const r=new Set(d.sc.r);for(const id of r)NET.scm.delete(id);scrap=scrap.filter(s=>!r.has(s.id))}}
   voids=(d.vd||[]).map(a=>({x:a[0],y:a[1],st:a[2],t:a[3],k:a[4]}));
-  for(const f of d.fx){if(f[0]===10){const q=players[f[1]];if(q){howlFx(q,f[2]);beep(1400,200,.45,'sawtooth',.06)}}else if(f[0]===0)boom(f[1],f[2],f[3],f[4],f[5]||0);else if(f[0]===1)spark(f[1],f[2],f[3],f[4]);else if(f[0]===3){if(players[f[1]])muzzleFx(players[f[1]],f[2]/1000)}else if(f[0]===7){deathPing(f[1],f[2],f[3])}else if(f[0]===6){bountyFx(players[f[1]],players[f[2]])}else if(f[0]===5){ringFx(f[1],f[2],f[3],f[4]);boomS(.2)}else if(f[0]===4){railFx(f[5],f[1],f[2],f[3],f[4]);beep(1600,60,.25,'sawtooth',.06)}else if(f[0]===8){pilotPop(players[f[1]],players[f[2]])}else if(f[0]===9){showBanner(f[1],f[2],f[3],f[4])}else{const fol=players[f[6]];parts.push({x:f[1],y:f[2],vx:0,vy:f[9],life:f[8],max:Math.max(f[8],.1),col:f[3],txt:f[4],big:f[5],fol,oy:f[7]})}}
+  for(const f of d.fx){if(f[0]===10){const q=players[f[1]];if(q){howlFx(q,f[2]);beep(1400,200,.45,'sawtooth',.06)}}else if(f[0]===0)boom(f[1],f[2],f[3],f[4],f[5]||0);else if(f[0]===1)spark(f[1],f[2],f[3],f[4]);else if(f[0]===3){if(players[f[1]])muzzleFx(players[f[1]],f[2]/1000)}else if(f[0]===7){deathPing(f[1],f[2],f[3])}else if(f[0]===6){bountyFx(players[f[1]],players[f[2]])}else if(f[0]===5){ringFx(f[1],f[2],f[3],f[4]);boomS(.2)}else if(f[0]===4){railFx(f[5],f[1],f[2],f[3],f[4]);beep(1600,60,.25,'sawtooth',.06)}else if(f[0]===8){pilotPop(players[f[1]],players[f[2]])}else if(f[0]===9){showBanner(f[1],f[2],f[3],f[4])}else if(f[0]===11){aceIntro(f[1],f[2],f[3])}else{const fol=players[f[6]];parts.push({x:f[1],y:f[2],vx:0,vy:f[9],life:f[8],max:Math.max(f[8],.1),col:f[3],txt:f[4],big:f[5],fol,oy:f[7]})}}
   if(me)NET.srv={x:me.sx,y:me.sy,vx:me.vx,vy:me.vy,rot:me.rot,mode:me.mode,T};
   if(me){if(me.scrap>sc0)SX.pick(0,me.combo||0);if(sig(me)!==before){renderUps();renderPerk();if(me.out)$('touch').classList.add('spec')}}}
 // jitter buffer: snapshots are played back on a steady clock a little behind the newest one,
