@@ -1433,7 +1433,7 @@ function upDrone(p,dt){if(!has(p,'drone')){p.dr=null;return}if(p.mode==='dead'||
   const q=p.tgt&&p.tgt.mode!=='dead'?p.tgt:nearestFoe(p);if(q){const dd=Math.hypot(q.x-d.x,q.y-d.y),t=dd/DR_V,lx=q.x+q.vx*t-d.x,ly=q.y+q.vy*t-d.y;d.a=Math.atan2(ly,lx);
     if(dd<DR_RANGE&&T>=d.cd&&!(p.scrU>T)){d.cd=T+DR_CD;const c=Math.cos(d.a),s=Math.sin(d.a);shots.push({x:d.x+c*7*k,y:d.y+s*7*k,vx:c*DR_V,vy:s*DR_V,owner:p,age:.36,tr:[],dmg:shotD(p)*DR_DMG,life:1.5,drn:1});d.fl=T;if(p===upsOwner())beep(2200,1500,.04,'square',.015)}}
   else d.a=d.ang;
-  for(let i=shots.length-1;i>=0;i--){const s=shots[i];if(s.owner===p||ally(s.owner,p)||s.orb)continue;if(Math.hypot(s.x-d.x,s.y-d.y)<10*k){shots.splice(i,1);d.hp--;d.hit=T;spark(d.x,d.y,'#ffffff',6);if(d.hp<=0){d.re=T+DR_RE;boom(d.x,d.y,p.col,.4);if(p===upsOwner())parts.push({fol:p,oy:-30,x:p.x,y:p.y,vx:0,vy:-20,life:1.2,max:1.2,col:p.col,big:1,txt:'DRONE DOWN'});break}}}}
+  for(let i=shots.length-1;i>=0;i--){const s=shots[i];if(s.owner===p||ally(s.owner,p)||s.orb)continue;if(Math.hypot(s.x-d.x,s.y-d.y)<10*k){shots.splice(i,1);d.hp--;d.hit=T;spark(d.x,d.y,'#ffffff',6);if(d.hp<=0){d.re=T+DR_RE;droneDown(p,d);break}}}}
 // Singularity (Lancer): VOID fires a slow shell; after VD_FLY s (or on impact) it opens a black hole for VD_T s, then detonates
 const VD_V=300,VD_FLY=.55,VD_T=2,VD_R=180,VD_CORE=16,VD_CD=10,VD_BLAST=120;
 function voidFire(p){p.hkCd=T+VD_CD;const q=p.tgt&&p.tgt.mode!=='dead'?p.tgt:null;let a=p.rot+(p.aim||0);if(q){const t=Math.hypot(q.x-p.x,q.y-p.y)/VD_V;a=Math.atan2(q.y+q.vy*Math.min(t,VD_FLY)-p.y,q.x+q.vx*Math.min(t,VD_FLY)-p.x)}
@@ -1473,11 +1473,17 @@ function drawUlts(now){const hw=window.__hw||[];for(let i=hw.length-1;i>=0;i--){
     X.fillStyle='#000';circle(v.x,v.y,VD_CORE*Math.max(.3,end)*(1+.08*Math.sin(now*20)));X.fill();X.strokeStyle='#d8ffe0';X.lineWidth=1.5;X.stroke()}
   for(const p of players){if(p.mode==='dead')continue;const d=p.dr;if(d)drawDrone(p,d,now);
     if(p.scrU>T){X.fillStyle='#ff9a3c';const y=p.y-26*TS(p);for(let i=0;i<5;i++){const xx=p.x-8+i*4,yy=y+((i+(now*12|0))%2?-2:2);X.fillRect(Math.round(xx)-1,Math.round(yy)-1,3,3)}}}}
+// drone destroyed (Brent: kept being surprised it was gone): bigger blast, white flash ring, rotor debris, falling crunch, white DRONE DOWN! banner, and the recharge ring pops in
+function droneDown(p,d){boom(d.x,d.y,p.col,.8);boom(d.x,d.y,'#ffffff',.35);ringFx(d.x,d.y,30*TS(p),'#ffffff');spark(d.x,d.y,'#c9cdd8',14);spark(d.x,d.y,'#7df9ff',6);
+  if(p===upsOwner()){droneDownS();flash=Math.max(flash,.18)}parts.push({fol:p,oy:-34,x:p.x,y:p.y,vx:0,vy:-18,life:1.6,max:1.6,col:'#ffffff',big:1,txt:'DRONE DOWN!'})}
+function droneDownS(){beep(900,120,.35,'sawtooth',.07);beep(300,60,.4,'square',.05);boomS(.25)}
 // Wingman drone sprite: dark outline, hull in the tank colour, glowing lens toward its aim, two spinning rotor pods, thruster glow.
 // Knocked out: dim dashed ghost at its slot with a pie countdown and seconds left
 function drawDrone(p,d,now){const k=TS(p),x=Math.round(d.x),y=Math.round(d.y);
-  if(d.re){const gx=Math.round(p.x+DR_GX*k),gy=Math.round(p.y+DR_GY*k),f=1-Math.max(0,d.re-(d.reT!=null?d.reT:T))/DR_RE,r=4*k;
-    X.globalAlpha=.6;X.fillStyle='#1a1420';circle(gx,gy,r+1.2);X.fill();X.globalAlpha=.85;X.fillStyle=p.col;X.beginPath();X.moveTo(gx,gy);X.arc(gx,gy,r,-Math.PI/2,-Math.PI/2+f*6.283);X.closePath();X.fill();X.globalAlpha=1;return}
+  if(d.re){const left=Math.max(0,d.re-(d.reT!=null?d.reT:T)),f=1-left/DR_RE,age=DR_RE-left,pop=age<.8?1-age/.8:0,gx=Math.round(p.x+DR_GX*k),gy=Math.round(p.y+DR_GY*k),r=4.5*k*(1+pop*1.2);
+    // recharge = a stroke tracing the circumference (hollow centre): faint full track, bright arc filling clockwise from 12 o'clock; flashes red/white as it pops in
+    X.lineCap='butt';X.globalAlpha=.55;X.strokeStyle='#1a1420';X.lineWidth=3.4*k;circle(gx,gy,r);X.stroke();X.globalAlpha=.35;X.strokeStyle=p.col;X.lineWidth=1.4*k;circle(gx,gy,r);X.stroke();
+    X.globalAlpha=1;X.strokeStyle=pop>0&&((age*14|0)%2)?'#ffffff':p.col;X.lineWidth=(1.8+pop*1.5)*k;X.beginPath();X.arc(gx,gy,r,-Math.PI/2,-Math.PI/2+Math.max(.05,f)*6.283);X.stroke();return}
   X.save();X.translate(x,y);X.rotate((d.a!=null?d.a:p.rot)+Math.PI/2);X.scale(k*1.1,k*1.1);const O='#1a1420',flk=(now*24|0)%2,hurt=d.hit&&T-d.hit<.15,R=(a,b,w,h)=>X.fillRect(a,b,w,h);
   const HULL=[[-6,-2,4,1],[-5,-3,6,1],[-4,-4,8,8],[4,-3,6,1],[5,-2,4,1]];
   // thruster flicker
@@ -2614,7 +2620,7 @@ function netGuestData(d){if(!d||!NET.guest)return;NET.lastRx=performance.now();i
 function applySnap(d){if(d.ar)arcNetIn(d);T=Math.abs(d.T-T)>1?d.T:T+(d.T-T)*.25;const old=players.map(p=>[p.x,p.y,p.mode]);if(d.t0!=null)xhT0=d.t0;placeBodies(T);const me=players[NET.me],sig=p=>p?JSON.stringify([p.up,p.choice,p.out,p.perks]):'',before=sig(me),sc0=me?me.scrap:0;
   d.P.forEach((a,i)=>{const p=players[i];if(!p)return;
     [p.x,p.y,p.vx,p.vy,p.rot,p.aim,p.ang,p.mode]=a;p.planet=a[8]>=0?BODIES[a[8]]:null;[p.hp,p.bf,p.scrap,p.pts,p.kills,p.lives]=a.slice(9,15);p.out=!!a[15];p.place=a[16];p.inv=a[17];p.thr=!!a[18];
-    p.up={sh:a[19][0],fp:a[19][1],mv:a[19][2]};p.perks={};if(a[20])for(const k of a[20].split(','))p.perks[keyBase(k)]=keyTier(k)>1?keyTier(k):true;p.choice=a[21]||null;if(p!==me||!me.manFocus)p.focus=a[22];p.tgt=players[a[23]]||null;p.score=a[24];p.charging=!!a[25];p.charge=a[26];p.shielding=!!a[27];p.killedBy=players[a[28]]||null;p.fuel=a[29];p.shieldE=a[30];p.aimA=a[31];p.aimS=a[32];p.aimQ=players[a[33]]||null;p.rgC=a[34]||0;p.capE=a[35]||0;if(a[36])p.dflT=T;{const v=a[37]||0;p.dflC=v<0?1:0;p.dflR=T+Math.max(0,v)}p.fireU=T+(a[38]||0);p.weak=!!a[39];p.bzE=T+(a[40]||0);p.hk=a[41]?{x:a[41][0],y:a[41][1],st:a[41][2]}:null;p.hkCd=T+(a[42]||0);{const o=p.tdR||0;p.tdR=a[43]||0;if(o>0&&!p.tdR)wormhole(p,o*TS(p))}{const fz=p.frzU>T;p.frzU=a[44]?T+a[44]:0;if(fz&&!p.frzU)iceShatter(p.x,p.y,1)}p.dr=a[45]?{x:a[45][0],y:a[45][1],a:a[45][2],hp:a[45][3],re:a[45][4]?T+a[45][4]:0,fl:a[45][5]?T:0}:null;p.scrU=a[46]?T+a[46]:0;
+    p.up={sh:a[19][0],fp:a[19][1],mv:a[19][2]};p.perks={};if(a[20])for(const k of a[20].split(','))p.perks[keyBase(k)]=keyTier(k)>1?keyTier(k):true;p.choice=a[21]||null;if(p!==me||!me.manFocus)p.focus=a[22];p.tgt=players[a[23]]||null;p.score=a[24];p.charging=!!a[25];p.charge=a[26];p.shielding=!!a[27];p.killedBy=players[a[28]]||null;p.fuel=a[29];p.shieldE=a[30];p.aimA=a[31];p.aimS=a[32];p.aimQ=players[a[33]]||null;p.rgC=a[34]||0;p.capE=a[35]||0;if(a[36])p.dflT=T;{const v=a[37]||0;p.dflC=v<0?1:0;p.dflR=T+Math.max(0,v)}p.fireU=T+(a[38]||0);p.weak=!!a[39];p.bzE=T+(a[40]||0);p.hk=a[41]?{x:a[41][0],y:a[41][1],st:a[41][2]}:null;p.hkCd=T+(a[42]||0);{const o=p.tdR||0;p.tdR=a[43]||0;if(o>0&&!p.tdR)wormhole(p,o*TS(p))}{const fz=p.frzU>T;p.frzU=a[44]?T+a[44]:0;if(fz&&!p.frzU)iceShatter(p.x,p.y,1)}{const wu=p===me&&p.dr&&!p.dr.re;p.dr=a[45]?{x:a[45][0],y:a[45][1],a:a[45][2],hp:a[45][3],re:a[45][4]?T+a[45][4]:0,fl:a[45][5]?T:0}:null;if(wu&&p.dr&&p.dr.re)droneDownS()}p.scrU=a[46]?T+a[46]:0;
     if(p.mode==='ground'&&p.planet)setGround(p);p.sx=p.x;p.sy=p.y;const o=old[i],ex=o[0]-p.x,ey=o[1]-p.y;
     if(o[2]===p.mode&&p.mode!=='dead'&&ex*ex+ey*ey<160*160){p.ex=ex;p.ey=ey;p.x+=ex;p.y+=ey}else p.ex=p.ey=0});
   const nm=new Map();shots=d.S.map(([id,x,y,vx,vy,o,h,cp,ph,ch,fz,fb,ml,dn])=>{let s=NET.smap.get(id);if(s){if(s.fz&&!fz)iceShatter(x,y,0);Object.assign(s,{x,y,vx,vy,ph,fz})}else{s={id,x,y,vx,vy,owner:players[o]||players[0],age:0,tr:[],heavy:!!h,cap:!!cp,ph,chn:!!ch,fz,fb:fb||0,msl:ml||0,drn:dn||0};if(s.owner===me)SX.fire()}nm.set(id,s);return s});NET.smap=nm;
