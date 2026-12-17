@@ -1228,12 +1228,12 @@ function tdScrap(s,dt){if(s.suck){const p=s.suck;if(p.mode==='dead'){s.suck=null
   s.vx=p.vx-oy*1.3-ox/od*pull;s.vy=p.vy+ox*1.3-oy/od*pull;s.x+=s.vx*dt;s.y+=s.vy*dt;s.rot+=s.spin*dt;return true}
 function tdSuck(p){let n=0;for(const s of scrap)if(s.tdC===p){s.tdC=null;s.suck=p;s.sk=0;n++}return n}
 function upScrap(dt){let nat=scrap.filter(s=>!s.drop).length;while(scrap.length<scrapN()){scrap.push(natScrap())}
-  for(let i=scrap.length-1;i>=0;i--){const s=scrap[i];const held=tdScrap(s,dt);if(!held){const damp=Math.exp(-.8*dt);s.vx*=damp;s.vy*=damp;s.x+=s.vx*dt;s.y+=s.vy*dt}
+  for(let i=scrap.length-1;i>=0;i--){const s=scrap[i];let held=tdScrap(s,dt);if(s.wp){if(s.wp.mode==='dead'||!ARC())s.wp=null;else{const q=s.wp,dx=q.x-s.x,dy=q.y-s.y,dd=Math.hypot(dx,dy)||1,v=Math.max(1400,dd*6);s.vx=dx/dd*v;s.vy=dy/dd*v;s.x+=s.vx*dt;s.y+=s.vy*dt;held=true}}if(!held){const damp=Math.exp(-.8*dt);s.vx*=damp;s.vy*=damp;s.x+=s.vx*dt;s.y+=s.vy*dt}
     if(!held)for(const b of BODIES){const dx=s.x-b.x,dy=s.y-b.y,dd=Math.hypot(dx,dy),rr=b.R+5;if(dd<rr){const nx=dx/dd,ny=dy/dd;s.x=b.x+nx*rr;s.y=b.y+ny*rr;const vn=(b.vx-s.vx)*nx+(b.vy-s.vy)*ny;if(vn>0){s.vx+=nx*vn*1.3;s.vy+=ny*vn*1.3;s.spin+=(Math.random()-.5)*3}}}s.rot+=s.spin*dt;s.age+=dt;
     if(ARC()){const mx=AR_W/2-10;if(s.x>mx){s.x=mx;if(s.vx>0)s.vx*=-.5}if(s.x<-mx){s.x=-mx;if(s.vx<0)s.vx*=-.5}}// scrap stays in the channel (Brent)
     const d=Math.hypot(s.x,s.y);let gone=d<SUN.R+4||d>ARENA+60;
-    if(!held)for(const p of players){if(p.mode==='dead'||p.foe)continue;const mx=p.x-s.x,my=p.y-s.y,md=Math.hypot(mx,my),vac=p.thr&&has(p,'vac'),mm=has(p,'tractor')?rv(p,'tractor',2.4):has(p,'mag')?rv(p,'mag',1.6):1,MG=75*TS(p)*pu(p,'mg')*(vac?Math.max(1.4*rm(p,'vac'),mm*1.15):mm);if(md<MG&&md>1){const a=((1-md/MG)*1100+250)*(has(p,'tractor')?rv(p,'tractor',1.5):1)*(vac?1.6:1);s.vx+=mx/md*a*dt;s.vy+=my/md*a*dt;break}}
-    if(!gone)for(const p of players){if(p.mode==='dead'||p.foe)continue;if(Math.hypot(p.x-s.x,p.y-s.y)<14*TS(p)+7){const L=lvl(p);p.scrap+=s.v;p.pts+=s.v;gone=true;if(RP.on&&s.t)RP.e('pick',p,null,s.v);if(has(p,'scav'))p.hp=Math.min(maxHP(p),p.hp+.1*rm(p,'scav')*s.v);p.combo=T-(p.comboT||-9)<.8?Math.min(14,(p.combo||0)+1):0;p.comboT=T;p.xpFlash=1;
+    if(!held)for(const p of players){if(p.mode==='dead'||p.foe)continue;const mx=p.x-s.x,my=p.y-s.y,md=Math.hypot(mx,my),vac=p.thr&&has(p,'vac'),mm=has(p,'tractor')?rv(p,'tractor',2.4):has(p,'mag')?rv(p,'mag',1.6):1,MG=75*TS(p)*pu(p,'mg')*(ARC()?ARC_SCRAP_R:1)*(vac?Math.max(1.4*rm(p,'vac'),mm*1.15):mm);if(md<MG&&md>1){const a=((1-md/MG)*1100+250)*(has(p,'tractor')?rv(p,'tractor',1.5):1)*(vac?1.6:1);s.vx+=mx/md*a*dt;s.vy+=my/md*a*dt;break}}
+    if(!gone)for(const p of players){if(p.mode==='dead'||p.foe)continue;if(Math.hypot(p.x-s.x,p.y-s.y)<(14*TS(p)+7)*(ARC()?ARC_SCRAP_R:1)){const L=lvl(p);p.scrap+=s.v;p.pts+=s.v;gone=true;if(RP.on&&s.t)RP.e('pick',p,null,s.v);if(has(p,'scav'))p.hp=Math.min(maxHP(p),p.hp+.1*rm(p,'scav')*s.v);p.combo=T-(p.comboT||-9)<.8?Math.min(14,(p.combo||0)+1):0;p.comboT=T;p.xpFlash=1;
       if(p.ctrl.type!=='bot')SX.pick(s.t,p.combo);parts.push({x:s.x,y:s.y,vx:p.vx*.6,vy:p.vy*.6,life:.3,max:.3,col:TIERS[s.t].c,ring:5+3*s.t});if(s.t)parts.push({x:s.x,y:s.y-8,vx:0,vy:-25,life:.8,max:.8,col:TIERS[s.t].c,txt:'+'+s.v});
       if(lvl(p)>L){const got={};for(let k=L;k<lvl(p);k++){const f=applyUp(p);if(f)got[f]=(got[f]||0)+1}if(p.ctrl.type!=='bot'){SX.level();parts=parts.filter(q=>q.fol!==p);let o=-34;for(const f in got){const u=UPS.find(u=>u[0]===f);parts.push({fol:p,oy:o,x:p.x,y:p.y+o,vx:0,vy:-22,life:1.8,max:1.8,col:u[3],big:1,txt:'+'+(got[f]>1?got[f]+' ':'')+u[2]});o-=16}}renderUps()}break}}
     if(gone)scrap.splice(i,1)}
@@ -2233,7 +2233,10 @@ function arcArms(p){for(const sd of[-1,1]){const q=arcFoe0('arm',p.x+sd*(p.hr+28
 function arcDrones(p){for(let i=0;i<3;i++){const q=arcFoe0('sdr',p.x,p.y);q.own=p;q.ai.oa=i*2.094;q.inv=.6;q.cd=1.5+i*.7}}
 // enemy hits (called from ioHit): plain hit points, siphon/berserker lifesteal and executioner still work
 // ARCADE PERK TUNING (Brent, Dec 17): perks work the same in both modes on the cards, but these adjust them behind the scenes for Arcade
-const ARC_SCAT_L=1.8,ARC_SCAT_FAN=.45,ARC_SCAT_D=.4,ARC_CHAIN_L=2.4,ARC_CHAIN_D=.28,ARC_LB_T=.9,ARC_DEFL_CD=3.5,ARC_GND=1.5,ARC_RAM=2,ARC_HEAVY=q=>!!q.foe&&/^(boss|mb|hvy|tur|arm)$/.test(q.foe);
+const ARC_SCRAP_R=1.3;// Brent Dec 17: Arcade scrap magnet + pickup radius +30%
+// warp gate (Brent): every scrap left on screen flies to the nearest living player while they warp out
+function arcWarpScrap(hum,v){const al=hum.filter(p=>p.mode!=='dead');if(!al.length)return;for(const s of scrap){if(s.y<AR.sy-v.hh-60||s.y>AR.sy+v.hh+60)continue;let b=al[0],bd=1e9;for(const p of al){const d=Math.hypot(p.x-s.x,p.y-s.y);if(d<bd){bd=d;b=p}}s.wp=b}}
+const ARC_SCAT_L=1.8,ARC_SCAT_FAN=.45,ARC_SCAT_D=.4,ARC_CHAIN_L=1.8,ARC_CHAIN_D=.28,ARC_LB_T=.9,ARC_DEFL_CD=3.5,ARC_GND=1.5,ARC_RAM=2,ARC_HEAVY=q=>!!q.foe&&/^(boss|mb|hvy|tur|arm)$/.test(q.foe);
 // seekers / homing / missile pod in Arcade: steer at a boss's open (weak) side instead of its armor centre
 function arcSeekPt(s,q){if(q.wk==null)return[q.x,q.y];const r=(q.hr||20)*.9;return[q.x+Math.cos(q.wk)*r,q.y+Math.sin(q.wk)*r]}
 // ...and never steer into a mine close to you (its blast hits you) or into an enemy a Shield bearer is covering; a dead, shielded or too-close-mine target is swapped
@@ -2299,8 +2302,9 @@ function arcStep(dt){players=players.filter(p=>!p.gone);for(const h of players)i
   for(const p of hum)if(p.arcPk&&!p.choice&&p.mode!=='dead'&&AR.ph!=='warp'&&T-AR.clrT>1.3){p.arcPk--;arcPerk(p)}
   if(AR.ph!=='warp'&&!AR.intro)for(const p of hum)if(p.mode!=='dead')arcKeep(p,v);
   const solo=hum.length===1;
-  if(AR.ph==='clear'&&hum.some(p=>p.mode==='fly'&&(!solo||!p.choice)&&p.y<AR.gate.y+110)){AR.ph='warp';AR.warpT=0;for(const p of hum)p.inv=3;beep(200,1600,.9,'sine',.06)}
+  if(AR.ph==='clear'&&hum.some(p=>p.mode==='fly'&&(!solo||!p.choice)&&p.y<AR.gate.y+110)){AR.ph='warp';AR.warpT=0;for(const p of hum)p.inv=3;arcWarpScrap(hum,v);beep(200,1600,.9,'sine',.06)}
   if(AR.ph==='warp'){AR.warpT+=dt;for(const p of hum)if(p.mode!=='dead'){if(p.mode==='ground'){p.mode='fly';p.planet=null}p.vx*=.9;p.vy=-520;p.rot=-Math.PI/2}
+    if(AR.warpT>.65)for(const s of scrap)if(s.wp&&s.wp.mode!=='dead'){s.x=s.wp.x;s.y=s.wp.y}
     if(AR.warpT>.8){if(AR.test){arcRoom(1);arcTestJump()}else arcRoom(AR.n+1);for(const p of hum)if(p.mode!=='dead'){arcPlace(p);p.inv=1.5}AR.inT=performance.now();flash=.35}}}
 function arcOver(){if(state!=='play'||!ARC())return;const st={n:AR.n,score:AR.score,kills:AR.kills};if(NET.host&&NET.conns.length){netBroadcast(snap());netBroadcast({k:'ares',st})}arcOverShow(st)}
 function arcOverShow(st){state='results';const nb=st.score>AR.best;AR.best=Math.max(AR.best,st.score);try{localStorage.setItem('moonshot-arcade-best',AR.best)}catch(_){}
