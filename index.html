@@ -1839,8 +1839,8 @@ function arcKey(k0){const n=AR.n,v=arcV(),top=AR.sy-v.hh,i0=players.length,[k_,c
   for(const p of players)if(p.foe&&!p.ks&&p.mode!=='dead'&&p.foe!=='ace'&&p.foe!=='mine'){if(p.foe==='tur'){spark(p.x,p.y,'#9aa0b4',6);arcKill(p,null,1)}else{p.flee=1;p.tel=0;p.lat=null}}
   if(k==='turN'){const pool=AR_PL.filter(b=>!BODIES.includes(b)&&b.R>=30);if(!pool.length)k='hvy';else{const b=pool[Math.random()*pool.length|0];
       for(const q of BODIES)if(Math.abs(q.fy-(top-b.R-60))<q.R+b.R+60)q.fy-=b.R+q.R+90;// make room
-      b.fx=(Math.random()-.5)*AR_W*.3;b.fy=top-b.R-60;BODIES.push(b);placeBodies(T);const m=3+(n>=3?1:0)+(n>=8?1:0),nest={cd:2,k:0,t:-1,spin:0,dir:Math.random()<.5?-1:1,sk:0};
-      for(let j=0;j<m;j++){const a=Math.PI/2+(j-(m-1)/2)*(6.2832/m),q=arcFoe0('tur',b.x,b.y);q.b=b;q.a=a;q.a0=a;q.aim=a;q.anch=1;arcTurPos(q);q.cd=1.5+j*.3;q.hp=q.mhp=q.mhp*1.6;q.sv=12;q.nest=nest}
+      b.fx=(Math.random()-.5)*AR_W*.3;b.fy=top-b.R-60;BODIES.push(b);placeBodies(T);const m=3+(n>=4?1:0)+(n>=9?1:0),nest={cd:2,k:0,t:-1,spin:0,dir:Math.random()<.5?-1:1,sk:0};
+      for(let j=0;j<m;j++){const a=Math.PI/2+(j-(m-1)/2)*(6.2832/m),q=arcFoe0('tur',b.x,b.y);q.b=b;q.a=a;q.a0=a;q.aim=a;q.anch=1;arcTurPos(q);q.cd=1.5+j*.3;q.hp=q.mhp=q.mhp*1.3;q.sv=12;q.nest=nest}
       arcBanner('TURRET NEST','#ff5a5a','The screen holds until it\'s destroyed',2.4);beep(150,90,.6,'sawtooth',.06)}}
   if(k==='hvy')arcWave(n>=6?[{k:'hvy'},{k:'hvy',two:1}]:[{k:'hvy'}]);
   else if(k==='lncP'){arcWave(arcSpec('lnc',n+5));arcBanner('LANCER PACK','#ff5a5a','Watch for the red lines',2)}
@@ -1882,7 +1882,7 @@ function arcSqFoe(p,dt,tg0,aT,v){const s=p.sq,ai=p.ai,tg=s.tg||tg0,m=s.mem,k=m.i
     else{const a=t*.6+k*6.2832/n,cx=clamp(tg.x*.4,-hw*.3,hw*.3),cy=AR.sy-v.hh*.42;tx=cx+Math.cos(a)*95;ty=cy+Math.sin(a)*65}
     [tx,ty]=arcClamp(tx,ty,70);const ax=clamp((tx-p.x)*1.4,-110,110),ay=clamp((ty-p.y)*1.4,-110,110);p.vx+=(ax-p.vx)*Math.min(1,2*dt);p.vy+=(ay-p.vy)*Math.min(1,2*dt);p.rot+=clamp(wrap(aT-p.rot),-3*dt,3*dt);return true}
   return false}
-function arcFinal(n){return n%5===0?[{k:'boss'}]:[{k:'mb'},...(n>=7?[{k:'hvy'}]:[]),...arcSpec('V',n)]}
+function arcFinal(n){return n%5===0?[{k:'boss'}]:[{k:'mb'},...(n>=7?[{k:'hvy'}]:[])]}// Brent: no mob fleet at the start of a boss fight
 // warning before the boss: cover planets come in from above while the screen scrolls them down into the lower half, then the fight starts
 function arcWarn(v){const nc=AR_W>800?3:2,y0=AR.sy-v.hh-150;AR.stopAt=y0-v.hh*.25;
   for(const b of BODIES.slice())if(b.fy<AR.sy-v.hh&&!players.some(q=>q.b===b&&q.mode!=='dead'))BODIES.splice(BODIES.indexOf(b),1);
@@ -1979,9 +1979,11 @@ function arcHaz(dt){const hum=arcAlive();AR.wells=AR.wells||[];AR.bombs=AR.bombs
       g.hT.set(h,T);ioHit(h,1.4*arcDmg()/.6,null,h.x,h.y);spark(h.x,h.y,'#ff4a6a',10);if(h.mode==='fly'){h.vy=Math.abs(h.vy)+220;h.y=g.y+14*TS(h)}}}
   AR.gates=AR.gates.filter(g=>!g.gone);
   for(const w of AR.wells){w.t+=dt;if(w.t>w.d){w.gone=1;continue}if(w.t<0)continue;const R_=WELL_R,f=w.t<.3?w.t/.3:w.t>w.d-.4?(w.d-w.t)/.4:1;
-    for(const h of hum){const dx=w.x-h.x,dy=w.y-h.y,d=Math.hypot(dx,dy)||1;if(d>R_)continue;const sp=Math.min(d,(60+150*(1-d/R_))*f*dt);h.x+=dx/d*sp;h.y+=dy/d*sp;
+    for(const h of hum){const dx=w.x-h.x,dy=w.y-h.y,d=Math.hypot(dx,dy)||1;if(d>R_)continue;const sp=Math.min(d,(50+120*(1-d/R_))*f*dt);h.x+=dx/d*sp;h.y+=dy/d*sp;
       if(d<26+9*TS(h)&&T-(w.hT.get(h)||-9)>.5){w.hT.set(h,T);ioHit(h,arcDmg()/.6,w.o,h.x,h.y)}}
-    for(const s of shots){if(s.fb||!s.owner||s.owner.foe)continue;const dx=w.x-s.x,dy=w.y-s.y,d=Math.hypot(dx,dy)||1;if(d<R_){s.vx+=dx/d*700*f*dt;s.vy+=dy/d*700*f*dt}}}
+    for(let i=shots.length-1;i>=0&&!w.brk;i--){const s=shots[i];if(s.fb||!s.owner||s.owner.foe)continue;const dx=w.x-s.x,dy=w.y-s.y,d=Math.hypot(dx,dy)||1;if(d>=R_)continue;
+      if(d<20){shots.splice(i,1);spark(w.x,w.y,'#d0a0ff',8);beep(300,500,.06,'sine',.03);if(--w.hp<=0){w.brk=1;w.d=Math.min(w.d,w.t+.4);ringFx(w.x,w.y,60,'#d0a0ff');parts.push({x:w.x,y:w.y-30,vx:0,vy:-20,life:1.2,max:1.2,col:'#d0a0ff',txt:'ANCHOR BROKEN'});beep(400,1200,.25,'triangle',.05)}continue}
+      s.vx+=dx/d*260*f*dt;s.vy+=dy/d*260*f*dt}}
   AR.wells=AR.wells.filter(w=>!w.gone);
   for(const l of AR.lobs){l.t+=dt;if(l.b){l.tx=l.b.x+Math.cos(l.an)*l.b.R;l.ty=l.b.y+Math.sin(l.an)*l.b.R}if(l.t>=l.d+.3)l.gone=1;if(l.t>=l.d&&!l.hit){l.hit=1;const ux=Math.cos(l.an),uy=Math.sin(l.an);boom(l.tx+ux*10,l.ty+uy*10,'#ff7a5a',1,'foe');
     for(let i=0;i<14;i++){const sp=120+Math.random()*260,a=l.an+(Math.random()-.5)*.35;parts.push({x:l.tx,y:l.ty,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:.45,max:.45,col:i%2?'#ffcf6b':'#ff7a5a'})}
@@ -2001,7 +2003,7 @@ function arcLobCol(l,f,t){const q=3,Hh=LOB_H,Wd=LOB_W,bands=8;X.save();X.transla
   const g=X.createLinearGradient(0,0,Hh,0);g.addColorStop(0,'rgba(255,70,90,'+(.18+.4*f)+')');g.addColorStop(1,'rgba(255,70,90,0)');X.fillStyle=g;X.fillRect(0,-Wd,Hh,Wd*2);
   const bl=((t*(4+14*f))|0)%2;X.globalAlpha=bl?1:.55;X.fillStyle='#ff5a6a';X.fillRect(-q,-Wd,q*2,Wd*2);
   X.restore()}
-const WELL_R=230;const arcGapX=q=>clamp(q[0]+Math.sin(T*q[2]+q[1])*(AR_W/2-q[3]/2-30)*.7,-AR_W/2+q[3]/2+10,AR_W/2-q[3]/2-10);
+const WELL_R=210,WELL_HP=3;const arcGapX=q=>clamp(q[0]+Math.sin(T*q[2]+q[1])*(AR_W/2-q[3]/2-30)*.7,-AR_W/2+q[3]/2+10,AR_W/2-q[3]/2-10);
 function arcHazDraw(){const t=performance.now()/1000;X.save();
   for(const b of AR.bombs||[]){if(b.t<0){const f=1+b.t/1.1,bl=((t*(4+12*f))|0)%2;X.globalAlpha=.25+.35*f;X.fillStyle='#ff4a5a';const r=Math.round(BOMB_R*f);X.fillRect(b.x-r,b.y-r,r*2,r*2);X.globalAlpha=bl?.9:.5;X.strokeStyle='#ff8a9a';X.lineWidth=2;X.strokeRect(b.x-BOMB_R,b.y-BOMB_R,BOMB_R*2,BOMB_R*2)}
     else{X.globalAlpha=1-b.t/.35;X.fillStyle='#ffe0a0';circle(b.x,b.y,BOMB_R*(1+b.t));X.fill()}}X.globalAlpha=1;
@@ -2009,7 +2011,7 @@ function arcHazDraw(){const t=performance.now()/1000;X.save();
     for(const[a,b]of segs){if(b<=a)continue;const w=5+1.5*Math.sin(t*30);X.globalAlpha=.35;X.fillStyle='#ff3a5a';X.fillRect(a,g.y-w*1.6,b-a,w*3.2);X.globalAlpha=.95;X.fillStyle='#ff7a8a';X.fillRect(a,g.y-w/2,b-a,w);X.fillStyle='#fff';X.fillRect(a,g.y-1,b-a,2);
       for(const ex of[a,b]){X.globalAlpha=1;X.fillStyle='#1a1420';X.fillRect(ex-6,g.y-9,12,18);X.fillStyle='#9aa0b4';X.fillRect(ex-4,g.y-7,8,14);X.fillStyle='#ff4a5a';X.fillRect(ex-2,g.y-3,4,6)}}
     X.globalAlpha=.7;X.fillStyle='#7dffb0';for(const[a,b]of xs){X.fillRect(a,g.y-12,3,24);X.fillRect(b-3,g.y-12,3,24)}X.globalAlpha=1}
-  for(const w of AR.wells||[]){if(w.t<0){const f=clamp(1+w.t/.9,0,1);X.globalAlpha=.5;X.strokeStyle='#b06aff';X.lineWidth=2;X.setLineDash([5,6]);X.beginPath();X.arc(w.x,w.y,WELL_R*f,0,6.2832);X.stroke();X.setLineDash([]);X.fillStyle='#b06aff';X.fillRect(w.x-3,w.y-3,6,6);X.globalAlpha=1;continue}
+  for(const w of AR.wells||[]){if(w.t<0){const f=clamp(1+w.t/1.2,0,1);X.globalAlpha=.5;X.strokeStyle='#b06aff';X.lineWidth=2;X.setLineDash([5,6]);X.beginPath();X.arc(w.x,w.y,WELL_R*f,0,6.2832);X.stroke();X.setLineDash([]);X.fillStyle='#b06aff';X.fillRect(w.x-3,w.y-3,6,6);X.globalAlpha=1;continue}
     const f=w.t<.3?w.t/.3:w.t>w.d-.4?(w.d-w.t)/.4:1;X.globalAlpha=.08*f;X.fillStyle='#8a4aff';circle(w.x,w.y,WELL_R);X.fill();
     for(let i=0;i<4;i++){const r=WELL_R*((1-((t*.7+i/4)%1))),a0=t*3+i;X.globalAlpha=.55*f*(1-r/WELL_R)+.1;X.strokeStyle=i%2?'#d0a0ff':'#8a4aff';X.lineWidth=3;X.beginPath();X.arc(w.x,w.y,r,a0,a0+2.2);X.stroke();X.beginPath();X.arc(w.x,w.y,r,a0+3.14,a0+5.3);X.stroke()}
     X.globalAlpha=f;X.fillStyle='#1a1420';circle(w.x,w.y,16);X.fill();X.strokeStyle='#d0a0ff';X.lineWidth=2;X.beginPath();X.arc(w.x,w.y,16+2*Math.sin(t*12),0,6.2832);X.stroke();X.globalAlpha=1}
@@ -2121,9 +2123,9 @@ function arcFoe(p,dt){if(p.mode==='dead'||p.frzU>T)return;
     // so the space around the nest fills with curling spokes you have to weave through (gaps between bursts)
     if(p.spk>0){p.spt-=dt;if(p.spt<=0){p.spt=.13;p.spk--;arcShot(p,p.a,arcBS()*.72);if(!(p.spk%3))beep(420,260,.05,'square',.015)}}
     const ns=p.nest;if(ns.t!==T){ns.t=T;ns.cd-=dt;const mem=players.filter(q=>q.nest===ns&&q.mode!=='dead');
-      ns.spin+=ns.dir*(.42+.06*Math.max(0,5-mem.length))*dt;if(T>(ns.flip||0)){ns.flip=T+5+Math.random()*3;if(ns.flip>T+1&&Math.random()<.6)ns.dir*=-1}if(p.y>AR.sy-v.hh-20){ns.sk-=dt;if(ns.sk<=0){ns.sk=Math.max(.8,1.2-.03*AR.n);mem.forEach((q,j)=>{q.spk=4+(AR.n>=6?1:0);q.spt=.18*j})}}
+      ns.spin+=ns.dir*(.42+.06*Math.max(0,5-mem.length))*dt;if(T>(ns.flip||0)){ns.flip=T+5+Math.random()*3;if(ns.flip>T+1&&Math.random()<.6)ns.dir*=-1}if(p.y>AR.sy-v.hh-20){ns.sk-=dt;if(ns.sk<=0){ns.sk=Math.max(1.5,2.1-.03*AR.n);mem.forEach((q,j)=>{q.spk=3+(AR.n>=8?1:0);q.spt=.18*j})/* Brent Dec 17: nest too aggressive, sprays half as often */}}
       if(ns.cd<=0&&tg&&p.y>AR.sy-v.hh){let best=null,bc=-.35;for(const q of mem){const c=Math.cos(Math.atan2(tg.y-q.y,tg.x-q.x)-q.a);if(c>bc){bc=c;best=q}}
-        if(best&&Math.hypot(tg.x-best.x,tg.y-best.y)<720){ns.cd=Math.max(.55,.3+.26*mem.length-.03*AR.n);const pt=ns.k++%4,a=best.aim;
+        if(best&&Math.hypot(tg.x-best.x,tg.y-best.y)<720){ns.cd=Math.max(.9,.55+.3*mem.length-.03*AR.n);const pt=ns.k++%4,a=best.aim;
           if(pt===1){best.rb=5;best.rbt=0;best.rbi=.08;best.rba=a;best.rbs=arcBS()*1.3}
           else if(pt===3&&players.filter(q=>q.foe==='mine'&&q.mode!=='dead').length<4){const o=best.hr+12,q=arcFoe0('mine',best.x+Math.cos(a)*o,best.y+Math.sin(a)*o);q.ai.ph=Math.random()*6;q.vx=Math.cos(a)*140;q.vy=Math.sin(a)*140;q.sv=1;q.val=10;beep(220,110,.25,'triangle',.05)}
           else{for(const o of[-.18,0,.18])arcShot(best,a+o,arcBS());beep(600,300,.08,'square',.025)}}}}}
@@ -2152,7 +2154,7 @@ function arcFoe(p,dt){if(p.mode==='dead'||p.frzU>T)return;
 const AR_MB=[{name:'FRIGATE',sub:'Armored. Hit the glowing reactor',hp:24,th:[.5],wk:1,P:{1:['fan','lob','ring','crawl'],2:['ring','lob','spiral','crawl','fan','lob']}},
   // signature moves (Brent: every boss needs one thing that's uniquely theirs)
   {name:'DESTROYER',sub:'Its reactor opens only while it rakes',hp:28,th:[.5],sig:'rake',P:{1:['rake','fan','curtain','rake','fan'],2:['rake','spiral','curtain','rake','darts','fan']}},
-  {name:'BATTLESHIP',sub:'Its gravity anchors pull you in',hp:34,th:[.55],sig:'well',P:{1:['well','ring','tur','fan','well','fan'],2:['well','curtain','spiral','tur','well','darts']}},
+  {name:'BATTLESHIP',sub:'Shoot its gravity anchors to break them',hp:34,th:[.55],sig:'well',P:{1:['well','ring','fan','tur','fan'],2:['well','curtain','spiral','well','tur','darts','fan']}},
   {name:'DREADNOUGHT',sub:'Kill the shield drones first',hp:40,th:[.66,.33],sig:'drones',P:{1:['fan','ring','tur','curtain'],2:['spiral','curtain','fan','tur'],3:['spiral','ring','curtain','darts']}}];
 const arcMB=()=>AR_MB[Math.max(0,(AR.n-1)%5)%4];
 const AR_BOSS_P={1:['claw','fan','claw','inhale','ring'],2:['inhale','spiral','curtain','fan','inhale','ring'],3:['claw','inhale','spiral','claw','curtain','fan']};// Leviathan
@@ -2204,9 +2206,10 @@ function arcBoss(p,dt,tg,aT,v){const ai=p.ai,hy=p.foe==='boss'?Math.max(AR.sy-v.
     p.bm={a,ph:c.e<TL?0:1,L};if(c.e>=TL){if(!c.snd){c.snd=1;beep(120,80,.8,'sawtooth',.07);flash=Math.max(flash,.12)}
       for(const h of arcAlive())if(T-(c.hm.get(h)||-9)>.5&&segD(h.x,h.y,p.x,p.y,p.x+ux*L,p.y+uy*L)<10+11*TS(h)){c.hm.set(h,T);ioHit(h,1.5*arcDmg()/.6,p,h.x,h.y)}}
     done=c.e>=TL+SW;if(done)p.bm=null}
-  else if(c.k==='well'){// Battleship: drops a gravity anchor near you that drags your tank and your shells in for a few seconds
-    if(tg){const hw=AR_W/2-60,n=st===2?2:1;for(let i=0;i<n;i++){const x=clamp(tg.x+(i?(tg.x>0?-1:1)*170:(Math.random()-.5)*120),-hw,hw),y=clamp(tg.y-40-Math.random()*80,AR.sy-v.hh*.35,AR.sy+v.hh-90);AR.wells.push({x,y,t:-.9-i*.4,d:4.2,o:p,hT:new Map()})}}
-    beep(140,60,.6,'sine',.07);done=true}
+  else if(c.k==='well'){// Battleship: drops a gravity anchor beside you (never between you and it) that drags your tank in for a few seconds.
+    // Brent Dec 17: wells ate every shot and came too often. Now one at a time, off to your side, and it swallows only WELL_HP of your shells before it collapses
+    if(tg){const hw=AR_W/2-60,sd=Math.abs(tg.x)>hw-170?(tg.x>0?-1:1):(Math.random()<.5?-1:1),x=clamp(tg.x+sd*(150+Math.random()*40),-hw,hw),y=clamp(tg.y+Math.random()*60-10,AR.sy-v.hh*.35,AR.sy+v.hh-90);AR.wells.push({x,y,t:-1.2,d:3.4,o:p,hp:WELL_HP,hT:new Map()})}
+    beep(140,60,.6,'sine',.07);done=true;ai.wait=(st===1?.55:.4)+1.6}
   else if(c.k==='claw'){// Leviathan: a claw marks your lane, then slams down it
     if(c.e<.01){const arms=players.filter(q=>q.foe==='arm'&&q.own===p&&q.mode!=='dead'&&q.ai.st==='rest').sort(()=>Math.random()-.5).slice(0,st===3?2:1);
       arms.forEach((q,i)=>{q.ai.st='tel';q.ai.t=1+i*.55;q.ai.lx=clamp((tg?tg.x:0)+(i?(Math.random()<.5?-1:1)*120:0),-AR_W/2+40,AR_W/2-40)});beep(200,120,.4,'sawtooth',.05)}
@@ -2215,7 +2218,7 @@ function arcBoss(p,dt,tg,aT,v){const ai=p.ai,hy=p.foe==='boss'?Math.max(AR.sy-v.
     const D=2.3,mx=p.x,my=p.y+p.hr*.6;if(c.e<D){p.inh=1;for(const h of arcAlive()){const dx=mx-h.x,dy=my-h.y,d=Math.hypot(dx,dy)||1,sp2=Math.min(d,(80+150*clamp(1-d/520,0,1))*dt);h.x+=dx/d*sp2;h.y+=dy/d*sp2}if(c.e-dt<.01)beep(80,240,2.2,'sawtooth',.04)}
     else if(!c.sp){c.sp=1;p.inh=0;const m=13+2*st;for(let i=0;i<m;i++)arcBShot(p,aT+(i-(m-1)/2)*.12,(150+12*st)*sp,1);beep(160,60,.5,'square',.07);flash=Math.max(flash,.1)}
     done=c.e>D+.6}
-  if(done){ai.cur=null;p.tg=null;p.inh=0;ai.wait=st===1?.55:st===2?.4:.25}}
+  if(done){ai.cur=null;p.tg=null;p.inh=0;if(c.k!=='well')ai.wait=st===1?.55:st===2?.4:.25}}
 // Leviathan claws: two arm foes hang off its shoulders; while either lives the core stays sealed
 function arcArms(p){for(const sd of[-1,1]){const q=arcFoe0('arm',p.x+sd*(p.hr+28),p.y+p.hr*.5);q.own=p;q.side=sd;q.inv=.8;q.ai.st='rest'}arcBanner('CLAWS','#ff5a5a','Break them to open the core',1.6)}
 // Dreadnought shield drones: three drones orbit it; while any lives the reactor is sealed behind a shield
